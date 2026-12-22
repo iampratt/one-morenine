@@ -5,6 +5,7 @@ import { EXTRA_PRACTICE } from '../content/practice.js';
 import { scenarios } from '../content/scenarios.js';
 import { CHECKS } from '../content/checks.js';
 import { QUEUE_NAMES } from '../content/queue-names.js';
+import { tellStories } from '../content/stories.js';
 import { LEGEND_NAMES } from '../content/legend-names.js';
 import { SOURCES } from '../content/sources.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
@@ -21,6 +22,8 @@ import * as interviewView from '../views/interview.js';
 
 export const lessons = { ...coreLessons, ...EXTRA_LESSONS };
 addRefs(lessons);
+
+tellStories(lessons);
 
 // Queues that are not in a zone get a tray, so that their dots do not look lost.
 function addTrays(data) {

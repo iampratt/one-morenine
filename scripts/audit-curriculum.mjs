@@ -26,7 +26,9 @@ const { MODULE_TO_PACK, STEP_TIP_TAGS } = await import(
 const { coreLessons } = await import(path.join(root, 'src/content/core-lessons.js'));
 const { metrics } = await import(path.join(root, 'src/lib/metrics.js'));
 const { iconShapes } = await import(path.join(root, 'src/lib/icons.js'));
-const { exercises } = await import(path.join(root, 'src/server/pages.js'));
+const { STORIES } = await import(path.join(root, 'src/content/stories.js'));
+const { shapes, shapeDefaults } = await import(path.join(root, 'src/lib/draw.js'));
+const { exercises, lessons } = await import(path.join(root, 'src/server/pages.js'));
 const mainCss = fs.readFileSync(path.join(root, 'src/styles/main.css'), 'utf8');
 const csViewSrc = fs.readFileSync(path.join(root, 'src/views/cheatsheets.js'), 'utf8');
 const bpViewSrc = fs.readFileSync(path.join(root, 'src/views/blueprints.js'), 'utf8');
@@ -174,7 +176,8 @@ for (const mod of SYLLABUS_MODULES) {
           }
         }
         // Isometric spacing check (115x100px minimum separation between non-panel nodes)
-        const nodes = Object.entries(ents)
+        // The lessons in stories.js have small parts, so the outline test below checks those.
+        const nodes = Object.entries(STORIES[ref.id] ? {} : ents)
           .filter(([, e]) => ['block', 'db', 'device', 'queue'].includes(e.type) && e.x != null && e.y != null)
           .map(([k, e]) => [k, 14 * (e.x + e.y), 7 * (e.x - e.y)]);
         for (let a = 0; a < nodes.length; a++) {
@@ -552,6 +555,11 @@ for (const [pk, pv] of [...packVoice.entries()].sort()) {
   if (pr < 65) err(`step-tips/${pk}.js: proof/failure/check-in rate ${pr}% < 65%`);
   if (em > 15) err(`step-tips/${pk}.js: em-dash rate ${em}% > 15%`);
 }
+const inside = ([x, y], shape) => shape.reduce((hit, [a, b], i) => { const [c, d] = shape.at(i - 1); return (b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a ? !hit : hit; }, false);
+for (const id of Object.keys(STORIES)) lessons[id].steps.forEach((s, i) => {
+  const outlines = Object.entries(s.scene.entities).filter(([, e]) => !['panel', 'zone'].includes(e.type)).map(([k, e]) => [k, shapes[e.type]({ ...shapeDefaults[e.type], ...e }).poly]).filter((x) => x[1]);
+  outlines.forEach(([a, p], n) => { for (const [b, q] of outlines.slice(n + 1)) if (p.some((x) => inside(x, q)) || q.some((x) => inside(x, p))) err(`${id}/${i + 1}: parts "${a}" and "${b}" touch`); });
+});
 for (const l of Object.values(lessons)) {
   const known = new Set(['res', ...l.legend.map((x) => [].concat(x)[0])]);
   const used = new Set(l.steps.flatMap((s) => (s.scene.flows || []).flatMap((f) => [f.kind || 'req', ...(f.routes || []).map((r) => r.kind).filter(Boolean), ...(f.pattern || [])])));
