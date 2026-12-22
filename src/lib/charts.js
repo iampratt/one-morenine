@@ -44,6 +44,7 @@ export function panelTheme(isDark) {
           gray: '#7b8190',
           ink: '#d6dae2',
         },
+        textTones: { green: '#5bc46d', amber: '#efb041', orange: '#e8834d', red: '#ff8a82', blue: '#5ca7ea', violet: '#b49af0', teal: '#38b2a3', gray: '#a3a9b7', ink: '#d6dae2' },
         stroke: '#0d0f14',
       }
     : {
@@ -53,7 +54,7 @@ export function panelTheme(isDark) {
         shadow: 'rgba(60,40,20,0.2)',
         title: '#6f6961',
         text: '#34302b',
-        muted: '#7a7369',
+        muted: '#655f56',
         axis: '#a59c90',
         track: '#efe6d8',
         okBg: '#dcefd2',
@@ -77,6 +78,8 @@ export function panelTheme(isDark) {
           gray: '#b5aca0',
           ink: '#34302b',
         },
+        // Darker than the bar colours, so that small text is readable on paper.
+        textTones: { green: '#2f6b25', amber: '#7c4c07', orange: '#8f3f10', red: '#a02c24', blue: '#1f5388', violet: '#533991', teal: '#1b5f56', gray: '#5f584f', ink: '#34302b' },
         stroke: '#1d1b18',
       };
 }
@@ -253,7 +256,7 @@ function renderCurve(x, y, w, h, e, th) {
     const ty = sy(e.threshold);
     svg += `<line x1="${fmt(plotL)}" y1="${fmt(ty)}" x2="${fmt(plotL + plotW)}" y2="${fmt(ty)}" stroke="${th.tones.red}" stroke-width="1.2" stroke-dasharray="4 3"/>`;
     if (e.thresholdLabel) {
-      svg += `<text x="${fmt(plotL + plotW - 2)}" y="${fmt(ty - 3)}" font-size="8.5" text-anchor="end" font-weight="700" fill="${th.tones.red}">${esc(e.thresholdLabel)}</text>`;
+      svg += `<text x="${fmt(plotL + plotW - 2)}" y="${fmt(ty - 3)}" font-size="8.5" text-anchor="end" font-weight="700" fill="${th.textTones.red}">${esc(e.thresholdLabel)}</text>`;
     }
   }
 
@@ -365,7 +368,7 @@ function renderSeq(x, y, w, e, th) {
       svg += `<polygon points="${fmt(x2)},${fmt(my)} ${fmt(x2 - dir * 6)},${fmt(my - 3.3)} ${fmt(x2 - dir * 6)},${fmt(my + 3.3)}" fill="${col}"/>`;
     }
     svg += `<rect x="${fmt(lx - approxW(m.label, 8.8) / 2 - 4)}" y="${fmt(my - 13)}" width="${fmt(approxW(m.label, 8.8) + 8)}" height="11" rx="3" fill="${th.bg}"/>`;
-    svg += `<text x="${fmt(lx)}" y="${fmt(my - 4.5)}" font-size="8.8" font-weight="700" text-anchor="middle" fill="${col}">${esc(m.label)}</text>`;
+    svg += `<text x="${fmt(lx)}" y="${fmt(my - 4.5)}" font-size="8.8" font-weight="700" text-anchor="middle" fill="${th.textTones[m.tone || 'ink'] || th.text}">${esc(m.label)}</text>`;
   });
   return svg;
 }
@@ -387,7 +390,7 @@ function renderPipeline(x, y, w, e, th) {
         <rect class="ch-bar" style="--d:${i * 75}ms" x="${fmt(sx)}" y="${fmt(y)}" width="${fmt(sw)}" height="${bh}" rx="7" fill="${th.track}" stroke="${fill}" stroke-width="1.6"/>
         <rect x="${fmt(sx)}" y="${fmt(y)}" width="${fmt(sw)}" height="5" rx="3" fill="${fill}"/>
         <text x="${fmt(sx + sw / 2)}" y="${fmt(y + 22)}" font-size="9.4" font-weight="800" text-anchor="middle" fill="${th.text}">${esc(s.label)}</text>
-        <text x="${fmt(sx + sw / 2)}" y="${fmt(y + 37)}" font-size="10.5" font-weight="800" text-anchor="middle" fill="${fill}">${esc(s.value)}</text>
+        <text x="${fmt(sx + sw / 2)}" y="${fmt(y + 37)}" font-size="10.5" font-weight="800" text-anchor="middle" fill="${th.textTones[s.tone || 'blue'] || th.textTones.blue}">${esc(s.value)}</text>
         ${s.sub ? `<text x="${fmt(sx + sw / 2)}" y="${fmt(y + 49)}" font-size="8.2" text-anchor="middle" fill="${th.muted}">${esc(s.sub)}</text>` : ''}
         ${arrow}`;
     })

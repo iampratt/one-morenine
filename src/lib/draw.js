@@ -446,7 +446,7 @@ function Li(e2) {
 }
 var zi = { z: 0, dx: 0, dy: 0, w: 0, title: ``, icon: `sparkles`, lines: [], chart: null, bars: [], marker: 0, opacity: 1, lift: 0 };
 var Bi = (e2) => e2.replace(/&(?![a-z#0-9]+;)/g, `&amp;`).replace(/</g, `&lt;`);
-var Vi = (e2) => Bi(e2).split(`**`).map((e3, t2) => t2 % 2 ? `<tspan font-weight="800" fill="${INK}">${e3}</tspan>` : e3).join(``);
+var Vi = (e2) => Bi(e2).split(`**`).map((e3, t2) => t2 % 2 ? `<tspan font-weight="800">${e3}</tspan>` : e3).join(``);
 function Ki(e2) {
   let [t2, n2] = iso(e2.x, e2.y, e2.z), dk = isDark(), th2 = panelTheme(dk), cm2 = e2.chart ? measureChart(e2) : { w: 0, h: 0, pad: 0 }, r2 = Math.max(textWidth(e2.title, 10) + e2.title.length + 48, ...e2.lines.map((e3) => textWidth(e3.replace(/\*\*/g, ``).replace(/^[=#!] /, ``), 11.5) + 30)), s2 = Math.max(e2.w, r2, e2.chart ? cm2.w + 32 : 0), c2 = cm2.h, l2 = 34 + e2.lines.length * 18 + (e2.chart ? c2 + cm2.pad : 0) + 6, u2 = t2 + e2.dx, d2 = n2 + e2.dy - e2.lift, f2 = e2.boxW ?? s2, p2 = e2.boxH ?? l2, m2 = e2.fade ?? 1, h2 = false, g2 = (e3, t3) => h2 ? false ? `x="${fixed(u2 + s2 - t3)}" direction="rtl"` : `x="${fixed(u2 + s2 - t3)}" text-anchor="end"` : `x="${fixed(u2 + t3)}"`, _2 = ``;
   e2.lines.forEach((e3, t3) => {

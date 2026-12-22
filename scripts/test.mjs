@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 
 const parts = 3;
-const jobs = [['audit-curriculum.mjs'], ['check-store.mjs'], ['check-labels.mjs'], ['check-browser.mjs'], ...Array.from({ length: parts }, (_, i) => ['check-pages.mjs', i, parts])];
+const jobs = [['audit-curriculum.mjs'], ['check-store.mjs'], ['check-labels.mjs'], ['check-contrast.mjs'], ['check-browser.mjs'], ...Array.from({ length: parts }, (_, i) => ['check-pages.mjs', i, parts])];
 const results = await Promise.all(jobs.map(([file, ...args]) => new Promise((resolve) => {
   let out = '';
   const child = spawn(process.execPath, [`scripts/${file}`, ...args]);
