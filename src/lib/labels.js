@@ -88,8 +88,8 @@ export function placeLabels(arts) {
     pills.push(...it.over.pills.map((q) => move(q, it.at)));
   }
   // Moves an arrow label a little when each normal place is taken.
-  const nudge = (rect, links) => {
-    const others = [...pills, ...links.map(rectQuad)], cost = ([dx, dy]) => { const q = [move(rectQuad(rect), [dx, dy])]; return clash(q, texts) * 2 + clash(q.map(grow), others); };
+  const nudge = (rect, links, shapes = []) => {
+    const others = [...pills, ...links.map(rectQuad)], cost = ([dx, dy]) => { const q = [move(rectQuad(rect), [dx, dy])]; return clash(q, texts) * 2 + clash(q.map(grow), others) + shapes.reduce((n, s) => n + Math.max(0, depth(q[0], s) - 4) * 2, 0); };
     let best = cost([0, 0]), off = [0, 0];
     for (const at of steps) {
       const far = Math.hypot(...at) * 0.6;

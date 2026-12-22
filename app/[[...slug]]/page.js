@@ -17,7 +17,7 @@ const find = async (params) => {
 export async function generateMetadata({ params }) {
   const page = await find(params);
   const path = page.view === 'learn' ? `/${page.id}/${page.step + 1}` : `/${[page.view, page.id, page.sub].filter(Boolean).join('/')}`;
-  return { title: page.title, description: page.description, alternates: { canonical: path }, openGraph: { title: page.title, description: page.description, url: path, siteName: 'SystemCraft', images: ['/preview.png'] } };
+  return { title: page.title, description: page.description, alternates: { canonical: path }, openGraph: { title: page.title, description: page.description, url: path, siteName: 'SystemCraft', images: ['/preview.jpg'] } };
 }
 
 export default async function Page({ params }) {

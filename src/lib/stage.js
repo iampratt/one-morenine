@@ -261,7 +261,7 @@ export var Stage = class {
       e3 = trimStart(e3, s2[r3.from], 3), r3.to && (e3 = trimEnd(e3, s2[r3.to], r3.heads === `none` ? 3 : 4)), u2.push(...Zf(e3)), r3.label && d2.push({ id: t3, pts: e3, t: r3.labelAt ?? 0.5, label: r3.label });
     }
     for (let [e3, t3] of u2) r2.push([e3 - 3, t3 - 3, e3 + 3, t3 + 3]), l2([e3 - 3, t3 - 3, e3 + 3, t3 + 3]);
-    let f2 = [], p2 = {};
+    let f2 = [], p2 = {}, solid = Object.entries(s2).filter(([k, poly]) => poly && ![`zone`, `ring`].includes(t2[k].type)).map(([, poly]) => poly);
     for (let e3 of d2) {
       let t3 = [{ text: e3.label, extra: 0 }], n3 = rp(e3.label).w > 70 && np(e3.label);
       n3 && t3.push({ text: n3, extra: 14 });
@@ -271,7 +271,7 @@ export var Stage = class {
         (!a3 || o4.cost < a3.at.cost) && (a3 = { at: o4, text: n4.text });
       }
       let { rect: o3, side: s3 } = a3.at;
-      const off = placed.nudge(o3, f2);
+      const off = placed.nudge(o3, f2, solid);
       o3 = [o3[0] + off[0], o3[1] + off[1], o3[2] + off[0], o3[3] + off[1]];
       p2[e3.id] = { side: s3, label: e3.label, text: a3.text, off }, f2.push(o3), r2.push(o3), l2([o3[0] - 2, o3[1] - 2, o3[2] + 2, o3[3] + 4]);
     }

@@ -12,7 +12,7 @@ export const metadata = {
   title: { default: 'SystemCraft — Interactive Engineering Course', template: '%s · SystemCraft' },
   description: 'An interactive engineering course: each idea is an animated diagram that you step through.',
   icons: '/favicon.svg',
-  openGraph: { type: 'website', siteName: 'SystemCraft', locale: 'en_US', images: ['/preview.png'] },
+  openGraph: { type: 'website', siteName: 'SystemCraft', locale: 'en_US', images: ['/preview.jpg'] },
   twitter: { card: 'summary_large_image' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#f4ebe0' };

@@ -1,20 +1,28 @@
-// Uses the built site in Chromium. It starts its own server, or uses the address in the first argument.
+// Uses the built site in Chromium, or in the browser that BROWSER names (firefox, webkit). It starts its own server, or uses the address in the first argument.
 import { spawn } from 'node:child_process';
 import assert from 'node:assert';
-import { chromium } from 'playwright';
+import * as playwright from 'playwright';
 
 const port = 4950, own = !process.argv[2], base = process.argv[2] || `http://localhost:${port}`;
 const server = own && spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', port], { stdio: 'ignore' });
 for (let i = 0; i < 100; i++) { if (await fetch(base).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 100)); }
-const browser = await chromium.launch();
+const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
 const ready = (page) => page.waitForSelector('html:not(.is-starting) .ent[tabindex]');
 const heading = (page) => page.locator('#guide .guide__content:not(.guide__ghost) h2').innerText();
 const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`sdt:${k}`)), key);
 
 const tests = {
   async 'status codes'() {
-    const want = { '/caching/3': 200, '/caching': 308, '/caching/99': 404, '/nope/1': 404, '/practice/nope': 404, '/blueprints/saas/99': 404, '/data/caching/1': 200, '/data/nope/1': 404, '/storage-engines/2': 308, '/sitemap.xml': 200, '/preview.png': 200 };
+    const want = { '/caching/3': 200, '/caching': 308, '/caching/99': 404, '/nope/1': 404, '/practice/nope': 404, '/blueprints/saas/99': 404, '/data/caching/1': 200, '/data/nope/1': 404, '/storage-engines/2': 308, '/sitemap.xml': 200, '/preview.jpg': 200 };
     await Promise.all(Object.entries(want).map(async ([path, code]) => assert.equal((await fetch(base + path, { redirect: 'manual' })).status, code, path)));
+  },
+  async 'error reports'(page) {
+    const send = (body) => fetch(`${base}/api/error`, { method: 'POST', body }).then((r) => r.status);
+    assert.deepEqual(await Promise.all([send('{"message":"test report"}'), send('no json'), send(`{"message":"${'x'.repeat(5000)}"}`)]), [204, 400, 413]);
+    await page.goto(`${base}/caching/1`); await ready(page);
+    const sent = page.waitForRequest('**/api/error');
+    await page.evaluate(() => { Promise.reject(new Error('test report')); });
+    assert.equal((await sent).postDataJSON().path, '/caching/1');
   },
   async 'pages work without JavaScript'(page) {
     for (const path of ['/caching/3', '/practice/db-melting', '/blueprints/saas/2', '/cheatsheets/foundations', '/interview/mocks']) {
@@ -109,7 +117,7 @@ let failed = 0;
 for (const [name, run] of Object.entries(tests)) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: !name.includes('without') }), page = await context.newPage(), errors = [];
   page.setDefaultTimeout(10000);
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => e.message.includes('test report') || errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
   try { await run(page); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); }
