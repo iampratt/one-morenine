@@ -379,3 +379,8 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 .gl__word{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:6px 26px;padding:15px 0;border-top:2.5px solid var(--stroke)}.gl__word[hidden]{display:none}.gl__word:target{background:#ffd84a;color:#000;outline:10px solid #ffd84a}
 .gl__word dt{font-size:18px;font-weight:800;overflow-wrap:anywhere}.gl__word small{display:block;font-size:14px;font-weight:600;opacity:.75}.gl__word dd{margin:0;font-size:16.5px;line-height:1.5}.gl__word dd a{display:inline-block;margin-left:4px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
 @media (width<700px){.gl__word{grid-template-columns:minmax(0,1fr)}}
+@media (width>=1100px){:root:not([data-layout=stack]) .ld-grow__pin{grid-template-columns:31vw minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:36px}.ld-grow__text{grid-template-columns:minmax(0,1fr);align-content:center;gap:34px}.ld-grow h2 b{font-size:min(5.9vw,150px)}.ld-grow ol{align-items:start}
+.gl{max-width:none}.gl__bar{max-width:760px}.gl__group dl{columns:2;column-gap:48px}.gl__word{break-inside:avoid;grid-template-columns:minmax(0,1fr)}}
+/* Six menu items need more room in the header */
+@media (1200px<=width<1560px){.nav{gap:2px;margin-inline-start:12px}.topbar .nav__item{padding-inline:10px}.topbar .nav__item.is-active{padding-inline:12px}.search{flex:0 1 250px;width:auto;min-width:0}.search__hint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
+#gl-find::placeholder{color:inherit;opacity:.7}
