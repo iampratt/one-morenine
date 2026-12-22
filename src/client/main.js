@@ -48,8 +48,8 @@ const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, {
 // ---- Address ----
 const parse = (path = location.pathname) => {
   const [first, id, sub] = path.split('/').filter(Boolean);
-  if (!first) return { view: 'learn', id: allLessons[0].id, step: 0 };
-  return viewLoaders[first] ? { view: first, id: id || null, sub: sub || null } : { view: 'learn', id: first, step: (parseInt(id, 10) || 1) - 1 };
+  if (!first) return { view: 'start', id: null, sub: null };
+  return first !== 'start' && viewLoaders[first] ? { view: first, id: id || null, sub: sub || null } : { view: 'learn', id: first, step: (parseInt(id, 10) || 1) - 1 };
 };
 export function go(path) {
   if (path !== location.pathname) history.pushState(null, '', path);
@@ -58,6 +58,7 @@ export function go(path) {
 const goStep = (id, step) => go(`/${id}/${step + 1}`);
 
 const viewLoaders = {
+  start: () => import('../views/start.js'),
   practice: () => import('../views/practice.js'),
   blueprints: () => import('../views/blueprints.js'),
   interview: () => import('../views/interview.js'),
@@ -69,6 +70,7 @@ const viewLoaders = {
 // The browser makes the data of these pages itself, so they also work offline.
 async function dataFor(at) {
   if (at.view === 'progress' && !at.id) return { title: 'My progress' };
+  if (at.view === 'start') return load('/start');
   const page = at.view === 'build' && known(at.id) && !at.sub && (await viewLoaders.build()).pageOf(await lessonFor(at.id));
   return page || load(location.pathname);
 }

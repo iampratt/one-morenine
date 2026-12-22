@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import { pageData, pageHtml, plain } from '../../src/server/pages.js';
-import { lessonMeta } from '../../src/lib/course.js';
+import { lessons, pageData, pageHtml, plain } from '../../src/server/pages.js';
+import { allLessons, courseModules, lessonMeta } from '../../src/lib/course.js';
 import { siteUrl } from '../site-url.js';
 import { Boot } from './boot.js';
 
@@ -18,7 +18,7 @@ const find = async (params) => {
 
 export async function generateMetadata({ params }) {
   const page = await find(params);
-  const path = page.view === 'learn' ? `/${page.id}/${page.step + 1}` : `/${[page.view, page.id, page.sub].filter(Boolean).join('/')}`;
+  const path = page.view === 'learn' ? `/${page.id}/${page.step + 1}` : page.view === 'start' ? '/' : `/${[page.view, page.id, page.sub].filter(Boolean).join('/')}`;
   // The site name goes in the title only when there is room for it.
   const title = page.title.length > 45 ? { absolute: page.title } : page.title;
   return { title, robots: page.private ? { index: false } : undefined, description: page.description, alternates: { canonical: path }, openGraph: { title: page.title, description: page.description, url: path, siteName: 'SystemCraft', images: [page.view === 'learn' ? `/preview/${page.id}` : '/preview.jpg'] } };
@@ -31,6 +31,12 @@ function facts({ id, step, lesson }) {
   const crumbs = { '@type': 'BreadcrumbList', itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: siteUrl + path })) };
   return { '@context': 'https://schema.org', '@graph': [crumbs, { '@type': 'LearningResource', name: plain(lesson.title), description: plain(lesson.summary), url: `${siteUrl}/${id}/${step + 1}`, learningResourceType: 'Interactive lesson', educationalLevel: lesson.level, timeRequired: `PT${lesson.minutes}M`, teaches: lesson.goals.map((g) => plain(g.text)), articleSection: module.title, inLanguage: 'en', isAccessibleForFree: true, isPartOf: course }] };
 }
+// Facts about the course for the first page.
+const minutes = allLessons.reduce((n, l) => n + (lessons[l.id].minutes || 0), 0);
+const courseFacts = ({ description }) => ({ '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', name: 'SystemCraft', url: siteUrl },
+  { '@type': 'Course', name: 'SystemCraft: system design with moving diagrams', url: siteUrl, description, inLanguage: 'en', isAccessibleForFree: true, provider: { '@type': 'Organization', name: 'SystemCraft', url: siteUrl }, offers: { '@type': 'Offer', category: 'Free', price: 0, priceCurrency: 'USD' }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: `PT${Math.round(minutes / 60)}H` }, syllabusSections: courseModules.map((m) => ({ '@type': 'Syllabus', name: m.title, description: m.lessons.map((l) => l.title).join(', ') })) },
+] });
 const safeJson = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
 
 export default async function Page({ params }) {
@@ -40,6 +46,7 @@ export default async function Page({ params }) {
       <div id="app" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: pageHtml(page) }} />
       <script id="page-data" type="application/json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: safeJson(page) }} />
       {page.view === 'learn' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(facts(page)) }} />}
+      {page.view === 'start' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(courseFacts(page)) }} />}
       <Boot />
     </>
   );

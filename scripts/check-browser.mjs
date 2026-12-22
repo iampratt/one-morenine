@@ -25,7 +25,7 @@ const tests = {
     assert.equal((await sent).postDataJSON().path, '/caching/1');
   },
   async 'pages work without JavaScript'(page) {
-    for (const path of ['/caching/3', '/practice/db-melting', '/blueprints/saas/2', '/cheatsheets/foundations', '/interview/mocks']) {
+    for (const path of ['/', '/caching/3', '/practice/db-melting', '/blueprints/saas/2', '/cheatsheets/foundations', '/interview/mocks']) {
       await page.goto(base + path);
       assert((await page.locator('main:not([hidden])').innerText()).length > 300, path);
     }
@@ -167,8 +167,18 @@ const tests = {
   },
   async 'old links and saved place'(page) {
     await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
-    // The first page sends the reader to the saved place before it is loaded. Firefox reports that as a stopped load.
-    await page.goto(base).catch((e) => { if (!/NS_BINDING_ABORTED|interrupted/.test(e.message)) throw e; }); await page.waitForURL('**/caching/4'); await ready(page);
+    await page.goto(base); await page.waitForSelector('html:not(.is-starting) .ld-btn');
+    await page.click('.ld-hero .ld-btn'); await page.waitForURL('**/caching/4'); await ready(page);
+  },
+  async 'first page: blocks, scroll story and the button'(page) {
+    await page.goto(base); await page.waitForSelector('html:not(.is-starting) .ld-btn'); await page.waitForTimeout(1500);
+    await page.mouse.click(700, 460);
+    await page.locator('.ld-button').scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+    assert.match(await page.locator('#ld-count').innerText(), /^10,000,000$/);
+    await page.click('#ld-kill'); await page.waitForSelector('.ld-down:not([hidden])'); await page.waitForSelector('.ld-why');
+    assert.equal(await page.locator('.is-falling').count(), 0);
+    await page.click('.nav [data-nav=practice]'); await page.waitForSelector('[data-ex]');
+    await page.goBack(); await page.waitForSelector('.ld-hero');
   },
   async 'reduced motion, dark theme and full screen'(page) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -197,7 +207,7 @@ const tests = {
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width, height });
-      for (const path of ['/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching']) {
+      for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching']) {
         await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));
         assert(r.cls <= 0.05, `${width} ${path}: layout shift ${r.cls}`);

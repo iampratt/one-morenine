@@ -27,6 +27,6 @@ export async function GET(_, { params }) {
   const { path } = await params;
   if (path.join('/') === 'search') return Response.json(Object.values(lessons).map((l) => searchText(l)));
   if (path.join('/') === 'search-rest') return Response.json(Object.values(lessons).map((l) => searchText(l, 'rest')));
-  const page = await pageData(path);
+  const page = await pageData(path.join('/') === 'start' ? [] : path);
   return page && !page.redirect ? Response.json(page) : Response.json({ error: 'Not found' }, { status: 404 });
 }

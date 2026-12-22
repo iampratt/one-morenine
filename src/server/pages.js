@@ -1,6 +1,7 @@
 import { gaugesOf } from '../content/gauge-fixes.js';
 import * as buildView from '../views/build.js';
 import { buildOf, listHtml, pageOf } from '../views/build.js';
+import * as startView from '../views/start.js';
 import * as progressView from '../views/progress.js';
 import { EXTRA_LESSONS, LESSON_ID_MIGRATIONS } from '../content/index.js';
 import { coreLessons } from '../content/core-lessons.js';
@@ -159,13 +160,17 @@ const views = {
     return known ? { refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
   },
 };
-const viewModules = { practice: practiceView, blueprints: blueprintView, interview: interviewView, progress: progressView, build: buildView };
+const startPage = {
+  view: 'start', id: null, sub: null, title: 'Learn system design with moving diagrams', description: `${allLessons.length} free interactive lessons on system design, from load balancers to AI agents. Stop a server, see what fails, and learn the fix.`,
+  item: { growth: blueprints.saas.stages.map((s) => ({ users: s.users.replace('K', ',000').replace('M', ',000,000'), count: parseFloat(s.users) * (/K/.test(s.users) ? 1e3 : /M/.test(s.users) ? 1e6 : 1), title: s.title, text: plain(s.story[0]), scene: s.scene })), legend: blueprints.saas.legend },
+};
+const viewModules = { start: startView, practice: practiceView, blueprints: blueprintView, interview: interviewView, progress: progressView, build: buildView };
 
 // Everything the browser needs for one address. Returns null when unknown, or { redirect }.
 export async function pageData(slug = []) {
   const [first, second, third] = slug;
   if (slug.length > 3) return null;
-  if (!first) return lessonPage(allLessons[0].id, 0);
+  if (!first) return startPage;
   if (Object.hasOwn(views, first)) {
     const data = views[first](second, third);
     if (!data) return null;
@@ -204,6 +209,7 @@ export function pageHtml(page) {
 }
 
 export const allPaths = () => [
+  '/',
   ...allLessons.flatMap((l) => lessons[l.id].steps.map((_, i) => `/${l.id}/${i + 1}`)),
   '/practice', ...exercises.map((e) => `/practice/${e.id}`),
   '/blueprints', ...Object.keys(blueprints).map((id) => `/blueprints/${id}`),

@@ -3,9 +3,7 @@ function beforePaint() {
   const root = document.documentElement;
   const read = (key) => { try { return JSON.parse(localStorage.getItem(`sdt:${key}`)); } catch { return null; } };
   const old = /^#\/([\w-]+(?:\/[\w-]+){0,2})\/?$/.exec(location.hash);
-  const last = location.pathname === '/' && !old && read('last');
   if (old) location.replace(`/${old[1]}`);
-  else if (last && /^[\w-]+$/.test(last.lessonId) && (last.lessonId !== 'request-lifecycle' || last.step > 0)) location.replace(`/${last.lessonId}/${(last.step | 0) + 1}`);
   if (read('theme') === 'dark') root.dataset.theme = 'dark';
   window.setLayout = () => {
     const w = innerWidth, h = innerHeight, zoom = Math.min(1.2, w / 1440, h / 860);
