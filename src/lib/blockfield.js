@@ -41,12 +41,12 @@ const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], DEAD = ['#3a3a3a', '#1f1f1f', '
 export const WORDS = ['SYSTEM', 'CRAFT'];
 const TALL = 1.7, PAD = 26;
 
-export function createField(canvas, { still, words = WORDS, texts = [], paints = PAINT, demo = true, fit = false, onHealth = () => {}, onHit = () => {}, onOutage = () => {} }) {
+export function createField(canvas, { still, words = WORDS, texts = [], paints = PAINT, demo = true, onHealth = () => {}, onHit = () => {}, onOutage = () => {} }) {
   const ctx = canvas.getContext('2d'), cells = new Map(), bits = [], runs = [];
   let w = 0, h = 0, u = 10, ox = 0, oy = 0, order = [], frame = 0, last = 0, seen = true, pointer = null, touched = false, health = 100, pressed = null, outage = false;
   const key = (c, r) => c * 1000 + r;
   for (let c = -PAD; c < 36 + PAD; c++) for (let r = -PAD; r < 16 + PAD; r++) cells.set(key(c, r), { c, r, z: 0, v: 0, fall: 0, down: 0, base: 0, paint: FLOOR });
-  let solid = [], span = 52;
+  let solid = [];
   // Puts one or two words of six letters on the field. The blocks fall from the sky.
   function setWords(lines) {
     for (const k of cells.values()) Object.assign(k, { base: 0, paint: FLOOR, down: 0, wait: 0, fall: 0 });
@@ -54,7 +54,6 @@ export function createField(canvas, { still, words = WORDS, texts = [], paints =
       if (on === '1') Object.assign(cells.get(key(i * 6 + x + Math.floor((36 - word.length * 6) / 2) + (lines.length > 1 ? line * 3 : 1), y + (lines.length > 1 ? line * 9 : 4))), { paint: paints[(i + line * 2) % paints.length], base: TALL });
     }))));
     solid = [...cells.values()].filter((k) => k.base);
-    if (fit) { span = Math.max(...lines.map((l) => l.length)) * 6 + (lines.length > 1 ? 18 : 7); size(); }
     const now = performance.now();
     for (const k of solid) if (still()) k.z = k.base; else Object.assign(k, { z: k.base, v: 0, drop: 0, wait: now + 100 + k.c * 20 + k.r * 16 + Math.random() * 120, fall: 46 });
     if (still() && w) draw(); else wake();
@@ -67,11 +66,13 @@ export function createField(canvas, { still, words = WORDS, texts = [], paints =
     w = box.width; h = box.height;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    u = fit ? Math.min(w / (span + 3), h / (span / 2 + 5)) : Math.min(w / (w < 700 ? 53 : 62), h / 31);
-    ox = w / 2 - 25.5 * u; oy = h / 2 + 11 * u * 0.5 + (w < 700 ? Math.min(55, h * 0.06) : 0);
+    const origin = canvas.getBoundingClientRect(), walls = [...texts].map((el) => el.getBoundingClientRect());
+    // On a phone, the words fill the space between the word box and the text below it.
+    const from = w < 700 ? Math.max(...walls.slice(0, -1).map((b) => b.bottom)) - origin.top : 0, to = w < 700 ? walls.at(-1).top - origin.top : h;
+    u = Math.min(w / (w < 700 ? 53 : 62), (to - from) / (w < 700 ? 29 : 31));
+    ox = w / 2 - 25.5 * u; oy = (from + to) / 2 + 11 * u * 0.5;
     order = [...cells.values()].filter((k) => { const x = px(k.c, k.r), y = py(k.c, k.r); return x > -3 * u && x < w + 3 * u && y > -3 * u && y < h + 5 * u; }).sort((a, b) => (a.r - a.c) - (b.r - b.c) || a.c - b.c);
     // The traffic stays away from the text.
-    const origin = canvas.getBoundingClientRect(), walls = [...texts].map((el) => el.getBoundingClientRect());
     for (const k of cells.values()) { const x = px(k.c, k.r) + origin.left, y = py(k.c, k.r) + origin.top; k.quiet = walls.some((b) => x > b.left - 2 * u && x < b.right + 2 * u && y > b.top - 2 * u && y < b.bottom + 2 * u); }
     draw();
   }

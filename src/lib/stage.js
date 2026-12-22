@@ -303,7 +303,7 @@ export var Stage = class {
     let n2 = this.layoutOf(e2), r2 = Math.max(1, this.host.clientWidth), i2 = Math.max(1, this.host.clientHeight), [a2, o2, s2, c2] = n2.b, l2 = Math.max(1, s2 - a2), u2 = Math.max(1, c2 - o2), d2 = (e3, t3, n3) => {
       let s3 = t3 === 0 ? (r2 - l2 * e3) / 2 : t3 < 0 ? Nf : r2 - Nf - l2 * e3, c3 = n3 === 0 ? (i2 - u2 * e3) / 2 : n3 < 0 ? Nf : i2 - Nf - u2 * e3;
       return { x: a2 - s3 / e3, y: o2 - c3 / e3, w: r2 / e3, h: i2 / e3 };
-    }, f2 = (e3) => Math.max(Mf, Math.floor(e3 * 20 + 1e-6) / 20), p2 = Math.min(jf, (r2 - 32) / l2, (i2 - 32) / u2), m2 = null;
+    }, f2 = (e3) => Math.max(Mf, Math.floor(e3 * 20 + 1e-6) / 20), p2 = Math.min(this.maxZoom || jf, (r2 - 32) / l2, (i2 - 32) / u2), m2 = null;
     if (!n2.panel) m2 = { zoom: f2(p2), ax: 0, ay: 0, corner: null };
     else {
       for (let [e3, r3] of Rf.entries()) {

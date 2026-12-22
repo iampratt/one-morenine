@@ -77,13 +77,14 @@ export function show(ctx) {
   const stage = ctx.borrowStage(env.one('#bp-stage'), { replay() {} });
   // On a phone, this page shows the complete diagram and not a part of it.
   stage.phoneView = () => null;
+  stage.maxZoom = 2.8;
   stage.frame(growth.map((g) => g.scene));
   stage.goTo(growth[0].scene);
   if (env.fixed) return null;
 
   const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms)), tip = env.one('#ld-tip'), word = env.one('#ld-word');
   let broken = 0, outages = 0;
-  const field = createField(env.one('#ld-field'), { still, texts: page.querySelectorAll('.ld-hero > [data-fall]'), onHealth: (up) => { const el = env.one('#ld-up'); el.textContent = `${up}%`; el.parentElement.classList.toggle('is-low', up < 100); },
+  const field = createField(env.one('#ld-field'), { still, texts: ['h1', '.ld-up', '.ld-hero__go'].map((s) => page.querySelector(`.ld-hero > ${s}`)), onHealth: (up) => { const el = env.one('#ld-up'); el.textContent = `${up}%`; el.parentElement.classList.toggle('is-low', up < 100); },
     onHit: (n) => { broken += n; tip.textContent = `${broken.toLocaleString('en-US')} blocks broken. Below 45%, all goes down.`; beep(130 + Math.random() * 50, 38, 0.28, 'triangle', 0.5); },
     onOutage: () => { tip.textContent = 'Total outage. New blocks arrive.'; beep(420, 30, 1.4, 'sawtooth', 0.22); later(() => { word.value = ''; field.setWords(NEXT[outages++ % NEXT.length]); tip.textContent = `Outages: ${outages}. Do it again.`; }, 1500); } });
   let typed = 0;
@@ -101,14 +102,14 @@ export function show(ctx) {
   const drop = (e) => { const i = e.target.closest('i'); if (i && !still()) { i.style.setProperty('--turn', `${Math.random() * 120 - 60}deg`); i.classList.add('is-hit'); } }, last = env.one('#ld-last');
   last.addEventListener('pointerover', drop); last.addEventListener('pointerdown', drop);
   last.addEventListener('animationend', (e) => e.target.classList.remove('is-hit'));
-  stops.push(field.stop, () => { delete stage.phoneView; ctx.returnStage(); });
+  stops.push(field.stop, () => { delete stage.phoneView; delete stage.maxZoom; ctx.returnStage(); });
 
   // The scroll place selects the size of the system.
   const box = env.one('#ld-grow'), items = [...box.querySelectorAll('li')], count = env.one('#ld-count'), sizes = growth.map((g) => g.count);
   let now = 0, queued = 0;
   const follow = () => {
     queued = 0;
-    const r = box.getBoundingClientRect(), part = Math.max(0, Math.min(1, -(r.top - 66) / Math.max(1, r.height - innerHeight + 66))) * (growth.length - 1);
+    const r = box.getBoundingClientRect(), top = document.querySelector('.topbar').getBoundingClientRect().bottom, part = Math.max(0, Math.min(1, (top - r.top) / Math.max(1, r.height - innerHeight + top))) * (growth.length - 1);
     const low = Math.floor(part), i = Math.round(part), size = sizes[low] * ((sizes[low + 1] || sizes[low]) / sizes[low]) ** (part - low), digits = 10 ** Math.max(0, Math.floor(Math.log10(size)) - 1);
     count.textContent = (Math.round(size / digits) * digits).toLocaleString('en-US');
     if (i === now) return;
@@ -139,7 +140,6 @@ export function show(ctx) {
 
   // The button takes the full page down. A replica then takes over.
   const kill = env.one('#ld-kill'), down = env.one('#ld-down');
-  let ruin = null;
   const parts = () => [...page.querySelectorAll('[data-fall]'), document.querySelector('.topbar')];
   const restore = () => { page.classList.remove('is-down'); for (const el of parts()) { el.classList.remove('is-falling'); el.style.removeProperty('--fall'); } };
   kill.onclick = () => {
@@ -153,13 +153,12 @@ export function show(ctx) {
       el.classList.add('is-falling');
     }
     down.hidden = false;
-    down.innerHTML = '<canvas aria-hidden="true"></canvas><p>You pressed it. The only server is down.</p>';
-    ruin = createField(down.firstElementChild, { still, words: ['503'], paints: [PAINT[0]], demo: false, fit: true, onHit: () => beep(120, 36, 0.28, 'triangle', 0.5) });
+    down.innerHTML = '<b>503</b><p>You pressed it. The only server is down.</p>';
     beep(700, 28, 1.8, 'sawtooth', 0.25);
-    later(() => { ruin.setWords(['FAIL', 'OVER']); down.lastElementChild.textContent = 'A replica takes over.'; beep(196, 784, 0.9, 'square', 0.08); }, 3300);
-    later(() => { ruin.stop(); restore(); down.hidden = true; ctx.toast('Back online. This is failover.', 'check'); kill.firstElementChild.textContent = 'You pressed it'; if (!page.querySelector('.ld-why')) kill.insertAdjacentHTML('afterend', '<a class="ld-link ld-why" href="/redundancy/1">Learn how a system survives this</a>'); }, 6000);
+    later(() => { down.innerHTML = '<b>…</b><p>A replica takes over.</p>'; beep(196, 784, 0.9, 'square', 0.08); }, 2300);
+    later(() => { restore(); down.hidden = true; ctx.toast('Back online. This is failover.', 'check'); kill.firstElementChild.textContent = 'You pressed it'; if (!page.querySelector('.ld-why')) kill.insertAdjacentHTML('afterend', '<a class="ld-link ld-why" href="/redundancy/1">Learn how a system survives this</a>'); }, 3900);
   };
-  stops.push(() => { timers.forEach(clearTimeout); ruin?.stop(); restore(); });
+  stops.push(() => { timers.forEach(clearTimeout); restore(); });
   follow();
   return null;
 }
