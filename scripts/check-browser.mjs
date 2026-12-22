@@ -110,7 +110,8 @@ const tests = {
   },
   async 'old links and saved place'(page) {
     await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
-    await page.goto(base); await page.waitForURL('**/caching/4');
+    // The first page sends the reader to the saved place before it is loaded. Firefox reports that as a stopped load.
+    await page.goto(base).catch((e) => { if (!/NS_BINDING_ABORTED|interrupted/.test(e.message)) throw e; }); await page.waitForURL('**/caching/4'); await ready(page);
   },
   async 'reduced motion, dark theme and full screen'(page) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
