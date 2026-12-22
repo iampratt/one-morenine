@@ -9,7 +9,7 @@
 --drop:#000;--drop-2:#000;--stroke:#dcd3bb;--stroke-2:#dcd3bb;--stroke-on:#ffd84a;--stroke-hi:#fffaf0;--dot-edge:#000;--wire:#fffaf0;
 --c-fbf7f1:#28314a;--c-ffffff:#3a4666;--c-faf3e9:#28314a;--c-fbf6ef:#28314a;--c-f1e8db:#38425e;--c-f3eadd:#28314a;--c-f6e6c9:#ffe27a;--c-fbe5bd:#5a4614;--c-fbebe7:#5a2a2a;--c-f6cfc7:#7a3530;--c-f8d5cf:#ff8d7e;--c-ebbcb3:#ff8d7e;--c-d6e5f6:#a8d8ff;--c-a6d38b:#1f7a4a;--c-e7efd9:#a8d8ff;--c-eef3e2:#3a4666;--c-e3ae3c:#ffd84a;--c-6d4a0c:#ffe27a;--c-b6ac9f:#dcd3bb;--c-8f8478:#fffaf0;--c-c5bcb0:#dcd3bb;--c-8f887e:#b9bccb;--c-9a9286:#b9bccb;--c-b9b0a3:#dcd3bb;--c-c0392b:#ff8d7e;--c-a5650c:#ffd84a;--c-b0a698:#7d88a6;--c-3fa456:#5fe39a;--c-2f8a43:#5fe39a}
 /* Parts with a bright ground keep black text in both themes. */
-.btn-pop,.tag,.callout,.chapter,.tile,.topbar,.tool.is-on,.timeline__steps li.is-done a,.timeline__steps li.is-current a,.iv-chip-btn.is-active,.iv-done-btn.is-done,.iv-beat__n,.part--right,.see:hover,.sx__chips button:hover,.bp-scale__stop.is-now i{--ink:#000;--ink-2:#1d1b18;--muted:#3d3524;--stroke-2:#000;--stroke-on:#000;--c-fbf7f1:#fff;--paper-2:#fff;--c-ffffff:#ffeb9c;--line-strong:#000;color:#000!important}
+.btn-pop,.tag,.callout,.chapter,.tile,.topbar,.tool.is-on,.timeline__steps li.is-done a,.timeline__steps li.is-current a,.iv-chip-btn.is-active,.iv-done-btn.is-done,.iv-beat__n,.part--right,.see:hover,.sx__chips button:hover,.bp-scale__stop.is-now i{--ink:#000;--ink-2:#1d1b18;--muted:#3d3524;--stroke-2:#000;--stroke-on:#000;--c-fbf7f1:#fff;--paper-2:#fff;--c-ffffff:#ffeb9c;--line-strong:#000;--c-fbe5bd:#ffe27a;--c-f6cfc7:#ff8d7e;--c-fbebe7:#ffd2cb;--c-eef3e2:#ffeb9c;color:#000!important}
 
 body{font-size:15px;line-height:1.45}
 code,kbd,pre{font-family:var(--mono)}
@@ -189,3 +189,16 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-layout=stack] .stage{height:clamp(360px,min(112vw,62dvh),640px)}
 /* On a phone, the introduction shows only on the first step. */
 :root[data-layout=stack] .body:not(:has(.timeline__steps li:first-child.is-current)) #head :is(.subtitle,.tags){display:none}
+/* Metrics have the full top row of the diagram box. Tools and legend share the bottom row. */
+:root[data-layout=desktop] .stage__hud{inset-inline:14px}
+:root[data-layout=desktop] .stage__tools{top:auto;bottom:16px}
+:root[data-layout=desktop] .stage__canvas{inset:74px 14px 66px}
+:root[data-layout=desktop] .stage__legend{flex-wrap:wrap;gap:3px 14px;max-width:calc(100% - 480px);bottom:14px}
+:root[data-layout=desktop] .window[data-section] .stage__legend{max-width:calc(100% - 190px)}
+:root:not([data-layout=desktop]) .stage__canvas{overflow:hidden}
+.pp__next,.bp__grow,.pp__check{height:46px;font-size:15px}
+.timeline__steps .timeline__label,.timeline__steps:has(li:nth-child(12)) .timeline__label{overflow-wrap:normal;font-size:11.5px}
+.timeline__steps a,.timeline__steps:has(li:nth-child(12)) a{padding:0 5px;gap:6px}
+/* The exercise diagram stays in view while the reader scrolls to the answers, so it is lower. */
+:root[data-layout=stack] .pp__stage .stage{height:clamp(290px,min(86vw,45dvh),460px)}
+:root[data-layout=stack] .pp__stage{top:58px;padding-bottom:10px}

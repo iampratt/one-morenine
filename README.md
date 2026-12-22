@@ -12,6 +12,8 @@ npm run build && npm start
 
 The sitemap and the link previews need the public address. Vercel gives it. On another host, set `SITE_URL` at build time.
 
+The names of the parts are below the blocks. `node scripts/check-labels.mjs` finds names and labels that lie on other parts. To repair one, move the part in `SPREAD` or `MOVES` in `src/server/pages.js`.
+
 `node scripts/check-overlap.mjs <address>` looks for text on top of other text in each diagram. It uses a lot of memory.
 
 | Folder | Content |
@@ -21,6 +23,7 @@ The sitemap and the link previews need the public address. Vercel gives it. On a
 | `src/content/` | Lessons, exercises, questions, sources. No code |
 | `src/lib/` | Diagram engine (`stage.js`), HTML templates, icons |
 | `src/views/` | Practice, Blueprints, Cheatsheets, Interview |
+| `src/styles/` | `theme.css` has the colours, lines and shadows of the design. It loads last and wins over the older rules |
 | `src/client/` | Browser code: page changes, saved progress, tools |
 
 The server sends full HTML with a still diagram. Then `src/client/main.js` starts the animation and changes pages without a reload.

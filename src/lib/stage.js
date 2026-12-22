@@ -401,7 +401,7 @@ export var Stage = class {
     const { cam } = plan, k = 11 / 14 * cam.w / this.host.clientWidth;
     if (this.host.clientWidth > 520 || k < 1.08) return null;
     const { arts } = this.layoutOf(scene), all = Object.keys(arts).filter((id) => arts[id].solid), some = (list) => list.length && list.length < all.length && list;
-    const near = some(all.filter((id) => scene.entities[id].fresh || scene.entities[id].dead)) || some(changed.filter((id) => arts[id]?.solid)) || all.slice(0, 2);
+    const near = some(all.filter((id) => scene.entities[id].fresh || scene.entities[id].dead || scene.entities[id].heat > 0)) || some(changed.filter((id) => arts[id]?.solid)) || all.slice(0, 2);
     const points = near.flatMap((id) => arts[id].solid), middle = (n) => (Math.min(...points.map((p) => p[n])) + Math.max(...points.map((p) => p[n]))) / 2;
     const w = cam.w / k, h = cam.h / k, inside = (v, low, size, part) => Math.max(low + part / 2, Math.min(low + size - part / 2, v));
     return { k, auto: true, cx: inside(middle(0), cam.x, cam.w, w), cy: inside(middle(1), cam.y, cam.h, h) };
