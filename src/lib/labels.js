@@ -17,7 +17,7 @@ export function textQuads(svg) {
     const m = mul(stack.at(-1), matrixOf(attr(tag, 'transform')));
     if (tag.startsWith('<g')) stack.push(m);
     else if (tag.startsWith('<rect')) {
-      if (!/^1\.[34]$/.test(attr(tag, 'stroke-width')) || +attr(tag, 'rx') !== 10.5) continue; // 1.3 in the light theme, 1.4 in the dark theme
+      if (attr(tag, 'class') !== 'lb') continue;
       const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => +attr(tag, k));
       pills.push(quad(m, x, y, x + w, y + h));
     } else {
@@ -71,7 +71,7 @@ export function placeLabels(arts) {
       texts.push(...o.over.texts.map((q) => move(q, o.at)));
       pills.push(...o.over.pills.map((q) => move(q, o.at)));
     }
-    const cost = (at) => clash(it.over.pills.map((q) => move(q, at)), texts) + clash(it.over.pills.map((q) => grow(move(q, at))), pills);
+    const cost = (at) => clash(it.over.pills.map((q) => grow(move(q, at))), texts) + clash(it.over.pills.map((q) => grow(move(q, at))), pills);
     let best = cost(it.at);
     if (!best) continue;
     for (const at of steps) {

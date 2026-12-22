@@ -21,7 +21,7 @@ export default function Layout({ children }) {
   return (
     <html lang="en" className="cards-inline" data-layout="stack" suppressHydrationWarning>
       <head>
-        <link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: setup }} />
       </head>
       <body suppressHydrationWarning>{children}</body>

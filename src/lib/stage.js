@@ -144,7 +144,7 @@ function ip(e2, t2, n2, r2) {
   let i2 = 1 / 0, a2 = 1 / 0, o2 = -1 / 0, s2 = -1 / 0;
   for (let [e3, n3] of t2) i2 = Math.min(i2, e3), a2 = Math.min(a2, n3), o2 = Math.max(o2, e3), s2 = Math.max(s2, n3);
   let c2 = +(e2.cpu >= 0) + (e2.tags ? e2.tags.length : 0), l2 = e2.pills === `below`;
-  c2 && !l2 && r2.boxes.push([n2[0], n2[1], n2[2], a2 + 4]), (c2 && l2 || (e2.type === `crowd` || e2.type === `device`) && e2.label) && r2.boxes.push([n2[0], s2 - 4, n2[2], n2[3]]), e2.type === `db` && e2.label && r2.boxes.push([o2 - 4, a2, n2[2], s2]);
+  c2 && !l2 && r2.boxes.push([n2[0], n2[1], n2[2], a2 + 4]), c2 && l2 && r2.boxes.push([n2[0], s2 - 4, n2[2], n2[3]]);
 }
 var ap = (e2, t2) => JSON.stringify(e2 ?? null) === JSON.stringify(t2 ?? null);
 function op(e2, t2) {
@@ -255,10 +255,10 @@ export var Stage = class {
     }
     const placed = placeLabels(arts);
     for (const q of placed.pills) l2([q[0][0] - 2, q[0][1] - 2, q[2][0] + 2, q[2][1] + 4]);
-    let u2 = [], d2 = [];
+    let u2 = [], d2 = [], paths = {};
     for (let [t3, r3] of Object.entries(e2.links || {})) {
       let e3 = r3.pts.map((e4) => iso(...hp(e4, n2)));
-      e3 = trimStart(e3, s2[r3.from], 3), r3.to && (e3 = trimEnd(e3, s2[r3.to], r3.heads === `none` ? 3 : 4)), u2.push(...Zf(e3)), r3.label && d2.push({ id: t3, pts: e3, t: r3.labelAt ?? 0.5, label: r3.label });
+      e3 = trimStart(e3, s2[r3.from], 3), r3.to && (e3 = trimEnd(e3, s2[r3.to], r3.heads === `none` ? 3 : 4)), paths[t3] = e3, u2.push(...Zf(e3)), r3.label && d2.push({ id: t3, pts: e3, t: r3.labelAt ?? 0.5, label: r3.label });
     }
     for (let [e3, t3] of u2) r2.push([e3 - 3, t3 - 3, e3 + 3, t3 + 3]), l2([e3 - 3, t3 - 3, e3 + 3, t3 + 3]);
     let f2 = [], p2 = {}, solid = Object.entries(s2).filter(([k, poly]) => poly && ![`zone`, `ring`].includes(t2[k].type)).map(([, poly]) => poly);
@@ -275,7 +275,7 @@ export var Stage = class {
       o3 = [o3[0] + off[0], o3[1] + off[1], o3[2] + off[0], o3[3] + off[1]];
       p2[e3.id] = { side: s3, label: e3.label, text: a3.text, off }, f2.push(o3), r2.push(o3), l2([o3[0] - 2, o3[1] - 2, o3[2] + 2, o3[3] + 4]);
     }
-    return c2[0] === 1 / 0 && (c2 = [-100, -60, 100, 60]), { b: c2, boxes: r2, polys: a2, panel: o2, picks: p2, shift: placed.shift, placed, linkRects: f2 };
+    return c2[0] === 1 / 0 && (c2 = [-100, -60, 100, 60]), { b: c2, boxes: r2, polys: a2, panel: o2, picks: p2, shift: placed.shift, placed, linkRects: f2, arts, paths };
   }
   dockRect(e2, t2) {
     let n2 = this.host.clientWidth, r2 = this.host.clientHeight, i2 = e2[1] === `l` ? If.x : n2 - If.x - t2.w, a2 = e2[0] === `t` ? If.top : r2 - If.bottom - t2.h;

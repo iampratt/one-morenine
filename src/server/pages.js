@@ -15,6 +15,7 @@ import { loadPackForModule } from '../content/step-tips/index.js';
 import { allLessons, lessonMeta } from '../lib/course.js';
 import { goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, shellHtml, timelineHtml } from '../lib/html.js';
 import { sceneSvg } from '../lib/stage.js';
+import { moveParts, spreadScene } from '../lib/spread.js';
 import { addRefs, renderFixed } from '../views/env.js';
 import * as cheatsheets from '../views/cheatsheets.js';
 import * as practiceView from '../views/practice.js';
@@ -26,6 +27,17 @@ addRefs(lessons);
 
 tellStories(lessons);
 
+// These diagrams need more height, so that the names below the blocks have free space.
+const SPREAD = { 'load-balancing': 1.06, stateless: 1.06, indexes: 1.06, pubsub: 1.32, microservices: 1.12, 'service-discovery': 1.4, testing: 1.25, cicd: 1.12, 'design-url-shortener': 1.12, 'hld-lld': 1.4, 'os-filesystems-io': 1.06, 'net-dns-tls': 1.06, 'lld-state-strategy': 1.14, 'lld-lru-cache': 1.06, 'frontend-architecture': 1.5, 'rag-hybrid-rerank': 1.06, 'ai-agents': 1.06 };
+for (const [id, k] of Object.entries(SPREAD)) for (const step of lessons[id].steps) step.scene = spreadScene(step.scene, k);
+// Small moves of single parts, in pixels to the right and down, for the same reason.
+const MOVES = {
+  pubsub: { inv: [-14, -14] }, 'latency-throughput': { q: [56, 42] }, 'batch-stream': { proc: [-28, 14] }, 'net-tcp-udp': { rq: [28, 0] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
+  'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0] },
+  'iac-environments': { b: [0, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] },
+};
+for (const [id, moves] of Object.entries(MOVES)) for (const step of lessons[id].steps) step.scene = moveParts(step.scene, moves);
+
 // Queues that are not in a zone get a tray, so that their dots do not look lost.
 function addTrays(data) {
   if (!data || typeof data !== 'object') return;
@@ -34,6 +46,11 @@ function addTrays(data) {
   for (const q of parts) if (q.type === 'queue') q.tray = !parts.some((z) => inside(q, z));
 }
 [lessons, PRACTICE_CORE, EXTRA_PRACTICE, blueprints].forEach(addTrays);
+// A part that was not in the step before is new. The diagram shows it in green.
+for (const { steps } of Object.values(lessons)) steps.forEach(({ scene }, i) => {
+  const before = steps[i - 1]?.scene.entities;
+  if (before) for (const [key, e] of Object.entries(scene.entities)) if (['block', 'db'].includes(e.type) && !before[key]) e.fresh = true;
+});
 for (const lesson of Object.values(lessons)) {
   const used = JSON.stringify(lesson.steps.map((s) => s.scene.flows));
   lesson.legend = [...(lesson.legend || []), ...Object.entries(LEGEND_NAMES[lesson.id] || {})].filter((x) => { const kind = [].concat(x)[0]; return kind === 'res' || used.includes(`"${kind}"`) || (kind === 'req' && /\{(?![^{}]*"kind")/.test(used)); });
@@ -52,6 +69,8 @@ const sceneAt = (ref) => {
 const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.scene) }, options: s.options.map((o) => ({ ...o, scene: sceneAt(o.scene) })) });
 
 export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...scenarios(lessons).map(withScenes)];
+const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14] }, 'bad-deploy': { lb: [14, -14] }, 'prompt-injection': { tool: [14, 14] }, 'pinned-state': { db: [0, -14] } };
+for (const e of exercises) if (PRACTICE_MOVES[e.id]) for (const o of [e.start, ...(e.options || [])]) if (o?.scene?.entities) o.scene = moveParts(o.scene, PRACTICE_MOVES[e.id]);
 practiceView.exercises.splice(0, Infinity, ...exercises);
 Object.assign(blueprintView.all, blueprints);
 blueprintView.index.splice(0, Infinity, ...blueprintIndex);
