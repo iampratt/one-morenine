@@ -122,6 +122,12 @@ const tests = {
     await page.click('#watch');
     assert.match(await page.locator('#watch').innerText(), /Autoplay/);
   },
+  async 'glossary: search, empty result and lesson link'(page) {
+    await page.goto(`${base}/glossary`); await page.waitForSelector('html:not(.is-starting) #gl-find');
+    await page.fill('#gl-find', 'quorum'); assert.equal(await page.locator('.gl__word:visible').count(), 1);
+    await page.fill('#gl-find', 'zzzz'); assert.ok(await page.locator('.gl__none').isVisible());
+    await page.fill('#gl-find', 'quorum'); await page.click('.gl__word:visible a'); await page.waitForURL(/\/[\w-]+\/\d+$/);
+  },
   async 'notes, progress page and progress link'(page, context) {
     await page.goto(`${base}/caching/2`); await ready(page);
     await page.click('[data-rail=notes]'); await page.fill('#note-text', 'Remember <b>this</b>');
@@ -209,7 +215,7 @@ const tests = {
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width, height });
-      for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching']) {
+      for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching', '/glossary']) {
         await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));
         assert(r.cls <= 0.05, `${width} ${path}: layout shift ${r.cls}`);

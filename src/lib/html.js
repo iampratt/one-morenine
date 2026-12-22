@@ -7,7 +7,7 @@ import { folderIcon, icon } from './icons.js';
 import { calloutKinds, legendKinds, metrics } from './metrics.js';
 
 export const escapeHtml = (s) => String(s ?? ``).replace(/&/g, `&amp;`).replace(/</g, `&lt;`).replace(/>/g, `&gt;`).replace(/"/g, `&quot;`);
-var vm = [{ id: `learn`, label: msg(`Learn`), icon: `book` }, { id: `practice`, label: msg(`Practice`), icon: `settings` }, { id: `blueprints`, label: msg(`Blueprints`), icon: `window` }, { id: `cheatsheets`, label: msg(`Cheatsheets`), icon: `sheets` }, { id: `interview`, label: msg(`Interview`), icon: `target` }];
+var vm = [{ id: `learn`, label: msg(`Learn`), icon: `book` }, { id: `practice`, label: msg(`Practice`), icon: `settings` }, { id: `blueprints`, label: msg(`Blueprints`), icon: `window` }, { id: `cheatsheets`, label: msg(`Cheatsheets`), icon: `sheets` }, { id: `interview`, label: msg(`Interview`), icon: `target` }, { id: `glossary`, label: msg(`Glossary`), icon: `file` }];
 export const markHtml = (done) => icon(done ? `circleCheck` : `file`, { size: done ? 16 : 15, stroke: done ? 2 : 1.5, cls: `lesson__mark${done ? ` lesson__mark--done` : ``}` });
 export const courseHtml = (current) => courseModules.map((e2) => `${TRACK_LABELS[e2.id] ? `<div class="track-label">${TRACK_LABELS[e2.id]}</div>` : ``}
       <section class="mod${e2.id === current?.module.id ? ` is-open` : ``}" data-mod="${e2.id}">
@@ -62,13 +62,7 @@ export const shellHtml = (view, parts) => `
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open the course menu" aria-expanded="false" aria-controls="sidebar">${icon(`menu`, { size: 19, stroke: 2.4 })}<span>Lessons</span></button>
       <a class="brand" href="/" aria-label="SystemCraft — home">
         <svg class="logo" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M16 10.6V15.4M8.2 19.4V15.4H23.8V18.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-          <rect x="9" y="2.4" width="14" height="8.6" rx="2.6" fill="#ff6a4d" stroke="currentColor" stroke-width="1.8"/>
-          <rect x="2" y="19.4" width="12.4" height="9" rx="2.6" fill="#a8d8ff" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M18 20.4V27.2A5.8 2.2 0 0 0 29.6 27.2V20.4Z" fill="#ff9dc4"/>
-          <ellipse cx="23.8" cy="20.4" rx="5.8" ry="2.2" fill="#ffcfe3"/>
-          <path d="M18 20.4V27.2A5.8 2.2 0 0 0 29.6 27.2V20.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-          <ellipse cx="23.8" cy="20.4" rx="5.8" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.6 17.6L9.2 20.9L9.2 27.5L2.6 24.2Z" fill="#6db8f5"/><path d="M15.8 17.6L9.2 20.9L9.2 27.5L15.8 24.2Z" fill="#3f8fd6"/><path d="M9.2 14.3L15.8 17.6L9.2 20.9L2.6 17.6Z" fill="#a8d8ff"/><path d="M16 17.6L22.6 20.9L22.6 27.5L16 24.2Z" fill="#ff9dc4"/><path d="M29.2 17.6L22.6 20.9L22.6 27.5L29.2 24.2Z" fill="#e0689a"/><path d="M22.6 14.3L29.2 17.6L22.6 20.9L16 17.6Z" fill="#ffcfe3"/><g transform="rotate(24 17.6 8.6)"><path d="M12 6L17.6 8.8L17.6 14.4L12 11.6Z" fill="#ff6a4d"/><path d="M23.2 6L17.6 8.8L17.6 14.4L23.2 11.6Z" fill="#c93a1f"/><path d="M17.6 3.2L23.2 6L17.6 8.8L12 6Z" fill="#ff8f78"/></g></g>
         </svg>
         <span class="brand__name">System<span>Craft</span></span>
       </a>

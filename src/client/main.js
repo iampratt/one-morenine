@@ -64,6 +64,7 @@ const viewLoaders = {
   interview: () => import('../views/interview.js'),
   progress: () => import('../views/progress.js'),
   build: () => import('../views/build.js'),
+  glossary: () => import('../views/glossary.js'),
   cheatsheets: async () => ({ show: (ctx) => { ctx.page.innerHTML = ctx.data.html; fitNumbers(); }, hide() {} }),
 };
 

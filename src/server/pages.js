@@ -2,6 +2,7 @@ import { gaugesOf } from '../content/gauge-fixes.js';
 import * as buildView from '../views/build.js';
 import { buildOf, listHtml, pageOf } from '../views/build.js';
 import * as startView from '../views/start.js';
+import { listHtml as glossaryHtml } from '../views/glossary.js';
 import * as progressView from '../views/progress.js';
 import { EXTRA_LESSONS, LESSON_ID_MIGRATIONS } from '../content/index.js';
 import { coreLessons } from '../content/core-lessons.js';
@@ -12,7 +13,7 @@ import { CHECKS } from '../content/checks.js';
 import { QUEUE_NAMES } from '../content/queue-names.js';
 import { tellStories } from '../content/stories/index.js';
 import { LEGEND_NAMES } from '../content/legend-names.js';
-import { marker } from '../content/words.js';
+import { marker, glossary } from '../content/words.js';
 import { SOURCES } from '../content/sources.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
 import { LESSON_INTERVIEW_LENS, MOCK_PROMPTS, ROLE_TRACKS } from '../content/interview.js';
@@ -133,6 +134,7 @@ const buildable = new Set(allLessons.filter((l) => buildOf(lessons[l.id])).map((
 // A description for search results: complete words, 155 letters or fewer.
 const brief = (text) => { const t = plain(text); return t.length > 155 ? `${t.slice(0, 154).replace(/\s+\S*$/, '')}…` : t; };
 const views = {
+  glossary: (id) => (id ? null : { title: 'System design glossary', description: `${words.length} system design and AI engineering words in plain English, from ACID to zero trust. Each one links to a lesson with a moving diagram.`, html: glossaryHtml(words, (id) => plain(lessons[id].title)), words: words.map((w) => [w.name, w.meaning]) }),
   progress: (id) => (id ? null : { title: 'My progress', private: true }),
   build(id, sub) {
     if (!id) return { title: 'Build it yourself: system design exercises', description: `${buildable.size} system designs to build yourself: add the parts, draw the arrows and check your work.`, html: listHtml(buildable) };
@@ -162,9 +164,10 @@ const views = {
     return known ? { refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
   },
 };
+const words = glossary(allLessons.map((l) => lessons[l.id]));
 const startPage = {
   view: 'start', id: null, sub: null, title: 'Learn system design with moving diagrams', description: `${allLessons.length} free interactive lessons on system design, from load balancers to AI agents. Stop a server, see what fails, and learn the fix.`,
-  item: { growth: blueprints.saas.stages.map((s) => ({ users: s.users.replace('K', ',000').replace('M', ',000,000'), count: parseFloat(s.users) * (/K/.test(s.users) ? 1e3 : /M/.test(s.users) ? 1e6 : 1), title: s.title, text: plain(s.story[0]), scene: s.scene })), legend: blueprints.saas.legend },
+  item: { growth: blueprints.saas.stages.map((s) => ({ users: s.users.replace('K', ',000').replace('M', ',000,000'), count: parseFloat(s.users) * (/K/.test(s.users) ? 1e3 : /M/.test(s.users) ? 1e6 : 1), title: s.title, text: plain(s.story[0]), scene: { ...s.scene, entities: Object.fromEntries(Object.entries(s.scene.entities).filter(([, e]) => e.type !== 'panel')) } })), legend: blueprints.saas.legend },
 };
 const viewModules = { start: startView, practice: practiceView, blueprints: blueprintView, interview: interviewView, progress: progressView, build: buildView };
 
@@ -216,6 +219,7 @@ export const allPaths = () => [
   '/practice', ...exercises.map((e) => `/practice/${e.id}`),
   '/blueprints', ...Object.keys(blueprints).map((id) => `/blueprints/${id}`),
   '/cheatsheets', ...Object.keys(cheatsheets.sheets).map((id) => `/cheatsheets/${id}`),
+  '/glossary',
   '/build', ...[...buildable].map((id) => `/build/${id}`),
   '/interview', '/interview/mocks', '/interview/rubrics', '/interview/behavioral',
   ...ROLE_TRACKS.map((r) => `/interview/role/${r.id}`), ...MOCK_PROMPTS.map((m) => `/interview/mock/${m.id}`),

@@ -370,3 +370,12 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-layout=stack] .ld-hero{min-height:780px}:root[data-layout=tablet] .ld-hero{min-height:620px}:root[data-layout=tablet] .ld-ways a{min-height:380px}:root[data-layout=tablet] .ld-art{height:220px}
 :root[data-layout=stack] .ld-grow__pin{min-height:0;grid-template-rows:auto auto;align-content:space-evenly}:root[data-layout=stack] .ld-grow__stage{height:min(76vw,calc(var(--h)*.5))}:root[data-layout=stack] .ld-grow__stage .stage{min-height:0;height:100%}
 #ld-kill{width:min(330px,66vw)}
+
+/* Glossary */
+.gl{max-width:1060px}.gl__bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;padding:12px 0;background:var(--paper)}
+#gl-find{flex:1;min-width:0;height:54px;padding:0 18px;border:3px solid var(--stroke);border-radius:12px;background:var(--card);color:inherit;box-shadow:5px 5px 0 var(--stroke);font:inherit;font-size:18px;font-weight:700}#gl-find:focus{outline:4px solid var(--stroke);outline-offset:3px}#gl-count{font-weight:700;white-space:nowrap}#gl-count:empty{display:none}
+.gl__az{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 8px}.gl__az[hidden]{display:none}.gl__az a{display:grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border:2.5px solid #000;border-radius:8px;background:#ffd84a;color:#000;box-shadow:0 4px 0 #000;font-weight:800;text-decoration:none}.gl__az a:active{transform:translateY(4px);box-shadow:none}
+.gl__group h2{margin:34px 0 4px;font-size:40px;font-weight:800;line-height:1;scroll-margin-top:92px}.gl__group dl{margin:0}
+.gl__word{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:6px 26px;padding:15px 0;border-top:2.5px solid var(--stroke)}.gl__word[hidden]{display:none}.gl__word:target{background:#ffd84a;color:#000;outline:10px solid #ffd84a}
+.gl__word dt{font-size:18px;font-weight:800;overflow-wrap:anywhere}.gl__word small{display:block;font-size:14px;font-weight:600;opacity:.75}.gl__word dd{margin:0;font-size:16.5px;line-height:1.5}.gl__word dd a{display:inline-block;margin-left:4px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
+@media (width<700px){.gl__word{grid-template-columns:minmax(0,1fr)}}

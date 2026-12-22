@@ -47,6 +47,7 @@ export default async function Page({ params }) {
       <script id="page-data" type="application/json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: safeJson(page) }} />
       {page.view === 'learn' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(facts(page)) }} />}
       {page.view === 'start' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(courseFacts(page)) }} />}
+      {page.view === 'glossary' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson({ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: page.title, url: `${siteUrl}/glossary`, hasDefinedTerm: page.words.map(([name, description]) => ({ '@type': 'DefinedTerm', name, description })) }) }} />}
       <Boot />
     </>
   );
