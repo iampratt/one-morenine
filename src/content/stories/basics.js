@@ -203,7 +203,7 @@ c b 3.6,0 yellow cpu Core 0|warm cache
 c2 b 3.6,2 yellow cpu Core 1|warm cache
 b b 0,2.3 blue box Process B|own heap
 g c 0,-0.6 14 100k goroutines
-q q 1.3,-0.8 6 task queue
+q q 1.3,-1.3 6 task queue
 s d 2.4,2.4 share shared memory
 links p>t p>t2 t<>h t2<>h t<>k t2<>k k<>c k<>c2 b<>s p<>s g>q q>t g>t p..b
 1 +p +t +t2 +h +b
@@ -453,7 +453,7 @@ w b 2.4,2.3 purple hammer Worker Pool|CPU work
 q q 1.3,2.2 3 microtasks
 s p 0,2.3 slow phone
 l2 b 2.4,-0.2 green refresh Loop 2|core 1
-r q 1.8,0 6 ring buffers
+r q 1.3,-0.2 6 ring buffers
 links u<>k k>t t>c k<>l l>c q..l
 1 +u +k +t +c
 t #r 99% wait
@@ -649,8 +649,8 @@ k b 1.2,-0.2 orange route Socket Buffer
 n b 2.5,-0.2 green network Network Card|100 Gbps
 q q 0.6,2.2 6 waiting commits
 w d 2.5,2.2 file wal.log
-i b 3.8,1 orange idCard Inode 42|size · blocks
-d b 3.8,2.2 yellow file Data Blocks|erase: 4 MB
+i b 4.2,1 orange idCard Inode 42|size · blocks
+d b 4.2,2.2 yellow file Data Blocks|erase: 4 MB
 r q 1.1,3.2 6 ring buffer
 links a>p p>s
 1 +a +p +s

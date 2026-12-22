@@ -396,7 +396,7 @@ v>u res 3
 link y>u
 y #g revenue = one rule
 c = ClickHouse|TB, many users
-h = DuckDB: under 100 GB
+h = DuckDB
 h #g inside your app
 v>u res 2
 y>u req 1
@@ -501,7 +501,7 @@ l>m req 1.4
 11 +w
 link v>w
 w #g who, when, why
-w = log: cannot change
+w = fixed log
 l #a deleted after 90 days
 v>w write 1.4
 t>v write 1.4

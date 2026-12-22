@@ -55,7 +55,7 @@ l>q telemetry 2
 q>v telemetry 2
 v>g ping 1
 6
-g = 3 levels: city, highway, city
+g = with highways
 g #g 1,000 times faster
 p>r>g req 2.4
 v>g ping 1
@@ -79,7 +79,7 @@ p>r>g req 2
 9
 c #g 85% smaller
 p #g works offline
-t = shapes, not pictures
+t = small shapes
 p>c res 3
 c>t write 1
 10 +h
@@ -292,7 +292,7 @@ a>r>p2 req 1.6
 9
 cut p1>w
 u = 5,000 payments/s
-l = fee account: 16 parts
+l = fees: 16 rows
 l #g no waiting line
 u>a req 4
 a>l write 4
@@ -332,7 +332,7 @@ f b 1.3,1.9 orange shield Bot Shield|real people
 c b 1.3,-0.5 green map Seat Map|CDN, 1 s old
 a b 2.6,0.6 blue server Booking API|checks the pass
 h d 3.9,-0.2 clock seat holds: 10 min
-d d 3.9,1.6 ticket tickets: one per seat
+d d 3.9,1.6 ticket tickets
 p b 2.6,1.9 yellow creditCard Payment|same key: once
 q b 5.1,1.6 purple mail Ticket Mail|QR code
 r b 3.9,2.8 orange undo Refund|too late
@@ -441,7 +441,7 @@ y b 5.1,0.4 green circleCheck Decision|yes, ask, no
 q q 1.3,1.8 5 swipe events
 f b 1.3,-0.6 yellow activity Flink|time windows
 k d 2.6,2.9 file training data
-h p 3.9,2.9 analyst
+h p 3.9,3.3 analyst
 n b 3.9,2 purple flask Model v4|shadow
 d d 2.6,1.8 database orders
 links u>v v>s s>r s>b s>m b>y m>y
@@ -668,7 +668,7 @@ d d 6.3,0.5 database clean data
 x q 5.1,1.7 2 failed rows
 u b 6.3,1.7 green window Sync Page|customer sees it
 k b 3.9,1.7 yellow key Token Vault|per tenant
-a b 2.6,2.2 purple trendingUp Autoscaler|by queue age
+a b 2.6,2.8 purple trendingUp Autoscaler|by queue age
 links c>h c>p h>q p>q2 q>s q2>s s>r s>v v>d
 1 +c +d
 link c>d

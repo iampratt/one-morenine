@@ -779,4 +779,319 @@ c>s>g res 1.4
 c>w>x msg 1
 r>c ping 1
 `,
+'api-integrations': `
+e d 0,0.6 server old ERP
+l b 1.3,0.6 orange gauge Limiter|5 requests/s
+g b 2.6,0.6 orange scan Body Guard|200 can be a lie
+m b 3.9,0.6 yellow puzzle Translator|their words → ours
+d d 5.2,0.6 database clean data
+r d 3.9,-0.5 file raw originals
+x q 5.2,1.7 3 bad rows
+a b 5.2,-0.5 blue boxes Your Apps|one format
+k d 1.3,-0.5 bookmark last position
+b b 1.3,1.8 yellow unplug Breaker|1 try each 60 s
+c d 3.9,1.8 zap cache: 14 min old
+t b 2.6,1.8 purple bell Alert|new field names
+links l>e l>g g>m m>d d>a
+1 +e +a
+link a>e
+a = Your Apps|3 own parsers
+a #r all know the old format
+e #r dates: 04/07/24
+a>e req 2
+2 +m +d
+cut a>e
+link e>m
+m #g only this part knows it
+a #g simple
+e>m req 1.6
+m>d write 1.6
+d>a res 1.4
+3 +r
+link m>r
+r #g new rule? read it again
+e>m req 1.6
+m>r write 1.4
+m>d write 1.4
+4 +x
+link m>x
+m #g one bad row: go on
+x #a repair, then replay
+e>m req 2
+m>d write 2
+m>x poison 0.5
+5 +l +k
+link l>k
+cut e>m
+link l>m
+l = Sync Worker|250 rows a page
+k #g time + last ID
+e #g no deep page
+l>e req 1.6
+l>k write 1
+l>m req 1.4
+m>d write 1.4
+6
+l := Limiter|4 requests/s
+l #g 429: waits
+e #g 42% busy
+l>e req 1
+l>m req 1
+m>d write 1
+7 +g
+cut l>m
+g #r "200 OK": error inside
+g #g 0 rows? stop
+l>e req 1
+l>g poison 1.4
+g>m res 0.6
+8 +b
+link b>l
+e #r 30 s for a call
+b #g other customers: fine
+b>l ping 0.6
+l>e slow 0.6
+9 +c
+link c>d
+e !!
+c #g shows its age
+b #a tries again soon
+c>d res 1.4
+d>a res 2
+b>l ping 0.6
+10
+d #g same order: one row
+l #a may send two times
+l>e req 1.6
+l>g req 1.6
+g>m res 1.6
+m>d write 1.6
+11 +t
+link g>t
+t #g in 5 min, not Monday
+g>t ping 1
+l>g req 1.4
+g>m res 1.4
+m>d write 1.4
+12
+l #g polite
+g #g careful
+m #g one place
+r #g replay
+l>e req 1
+l>g req 1.4
+g>m res 1.4
+m>r write 1
+m>d write 1.4
+d>a res 1.4
+`,
+'webhooks-sync': `
+c b 0,0.6 orange globe Customer CRM|source of truth
+g b 1.4,0.6 orange shield Webhook Gate|200 in 18 ms
+q q 2.8,0.6 5 event queue
+w b 4,0.6 blue server Worker|newest wins
+d d 5.2,0.6 database your data
+s d 4,-0.5 key seen event IDs
+x q 4,1.8 2 failed events
+p b 1.4,1.8 yellow clock Hourly Sweep|finds the rest
+b b 0,1.8 orange skull Replay Bot|old message
+o b 5.2,1.8 purple send Sender|your webhooks
+u b 5.2,2.9 blue building Customer URL|public only
+l b 2.8,2.9 green window Delivery Log|send again
+h b 2.8,-0.5 purple scale Drift Check|same rows?
+links c>g g>q q>w w>d
+1 +p +c
+link p>c
+p = Poller|each 5 s
+p #r 99% empty
+p>c empty 5
+2 -p +g +q +w +d
+cut p>c
+g #g checks the signature
+g #g then only the queue
+c>g req 1.6
+g>q res 1.6
+q>w res 1.4
+w>d write 1.4
+3 +b
+link b>g
+b #r older than 5 min: 401
+g #g two secrets at a change
+c>g req 1.4
+b>g poison 1.6
+g>q res 1.4
+4 -b +s
+link w>s
+s #g second time: skip
+w #a order can be wrong
+q>w poison 2
+w>s ping 2
+w>d write 1
+5
+w = Join 12 Pings|1 read
+w #g reads the newest row
+c>g req 3
+g>q res 3
+q>w res 3
+w>d write 0.6
+6 +x
+link w>x
+x #a after 5 tries
+w #g others go on
+q>w res 1.6
+w>d write 1.6
+w>x poison 0.6
+7 +o +u
+link d>o o>u
+o #r private address: no
+u #g max 5 s
+d>o res 1.4
+o>u req 1.4
+8
+d = order + event together
+d #g one commit
+o #g crash? nothing lost
+w>d write 1.4
+d>o res 1.4
+o>u req 1.4
+9 +p
+link p>q c>p
+p := Hourly Sweep|finds the rest
+p #g lost events come here
+c>g req 1.6
+g>q res 1.6
+c>p slow 0.6
+p>q res 0.6
+10 +h
+link h>q
+h #a a row was deleted there
+h #r more than 5%: ask
+h>q ping 1
+q>w res 1.4
+w>d write 1
+11 +l
+link x>l
+l #g customer repairs it
+w>x poison 0.6
+x>l res 0.6
+q>w res 1.4
+12
+g #g fast
+s #g once
+p #g complete
+l #g open
+c>g req 1.6
+g>q res 1.6
+q>w res 1.6
+w>s ping 1
+w>d write 1.4
+c>p slow 0.4
+p>q res 0.4
+`,
+'enterprise-auth': `
+u c 0,0.6 7 employees
+h b 1.3,0.6 orange route Mail Router|acme.com → Okta
+i b 2.6,-0.2 purple idCard Okta|login + MFA
+a b 2.6,1.2 blue server Your App|checks the signature
+s d 3.9,1.2 key sessions
+c b 3.9,-0.2 yellow userCheck SCIM|adds + removes
+r b 5.1,-0.2 yellow users Role Map|group → role
+d d 5.1,0.9 database users
+k b 5.1,2.1 orange ban Kill List|under 5 s
+x b 1.3,1.8 orange skull False XML|changed answer
+b b 2.6,2.4 yellow siren Break-glass|one admin key
+l d 3.9,2.4 scroll identity log
+t b 1.3,-0.5 green globe DNS Proof|owns acme.com
+links u>h h>i i>a a>s i>c c>r r>d
+1 +u +a +d
+link u>a a>d
+a = Your App|own passwords
+u #r one left last month
+d #r still active
+u>a req 2
+a>d poison 1
+2 +i +s
+cut u>a a>d
+link u>i
+i #g one login for all
+a #g trusts the signature
+u>i req 1.6
+i>a ping 1.6
+a>s write 1.4
+3 +c +r
+r = Users Off|by itself
+link c>s
+c #g left? off in 5 s
+i>c write 1
+c>r write 1
+c>s kill 1
+4 +x
+link x>a
+x #r real signature, false name
+a #g uses a known library
+x>a poison 1.6
+i>a ping 1.4
+a>s write 1
+5 -x
+i = Okta|OIDC + PKCE
+a = Your App|signed JWT
+a #g use this for new apps
+u>i req 1.6
+i>a ping 1.6
+a>s write 1.4
+6 +h +t
+cut u>i
+link t>h
+h #g sends you to your company
+t #g once
+u>h req 1.6
+t>h ping 0.6
+h>i req 1.6
+i>a ping 1.4
+7
+d #a only made at first login
+c #g also before and after
+i>c write 1.4
+c>r write 1.4
+r>d write 1.4
+8
+r := Role Map|group → role
+r #g Finance → admin
+r #g others → read
+i>c write 1.6
+c>r write 1.6
+r>d write 1.6
+9 +k
+link k>s
+k #g version 2 → 3
+s #r old tokens: 401
+c>s kill 1
+k>s kill 1
+10 +b
+link b>a
+i = Okta|2 certificates
+i #g change with no stop
+b #a is logged, sends an alarm
+i>a ping 1.6
+b>a req 0.6
+11 +l
+link a>l
+l #g cannot be changed
+l #g customer reads it too
+i>a ping 1.4
+a>l write 1.6
+12
+h #g where
+i #g who
+r #g what
+k #g stop
+u>h req 1.4
+h>i req 1.4
+i>a ping 1.4
+i>c write 1
+c>r write 1
+r>d write 1
+a>s write 1
+a>l write 1
+`,
 };

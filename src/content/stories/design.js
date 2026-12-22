@@ -128,7 +128,7 @@ e b 2.7,2 yellow lock Locks|private
 d d 3.9,1 database storage
 x b 1.4,0 orange bug Helper|1 line
 y b 1.4,2.4 orange bug Wrapper|2 lines
-r p 0,0 reader
+r p 0,-0.4 reader
 links c>m c2>m m>a m>b m>e b>d
 1 +c +c2 +m +a +b
 m = One Small Change|8 files change
@@ -1008,7 +1008,7 @@ l #g unique key
 b>k>s write 2.4
 s>l write 1
 10
-l = v1 · reversal · v2
+l = v1, −v1, v2
 l #g history stays
 s #a delete = add a reversal
 a>s>l write 1.8

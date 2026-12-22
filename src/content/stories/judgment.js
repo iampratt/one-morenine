@@ -202,14 +202,14 @@ a b 0,0.6 purple bot AI Draft|800 lines
 g b 1.4,0.6 orange userCheck Author|can I explain it?
 r b 2.8,0.6 blue eye Reviewer|risk first
 m d 4.2,0.6 gitBranch main branch
-d b 1.4,-0.5 yellow book Real Docs|your version
-o b 2.8,-0.5 orange key Owner Check|whose row?
-l b 4.2,-0.5 orange lock Two Clicks|same time
-n b 1.4,1.7 orange refresh Loop|50,000 queries
-c b 2.8,1.7 orange eyeOff catch {}|returns []
-t b 4.2,1.7 green flask Real Test|can fail
-f b 1.4,2.8 orange layers Factory|for 1 caller
-s b 2.8,2.8 orange scan Package Scan|does it exist?
+d b 1.4,-0.8 yellow book Real Docs|your version
+o b 2.8,-0.8 orange key Owner Check|whose row?
+l b 4.2,-0.8 orange lock Two Clicks|same time
+n b 1.4,2 orange refresh Loop|50,000 queries
+c b 2.8,2 orange eyeOff catch {}|returns []
+t b 4.2,2 green flask Real Test|can fail
+f b 1.4,3.4 orange layers Factory|for 1 caller
+s b 2.8,3.4 orange scan Package Scan|does it exist?
 links a>g g>r r>m
 1 +a +g +m
 link g>m
@@ -579,9 +579,9 @@ t b 1.4,0.6 blue ticket Tickets|30 closed
 o b 4.2,0.6 green dollar Outcome|customers stay
 u c 2.8,1.8 7 customers
 m b 2.8,0.6 purple scale Priorities|cost + value
-x p 0,-0.6 executive
+x p 0,-1 executive
 c b 1.4,-0.5 yellow file 3 Lines|impact, risk, ask
-g b 0,1.8 orange puzzle Glue Work|joins the teams
+g b 0,2.2 orange puzzle Glue Work|joins the teams
 p b 1.4,1.8 green route Paved Road|tool does the work
 k b 1.4,3 purple users Coaching|asks questions
 d b 4.2,1.8 orange gauge Day 14|real number

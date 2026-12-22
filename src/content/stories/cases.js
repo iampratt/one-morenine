@@ -320,7 +320,7 @@ v2 b 5.1,0.9 green message Vendor B|backup
 u c 6.3,0.4 8 users
 x q 3.9,1.6 2 failed messages
 l d 5.1,2.1 scroll delivery log
-f b 2.6,2.3 purple users Splitter|1,000 each
+f b 2.6,2.8 purple users Splitter|1,000 each
 links a>r r>c r>b c>w b>w w>v v>u
 1 +a +v
 link a>v
