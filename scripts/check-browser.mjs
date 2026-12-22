@@ -13,7 +13,7 @@ const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getIte
 
 const tests = {
   async 'status codes'() {
-    const want = { '/caching/3': 200, '/caching': 308, '/caching/99': 404, '/nope/1': 404, '/practice/nope': 404, '/blueprints/saas/99': 404, '/data/caching/1': 200, '/data/nope/1': 404, '/storage-engines/2': 308, '/sitemap.xml': 200, '/preview.jpg': 200 };
+    const want = { '/caching/3': 200, '/caching': 308, '/caching/99': 404, '/nope/1': 404, '/practice/nope': 404, '/blueprints/saas/99': 404, '/data/caching/1': 200, '/data/nope/1': 404, '/storage-engines/2': 308, '/sitemap.xml': 200, '/preview.jpg': 200, '/preview/caching': 200, '/preview/nope': 404, '/manifest.webmanifest': 200, '/sw.js': 200 };
     await Promise.all(Object.entries(want).map(async ([path, code]) => assert.equal((await fetch(base + path, { redirect: 'manual' })).status, code, path)));
   },
   async 'error reports'(page) {
@@ -103,6 +103,19 @@ const tests = {
     const box = await page.locator('.stage').boundingBox(); assert(box.width >= 1438 && box.height >= 898, `full screen is ${box.width} x ${box.height}`);
     await page.keyboard.press('Escape'); assert((await page.locator('.stage').boundingBox()).width < 1200);
   },
+  async 'offline use'(page, context) {
+    if (process.env.BROWSER && process.env.BROWSER !== 'chromium') return; // Playwright can cut the network of a service worker only in Chromium.
+    await page.goto(`${base}/caching/3`); await ready(page);
+    await page.waitForFunction(async () => navigator.serviceWorker.controller && (await caches.match('/offline-shell')));
+    await page.click('.progress__head'); await page.click('#save-offline');
+    await page.waitForFunction(() => document.querySelector('#save-offline').textContent === 'Saved for offline', null, { timeout: 60000 });
+    await context.setOffline(true);
+    await page.goto(`${base}/sharding/2`); await ready(page);
+    assert.equal(new URL(page.url()).pathname, '/sharding/2');
+    assert.match(await page.title(), /Sharding/i);
+    await page.keyboard.press('ArrowRight'); await page.waitForURL('**/sharding/3');
+    await context.setOffline(false);
+  },
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width, height });
@@ -121,9 +134,9 @@ for (const [name, run] of Object.entries(tests)) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: !name.includes('without') }), page = await context.newPage(), errors = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => e.message.includes('test report') || errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && errors.push(m.text()));
   if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
-  try { await run(page); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); }
+  try { await run(page, context); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); }
   await context.close();
 }
 await browser.close();

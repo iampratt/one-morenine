@@ -39,7 +39,7 @@ export const progressHtml = () => `
       <ul class="progress__list">
         ${courseModules.map((e2) => `<li data-mod="${e2.id}"><span class="check">${icon(`check`, { size: 11, stroke: 3 })}</span><span class="progress__label">${tr(e2.title)}</span><span class="progress__count"></span></li>`).join(``)}
       </ul>
-      <div class="progress__tools"><button type="button" id="save-progress">Save to file</button><button type="button" id="load-progress">Load from file</button><input type="file" id="progress-file" accept="application/json,.json" aria-label="Progress file" hidden></div>
+      <div class="progress__tools"><button type="button" id="save-progress">Save to file</button><button type="button" id="load-progress">Load from file</button><button type="button" id="save-offline">Save for offline</button><input type="file" id="progress-file" accept="application/json,.json" aria-label="Progress file" hidden></div>
     </div></div>`;
 const stageHtml = (parts) => `<section class="card stage">
           <div class="stage__hud" id="hud">${parts.hud || ``}</div>

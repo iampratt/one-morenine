@@ -3,6 +3,7 @@ import { msg, tr } from '../lib/i18n.js';
 import { chapters, courseModules } from '../lib/course.js';
 import { lr } from '../lib/draw.js';
 
+
 export var searchKey = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? `⌘K` : `Ctrl K`;
 var Bp = { lesson: 6, concept: 5, step: 25 };
 var Vp = [`a an the of to in on for and or is are be how what why when does do with vs versus my it by at as from into that this i`, `el la los las un una unos unas de del al y o u en es son ser que qué como cómo por para con sin se su sus lo le mi cuando cuándo donde dónde`, `os as um uma do da dos das no na nos nas e ou em é são por sem`, `le les une des du d l et est sont qui quoi comment pour par avec sans ce cette`, `il lo gli di della dello è sono che per senza`, `der die das den dem des ein eine einen und oder im ist sind wie was warum für mit ohne von zu zum zur`, `het een en of hoe wat waarom voor met zonder van te zijn`, `w na z do jak co czy dla jest się od po`, `ve veya bir bu ne nasıl neden için ile mi nedir`, `dan atau yang ke dari untuk dengan apa bagaimana adalah ini itu`, `là và của có một những các cho với như thế nào gì`, `ο η το οι τα ένα μια και ή σε του της των για με πώς τι είναι`, `и в на с по что как это для из к о а или не`, `і в на з по що як це для до та або не`, `का की के है और में से को एक क्या कैसे यह`, `في من على إلى و أو ما كيف هو هي هذا هذه عن مع`, `של ה ו ב ל מה איך זה עם על את או`, `و در به از که را با این آن یک برای است چه چرا چگونه چطور یا تا بر هم`];
@@ -12,9 +13,6 @@ var Wp = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+/gu;
 var Gp = (e2) => Up.test(e2);
 var Kp = { db: [`database`], dbs: [`database`], lb: [`balancer`], lbs: [`balancer`], k8s: [`kubernetes`], mq: [`queue`], msg: [`message`], msgs: [`message`], ws: [`websocket`], tx: [`transaction`], txn: [`transaction`], txns: [`transaction`], authn: [`authentication`], authz: [`authorization`], kv: [`keyvalue`], "2pc": [`twophase`], e2e: [`endtoend`], e2ee: [`endtoend`], perf: [`latency`, `performance`], ha: [`availability`], sso: [`single`], wal: [`writeahead`], lsm: [`logstructured`] };
 var qp = [msg(`load balancer`), msg(`cache`), msg(`replication`), msg(`consistent hashing`), msg(`rate limit`), msg(`websocket`), msg(`sagas`), msg(`quorum`)];
-var Jp = { amp: `&`, lt: `<`, gt: `>`, quot: `"`, apos: `'`, nbsp: ` ` };
-var Yp = (e2 = ``) => String(e2).replace(/<sup>[\s\S]*?<\/sup>/gi, ``).replace(/<\/(li|tr)>/gi, ` · `).replace(/<\/(p|td|th|div)>|<br\s*\/?>/gi, ` `).replace(/<[^>]+>/g, ``).replace(/&(#x?[0-9a-f]+|\w+);/gi, (e3, t2) => t2[0] === `#` ? String.fromCodePoint(t2[1] === `x` ? parseInt(t2.slice(2), 16) : +t2.slice(1)) : Jp[t2] ?? e3).replace(/(\s*·\s*)+$/, ``).replace(/\s+/g, ` `).trim();
-var Xp = (e2) => e2.replace(/^[=!#] /, ``).replace(/\*\*/g, ``);
 var Zp = (e2) => e2.normalize(`NFKD`).replace(/[\u0300-\u036f\u0591-\u05c7\u0640\u064b-\u065f\u0670\u200c]/g, ``).normalize(`NFC`).replace(/[’'‘`]/g, ``).toLowerCase().replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (e3) => String(e3.charCodeAt(0) & 15)).replace(/[łıßđøæœςىيكة]/g, (e3) => Hp[e3]);
 var Qp = new Set(Vp.join(` `).split(` `).map(Zp));
 function $p(e2) {
@@ -97,13 +95,13 @@ function sm(e2, t2) {
 function cm(e2) {
   let t2 = [], n2 = /* @__PURE__ */ new Map(), r2 = 0;
   for (let { meta: i3, lesson: a3 } of e2) a3 && (t2.push({ kind: `lesson`, lessonId: a3.id, step: 0, order: r2++, title: a3.title, text: a3.summary, module: i3.module, steps: a3.steps.length, fields: [[a3.title, 10, true], [a3.summary, 4, true], [tr(i3.module.title), 3, true], [a3.goals.map((e3) => e3.text).join(` `), 3, true]] }), a3.steps.forEach((e3, o2) => {
-    let s2 = e3.body.map(Yp).join(` `), c2 = Object.values(e3.scene.entities), l2 = c2.filter((e4) => e4.type === `panel`).map((e4) => [e4.title, ...e4.lines.map(Xp), ...(e4.bars || []).map((e5) => `${e5.label} ${e5.note || ``}`)].join(` `)).join(` `), u2 = [...c2.flatMap((e4) => [...Array.isArray(e4.label) ? e4.label : [e4.label], e4.sub, ...(e4.tags || []).map((e5) => e5.text)]), ...Object.values(e3.scene.links || {}).map((e4) => e4.label)].filter((e4) => typeof e4 == `string` && e4).join(` `);
-    t2.push({ kind: `step`, lessonId: a3.id, step: o2, order: r2++, title: e3.title, text: s2, lesson: a3.title, module: i3.module, chapter: e3.chapter, steps: a3.steps.length, fields: [[e3.title, 8, true], [e3.short, 6, true], [s2, 3, true], [Yp(e3.callout?.text), 2, true], [(e3.changes || []).map((e4) => e4.replace(/^[+~−-]\s*/, ``)).join(` `), 1.5, true], [l2, 1.5, true], [u2, 1, true], [a3.title, 1, false]] });
-    for (let t3 of e3.body) for (let e4 of t3.matchAll(/<span class="term">([\s\S]*?)<\/span>/g)) {
-      let r3 = Yp(e4[1]), s3 = $p(r3).map(em).join(` `);
+    let s2 = e3.body.join(` `);
+    t2.push({ kind: `step`, lessonId: a3.id, step: o2, order: r2++, title: e3.title, text: s2, lesson: a3.title, module: i3.module, chapter: e3.chapter, steps: a3.steps.length, fields: [[e3.title, 8, true], [e3.short, 6, true], [s2, 3, true], [e3.callout, 2, true], [e3.card, 1.5, true], [e3.names, 1, true], [a3.title, 1, false]] });
+    for (let [r3, at] of e3.terms) {
+      let s3 = $p(r3).map(em).join(` `);
       if (!s3) continue;
       let c3 = n2.get(s3);
-      c3 ? c3.lessons.add(a3.id) : n2.set(s3, { term: r3, lessonId: a3.id, step: o2, lesson: a3.title, module: i3.module, sentence: sm(Yp(t3), r3), lessons: /* @__PURE__ */ new Set([a3.id]) });
+      c3 ? c3.lessons.add(a3.id) : n2.set(s3, { term: r3, lessonId: a3.id, step: o2, lesson: a3.title, module: i3.module, sentence: sm(e3.body[at] || ``, r3), lessons: /* @__PURE__ */ new Set([a3.id]) });
     }
   }));
   for (let e3 of n2.values()) t2.push({ kind: `concept`, lessonId: e3.lessonId, step: e3.step, order: r2++, title: lr(e3.term.charAt(0)) + e3.term.slice(1), text: e3.sentence, lesson: e3.lesson, module: e3.module, also: e3.lessons.size - 1, fields: [[e3.term, 10, true], [e3.sentence, 1, false]] });
@@ -334,5 +332,5 @@ export function createSearch({ getState: e2, onPick: t2, lessons: n2, prepare: a
     let e3 = c2.querySelectorAll(`.sx__foot > span:not(.sx__count)`);
     e3[0].lastChild.textContent = ` ${tr(`move`)}`, e3[1].lastChild.textContent = ` ${tr(`open`)}`, e3[2].lastChild.textContent = ` ${tr(`close`)}`;
   }
-  return oe2(), { open: ie2, close: ae2, isOpen: () => _2, reset: C2 };
+  return oe2(), { refresh: () => { p2 = cm(n2()), _2 && !g2 && te2(); }, open: ie2, close: ae2, isOpen: () => _2, reset: C2 };
 }

@@ -9,6 +9,7 @@ import { Stage, sceneLabel } from '../lib/stage.js';
 import { attachEntityInspector, createAutoPlay } from '../lib/stage-plus.js';
 import { addRefs, seedRandom } from '../views/env.js';
 import { renderCoach } from './coach.js';
+import { saveCourse, startOffline } from './offline.js';
 import { dueReviews, exportProgress, importProgress, scheduleReview, store } from './store.js';
 
 const one = (sel) => document.querySelector(sel);
@@ -86,6 +87,7 @@ async function route(first = null) {
     if (turn !== state.busy) return;
     console.error(error);
     if (first) throw error;
+    if (!navigator.onLine) return toast('You are offline, and this page is not saved.', 'alert');
     location.assign(location.href); // The server can still send this page.
   }
 }
@@ -466,12 +468,22 @@ function toast(text, name = 'sparkles') {
 
 async function openSearch() {
   if (!search) {
-    const job = (search = Promise.all([import('../lib/search.js'), fetch('/data/search').then((r) => r.json())]).then(([{ createSearch }, list]) => createSearch({
-      getState: () => ({ lessonId: state.lesson?.id, step: state.step, done: state.done, recent: state.recent }),
-      lessons: () => list.map((lesson) => ({ meta: lessonMeta(lesson.id), lesson })),
-      onPick: (path) => go(path),
-    })));
-    job.catch(() => { search = null; });
+    const get = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+    let list = [];
+    search = Promise.all([import('../lib/search.js'), get('/data/search')]).then(([{ createSearch }, names]) => {
+      list = names;
+      return createSearch({
+        getState: () => ({ lessonId: state.lesson?.id, step: state.step, done: state.done, recent: state.recent }),
+        lessons: () => list.map((lesson) => ({ meta: lessonMeta(lesson.id), lesson })),
+        onPick: (path) => go(path),
+      });
+    });
+    search.catch(() => { search = null; });
+    // The long texts load after the names. Without them, the search still finds titles and names.
+    Promise.all([search, get('/data/search-rest')]).then(([box, rest]) => {
+      list = list.map((lesson, i) => ({ ...lesson, steps: lesson.steps.map((s, n) => ({ ...s, ...rest[i][n] })) }));
+      box.refresh();
+    }).catch(() => {});
   }
   try { (await search).open(); } catch { toast('Search did not load. Check your connection.', 'alert'); }
 }
@@ -511,6 +523,15 @@ function wire() {
     a.download = 'systemcraft-progress.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  one('#save-offline').onclick = async ({ currentTarget: button }) => {
+    button.disabled = true;
+    try {
+      await Promise.all([saveCourse((part) => { button.textContent = `Saving ${Math.round(part * 100)}%`; }), import('../lib/search.js'), ...Object.values(viewLoaders).map((get) => get())]);
+      toast('All lessons are saved. You can read them with no network.', 'check');
+      button.textContent = 'Saved for offline';
+    } catch (error) { button.textContent = 'Save for offline'; toast(navigator.onLine ? error.message : 'You are offline.', 'alert'); }
+    button.disabled = false;
   };
   one('#load-progress').onclick = () => one('#progress-file').click();
   one('#progress-file').onchange = async (e) => {
@@ -589,5 +610,10 @@ export function start() {
   showPause();
   showTheme();
   window.setLayout();
-  route(JSON.parse(one('#page-data').textContent)).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
+  const sent = JSON.parse(one('#page-data').textContent), at = parse();
+  // Offline, the service worker can send the HTML of another page. Then the data of this address loads next.
+  const same = sent.view === at.view && sent.id === at.id && (at.view === 'learn' ? sent.step === at.step : sent.sub === at.sub);
+  whenIdle(() => startOffline().catch(() => {}));
+  if (!same) { one('.sheet').insertBefore(stageBox, one('#timeline')); page.innerHTML = ''; setSection('learn'); }
+  route(same ? sent : null).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
 }
