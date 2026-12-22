@@ -22,6 +22,9 @@ const tests = {
       assert((await page.locator('main:not([hidden])').innerText()).length > 300, path);
     }
     await page.goto(`${base}/caching/3`);
+    await page.goto(`${base}/lld-parking-lot/4`);
+    assert(await page.locator('.guide__card svg').isVisible(), 'the info card is visible');
+    await page.goto(`${base}/caching/3`);
     await page.click('#next');
     assert.equal(new URL(page.url()).pathname, '/caching/4');
     assert.equal(await page.locator('.stage .ent').count(), 4);

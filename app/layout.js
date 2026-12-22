@@ -18,7 +18,7 @@ export const viewport = { width: 'device-width', initialScale: 1, viewportFit: '
 
 export default function Layout({ children }) {
   return (
-    <html lang="en" data-layout="stack" suppressHydrationWarning>
+    <html lang="en" className="cards-inline" data-layout="stack" suppressHydrationWarning>
       <head>
         <link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: setup }} />

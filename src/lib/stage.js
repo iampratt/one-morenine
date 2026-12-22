@@ -810,6 +810,6 @@ export function sceneSvg(scenes, index, { width = 828, height = 620 } = {}) {
 }
 const plainText = (value) => [].concat(value || []).join(` `).replace(/<[^>]+>/g, ``).replace(/&(?!\w+;)/g, `&amp;`).replace(/"/g, `&quot;`);
 export function sceneLabel(scene) {
-  const parts = Object.values(scene.entities).filter((e) => e.type !== `panel`).map((e) => plainText(e.label)).filter(Boolean);
+  const parts = Object.values(scene.entities).map((e) => plainText(e.type === `panel` ? e.title : e.label)).filter(Boolean);
   return `Diagram: ${[...new Set(parts)].join(`, `)}`;
 }

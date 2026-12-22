@@ -14,7 +14,7 @@ for (const path of paths) {
     if (page.view === 'learn') {
       assert(page.lesson.check?.options.length > 2, 'no check question');
       assert(page.lesson.sources.length === 2, 'no sources');
-      assert(/class="ent|<text/.test(html.slice(html.indexOf('stage-svg'), html.indexOf('id="timeline"'))), 'empty diagram');
+      assert(html.includes('class="ent') || /guide__card[^>]*>\s*<svg/.test(html), 'empty diagram');
     }
     for (const [, id, step] of html.matchAll(/href="\/([a-z][\w-]*)\/(\d+)"/g)) assert(page.lesson?.id === id || allPaths().includes(`/${id}/${step}`), `broken link /${id}/${step}`);
   } catch (error) { errors.push(`${path}: ${error.message}`); }

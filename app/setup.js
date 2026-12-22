@@ -15,5 +15,7 @@ function beforePaint() {
     root.style.setProperty('--win-h', `${h / zoom}px`);
   };
   window.setLayout();
+  // On a phone, the info card stays in the text. On larger screens, the diagram shows it.
+  root.classList.toggle('cards-inline', root.dataset.layout === 'stack');
 }
 export const setup = `(${beforePaint})()`;
