@@ -12,8 +12,10 @@ import { MODELS } from './models.js';
 import { AI } from './ai.js';
 import { CUSTOMER } from './customer.js';
 import { CASES } from './cases.js';
+import { ENTERPRISE } from './enterprise.js';
+import { JUDGMENT } from './judgment.js';
 
-const TEXTS = { ...CUSTOMER, ...CASES, ...AI, ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
+const TEXTS = { ...ENTERPRISE, ...JUDGMENT, ...CUSTOMER, ...CASES, ...AI, ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
 export const STORIES = { ...TRIAL, ...Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, read(id, text)])) };
 
 const merge = (base, changes) => ({ ...base, ...changes });
