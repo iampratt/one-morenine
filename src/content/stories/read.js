@@ -25,6 +25,7 @@ export function read(id, text) {
   const linkId = (a, b, line) => (links[`${a}-${b}`] ? `${a}-${b}` : fail(line, `no link ${a}>${b}`));
   for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
     const words = line.split(/\s+/), step = steps.at(-1);
+    if (/<[a-z/]/i.test(line) && !/^links? /.test(line)) fail(line, 'text looks like HTML');
     let m;
     if (words[0] === 'links' || words[0] === 'link') {
       for (const w of words.slice(1)) {

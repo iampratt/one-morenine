@@ -36,7 +36,7 @@ a>d write 2
 link x>b
 cut x>g
 b = Browser|shows text only
-x #r <script>
+x #r a script tag
 b #g CSP + HttpOnly cookie
 x>b poison 2
 u>g>a res 1.4
