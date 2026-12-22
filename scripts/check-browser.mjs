@@ -156,7 +156,7 @@ for (const [name, run] of Object.entries(tests)) {
   page.on('pageerror', (e) => e.message.includes('test report') || errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && errors.push(m.text()));
   if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
-  try { await run(page, context); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); }
+  try { await run(page, context); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); if (process.env.GITHUB_ACTIONS) console.log(`::error::${name}: ${error.message.slice(0, 400).replace(/\n/g, ' ')}`); }
   await context.close();
 }
 await browser.close();
