@@ -154,7 +154,8 @@ for (const [name, run] of Object.entries(tests)) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: !name.includes('without') }), page = await context.newPage(), errors = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => e.message.includes('test report') || errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && errors.push(m.text()));
+  // Firefox writes an error with an empty address when the page changes while the offline worker loads a file. The reader sees nothing.
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && !m.text().includes('Failed to load ‘’. A ServiceWorker') && errors.push(m.text()));
   if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
   try { await run(page, context); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); if (process.env.GITHUB_ACTIONS) console.log(`::error::${name}: ${error.message.slice(0, 400).replace(/\n/g, ' ')}`); }
   await context.close();
