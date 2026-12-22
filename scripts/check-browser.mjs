@@ -116,5 +116,5 @@ for (const [name, run] of Object.entries(tests)) {
   await context.close();
 }
 await browser.close();
-server?.kill();
+if (server) server.kill();
 process.exitCode = failed ? 1 : 0;
