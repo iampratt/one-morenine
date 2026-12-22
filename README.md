@@ -10,7 +10,9 @@ npm run check:links  # test the addresses of the lesson sources
 npm run build && npm start
 ```
 
-Set `SITE_URL` (for example `https://example.com`) at build time. The sitemap and the link previews use it.
+The sitemap and the link previews need the public address. Vercel gives it. On another host, set `SITE_URL` at build time.
+
+`node scripts/check-overlap.mjs <address>` looks for text on top of other text in each diagram. It uses a lot of memory.
 
 | Folder | Content |
 |---|---|

@@ -1,3 +1,4 @@
+import { placeLabels } from './labels.js';
 import { closedPath, fixed, iso, oi, openPath, pill, shapeDefaults, shapes, svgDefs, textWidth, themeSvg, trimEnd, trimStart } from '../lib/draw.js';
 
 function footprint(e2) {
@@ -240,6 +241,7 @@ export var Stage = class {
     }, ms);
   }
   layoutOf(e2) {
+    const arts = {};
     let t2 = Object.fromEntries(Object.entries(e2.entities).map(([e3, t3]) => [e3, pp(t3)])), n2 = (e3) => topOf(t2[e3]), r2 = [], i2 = { polys: [], boxes: [] }, a2 = [], o2 = null, s2 = {}, c2 = [1 / 0, 1 / 0, -1 / 0, -1 / 0], l2 = (e3) => c2 = [Math.min(c2[0], e3[0]), Math.min(c2[1], e3[1]), Math.max(c2[2], e3[2]), Math.max(c2[3], e3[3])];
     for (let [e3, n3] of Object.entries(t2)) {
       if (n3.type === `panel`) {
@@ -249,8 +251,10 @@ export var Stage = class {
         continue;
       }
       let t3 = shapes[n3.type](n3);
-      s2[e3] = t3.poly, l2(t3.bounds), n3.type === `zone` ? a2.push(t3.poly) : r2.push(t3.bounds), ip(n3, t3.poly, t3.bounds, i2);
+      arts[e3] = t3, s2[e3] = t3.poly, l2(t3.bounds), n3.type === `zone` ? a2.push(t3.poly) : r2.push(t3.bounds), ip(n3, t3.poly, t3.bounds, i2);
     }
+    const placed = placeLabels(arts);
+    for (const q of placed.pills) l2([q[0][0] - 2, q[0][1] - 2, q[2][0] + 2, q[2][1] + 4]);
     let u2 = [], d2 = [];
     for (let [t3, r3] of Object.entries(e2.links || {})) {
       let e3 = r3.pts.map((e4) => iso(...hp(e4, n2)));
@@ -263,13 +267,13 @@ export var Stage = class {
       n3 && t3.push({ text: n3, extra: 14 });
       let a3 = null;
       for (let n4 of t3) {
-        let { w: t4, h: r3 } = rp(n4.text), o4 = Qf(e3.pts, e3.t, t4, (e4) => sp(e4, i2, u2, f2) + n4.extra, -1, r3);
+        let { w: t4, h: r3 } = rp(n4.text), o4 = Qf(e3.pts, e3.t, t4, (e4) => sp(e4, i2, u2, f2) + placed.cost(e4) + n4.extra, -1, r3);
         (!a3 || o4.cost < a3.at.cost) && (a3 = { at: o4, text: n4.text });
       }
       let { rect: o3, side: s3 } = a3.at;
       p2[e3.id] = { side: s3, label: e3.label, text: a3.text }, f2.push(o3), r2.push(o3), l2([o3[0] - 2, o3[1] - 2, o3[2] + 2, o3[3] + 4]);
     }
-    return c2[0] === 1 / 0 && (c2 = [-100, -60, 100, 60]), { b: c2, boxes: r2, polys: a2, panel: o2, picks: p2 };
+    return c2[0] === 1 / 0 && (c2 = [-100, -60, 100, 60]), { b: c2, boxes: r2, polys: a2, panel: o2, picks: p2, shift: placed.shift };
   }
   dockRect(e2, t2) {
     let n2 = this.host.clientWidth, r2 = this.host.clientHeight, i2 = e2[1] === `l` ? If.x : n2 - If.x - t2.w, a2 = e2[0] === `t` ? If.top : r2 - If.bottom - t2.h;
@@ -312,7 +316,7 @@ export var Stage = class {
       }
     }
     let _2 = n2.panel ? this.dockRect(g2, n2.panel) : null;
-    return { cam: h2, zoom: m2.zoom, corner: g2, dock: _2 && { x: _2[0], y: _2[1], corner: g2 }, picks: n2.picks };
+    return { cam: h2, zoom: m2.zoom, corner: g2, dock: _2 && { x: _2[0], y: _2[1], corner: g2 }, picks: n2.picks, shift: n2.shift };
   }
   measure() {
     let e2 = this.host.clientWidth;
@@ -499,6 +503,7 @@ export var Stage = class {
   goTo(e2, { instant: t2 = false } = {}) {
     this.motion.matches && (t2 = true), this.clearSpotlight(), this.anim = null, this.clearPackets(t2), this.flows = [];
     for (let e3 of this.links.values()) e3.labelFrom = e3.lpos;
+    for (const ent of this.ents.values()) ent.shiftFrom = ent.shift;
     let n2 = performance.now(), r2 = this.plan(e2), i2 = Object.fromEntries(Object.entries(e2.entities).filter(([, e3]) => e3.type !== `panel` || this.showCards).map(([e3, t3]) => t3.type === `panel` && r2.dock ? [zf, { ...pp(t3), sx: r2.dock.x, sy: r2.dock.y, corner: r2.dock.corner }] : [e3, pp(t3)])), a2 = [...this.ents.keys()].filter((e3) => !i2[e3]), o2 = Object.keys(i2).filter((e3) => this.ents.has(e3) && !mp(this.ents.get(e3).cur, i2[e3])), s2 = Object.keys(i2).filter((e3) => !this.ents.has(e3)).sort((e3, t3) => depthOf(i2[e3]) - depthOf(i2[t3])), c2 = a2.length ? Af.exit * 0.55 : 0, l2 = o2.length ? c2 + Af.move * 0.75 : a2.length ? Af.exit * 0.7 : 0, u2 = {}, d2 = 0;
     for (let e3 of a2) {
       let t3 = this.ents.get(e3), r3 = fp[t3.cur.type] || { lift: -22 };
@@ -610,6 +615,7 @@ export var Stage = class {
     e2.el.setAttribute(`class`, `link link--${t2}`);
   }
   updateLinks(e2 = false) {
+    this.updateShifts(e2);
     let t2 = (e3) => topOf(this.ents.get(e3).cur);
     for (let e3 of this.links.values()) {
       let n3 = e3.spec;
@@ -630,6 +636,16 @@ export var Stage = class {
       if (!r2.label || !t3.pts) continue;
       let { w: i2, h: a2 } = rp(this.labelText(t3)), o2 = Qf(t3.pts, r2.labelAt ?? 0.5, i2, () => 0, n2[t3.id]?.side ?? 0, a2);
       t3.lpos = t3.labelFrom && this.anim && !e2 ? [Of(t3.labelFrom[0], o2.cx, this.progress), Of(t3.labelFrom[1], o2.cy, this.progress)] : [o2.cx, o2.cy], t3.label.setAttribute(`transform`, `translate(${fixed(t3.lpos[0])} ${fixed(t3.lpos[1])})`);
+    }
+  }
+  // Moves the labels of each part to the free place that the plan found.
+  updateShifts(instant) {
+    const shifts = this.plans.get(this.scene)?.shift || {};
+    for (const [id, ent] of this.ents) {
+      const to = shifts[id] || [0, 0], from = ent.shiftFrom, k = from && this.anim && !instant ? this.progress : 1;
+      const at = k < 1 ? [Of(from[0], to[0], k), Of(from[1], to[1], k)] : to;
+      if (ent.shift && ent.shift[0] === at[0] && ent.shift[1] === at[1]) continue;
+      ent.shift = at, ent.overEl.setAttribute(`transform`, `translate(${fixed(at[0])} ${fixed(at[1])})`);
     }
   }
   labelText(e2) {
@@ -806,7 +822,7 @@ export function sceneSvg(scenes, index, { width = 828, height = 620 } = {}) {
   }
   const group = (list) => list.map((e) => `<g class="ent ent--${e.cur.type}">${e.art.body}</g>`).join(``);
   const { x, y, w, h } = at.cam, solid = ents.filter((e) => !up.has(e.cur.type)).sort((a, b) => depthOf(a.cur) - depthOf(b.cur));
-  return `<svg class="stage-svg stage-svg--server" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${sceneLabel(scene)}" viewBox="${[x, y, w, h].map(fixed).join(` `)}"><defs>${svgDefs()}</defs><g>${group(ents.filter((e) => up.has(e.cur.type)))}</g><g>${links}</g><g>${group(solid)}</g><g>${ents.map((e) => e.art.over).join(``)}${labels}</g></svg>`;
+  return `<svg class="stage-svg stage-svg--server" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${sceneLabel(scene)}" viewBox="${[x, y, w, h].map(fixed).join(` `)}"><defs>${svgDefs()}</defs><g>${group(ents.filter((e) => up.has(e.cur.type)))}</g><g>${links}</g><g>${group(solid)}</g><g>${ents.map((e) => `<g transform="translate(${(at.shift[e.id] || [0, 0]).join(` `)})">${e.art.over}</g>`).join(``)}${labels}</g></svg>`;
 }
 const plainText = (value) => [].concat(value || []).join(` `).replace(/<[^>]+>/g, ``).replace(/&(?!\w+;)/g, `&amp;`).replace(/"/g, `&quot;`);
 export function sceneLabel(scene) {

@@ -186,7 +186,7 @@ a[aria-disabled=true]{pointer-events:none;opacity:.45}
 .progress__tools{display:flex;gap:8px;padding-top:10px}
 .progress__tools button{flex:1;font:inherit;font-size:11px;padding:6px 4px;color:inherit;background:none;border:1px solid currentColor;border-radius:8px;cursor:pointer}
 .sources a{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
 [data-layout=desktop] .window{zoom:var(--zoom,1);width:var(--win-w,100%);height:var(--win-h,100vh)}
 .timeline__label{overflow-wrap:normal;word-break:normal;hyphens:none}
 [data-layout=tablet] #head .title{white-space:normal;text-overflow:clip;overflow:visible}

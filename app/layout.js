@@ -1,3 +1,4 @@
+import { siteUrl } from './site-url.js';
 import '../src/styles/main.css';
 import '../src/styles/items.css';
 import '../src/styles/practice.css';
@@ -7,7 +8,7 @@ import '../src/styles/interview.css';
 import { setup } from './setup.js';
 
 export const metadata = {
-  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
   title: { default: 'SystemCraft — Interactive Engineering Course', template: '%s · SystemCraft' },
   description: 'An interactive engineering course: each idea is an animated diagram that you step through.',
   icons: '/favicon.svg',

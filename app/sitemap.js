@@ -1,2 +1,3 @@
+import { siteUrl } from './site-url.js';
 import { allPaths } from '../src/server/pages.js';
-export default () => allPaths().map((path) => ({ url: `${process.env.SITE_URL || 'http://localhost:3000'}${path}` }));
+export default () => allPaths().map((path) => ({ url: `${siteUrl}${path}` }));
