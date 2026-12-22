@@ -1,12 +1,13 @@
 // Replaces the diagrams of a lesson with one system that grows from step to step.
 import { STORIES as TRIAL } from './trial.js';
 import { read } from './read.js';
-
 import { BASICS } from './basics.js';
 import { NETWORK } from './network.js';
 import { DESIGN } from './design.js';
+import { DATA } from './data.js';
+import { OPERATIONS } from './operations.js';
 
-const TEXTS = { ...DESIGN, ...BASICS, ...NETWORK };
+const TEXTS = { ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
 export const STORIES = { ...TRIAL, ...Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, read(id, text)])) };
 
 const merge = (base, changes) => ({ ...base, ...changes });
