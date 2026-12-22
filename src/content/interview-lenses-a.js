@@ -34,7 +34,7 @@ export const LENSES_A = {
     levels: ['SDE-2', 'Senior', 'Staff'],
     ask: 'Which latency jumps change architecture decisions most from L1 to fiber?',
     twist: 'A hot endpoint makes 20 sequential cross-AZ cache reads.',
-    answer: 'Physics leaps by 100×+: L1 (~1 ns), RAM (~100 ns), NVMe (~100 µs), cross-AZ (~2 ms), ocean RTT (~150 ms). Twenty sequential 2 ms hops burn 40 ms, so batch or co-locate.',
+    answer: 'Latency leaps 20–1000×: L1 (~1 ns), RAM (~100 ns), NVMe (~100 µs), cross-AZ (~2 ms), ocean RTT (~150 ms). Twenty sequential 2 ms hops burn 40 ms, so batch or co-locate.',
     avoid: '"Profiling looks tight on CPU, so scaling out more worker threads or faster instances should clear the 40 ms endpoint."',
     sayInstead: '"Before scaling CPU, I\'d count sequential hops: twenty 2 ms cross-AZ cache reads burn 40 ms on the wire, whereas RAM takes ~100 ns. I\'d batch those keys or co-locate hot reads locally. The trade-off is slightly staler memory or bigger payloads, verified with distributed spans and hit rate."',
     why: 'Anchors design choices to real hardware latency tiers and proves the bottleneck with hop-level spans.',
@@ -92,9 +92,9 @@ export const LENSES_A = {
     levels: ['SDE-1', 'SDE-2', 'Senior'],
     ask: 'How do TCP and UDP differ, and when does BBR beat CUBIC?',
     twist: 'Clients connect over a high-latency link with 2% random packet loss.',
-    answer: 'TCP adds ordered reliable streams via sliding windows; UDP drops guarantees to avoid head-of-line stalls. CUBIC halves its window on any loss, whereas BBR models bottleneck bandwidth and RTT.',
+    answer: 'TCP adds ordered reliable streams via sliding windows; UDP drops guarantees to avoid head-of-line stalls. CUBIC cuts its window by 30% on any loss, whereas BBR models bottleneck bandwidth and RTT.',
     avoid: '"TCP guarantees delivery even on lossy mobile links, so keeping standard CUBIC defaults is safer than switching congestion control."',
-    sayInstead: '"At 2% random packet loss, I\'d move off CUBIC because it mistakes noise for congestion and halves its window repeatedly. I\'d lean toward BBR over QUIC to pace bandwidth and RTT directly. The trade-off is fairness tuning next to CUBIC peers, checked via goodput and retransmit rate."',
+    sayInstead: '"At 2% random packet loss, I\'d move off CUBIC because it mistakes noise for congestion and shrinks its window repeatedly. I\'d lean toward BBR over QUIC to pace bandwidth and RTT directly. The trade-off is fairness tuning next to CUBIC peers, checked via goodput and retransmit rate."',
     why: 'Explains CUBIC collapse on noisy WANs, pairs BBR with QUIC safely, and validates via controlled A/B metrics.',
   },
   'net-dns-tls': {
@@ -492,10 +492,10 @@ export const LENSES_A = {
   'timeouts-retries': {
     levels: ['SDE-2', 'Senior', 'Staff'],
     ask: 'Stop retry storms with timeouts, jitter, budgets, and bulkheads.',
-    twist: 'Three retries across four layers turn a blip into 81× load.',
+    twist: 'Three attempts at each of four layers turn a blip into 81× load.',
     answer: 'Propagate overall deadline contexts, retry only idempotent calls with exponential backoff plus full jitter, and cap extra traffic with a single-layer retry budget. Isolate slow peers via bulkheads and breakers.',
     avoid: '"Retrying failed downstream HTTP calls five times immediately makes transient blips invisible to upstream callers."',
-    sayInstead: '"I\'d stop stacked retries early because three retries across four layers turn blips into 81x load. I\'d pass one deadline context, retry idempotent calls at one layer with full jitter, and enforce retry budgets plus bulkheads. The cost is surfacing rare blips sooner, watching retry ratio."',
+    sayInstead: '"I\'d stop stacked retries early because three attempts at each of four layers turn blips into 81x load. I\'d pass one deadline context, retry idempotent calls at one layer with full jitter, and enforce retry budgets plus bulkheads. The cost is surfacing rare blips sooner, watching retry ratio."',
     why: 'Exposes multiplicative retry math and contains cascading failures with single-layer budgets and deadlines.',
   },
 
@@ -524,7 +524,7 @@ export const LENSES_A = {
     twist: 'Idle-looking pods still suffer severe p99 latency spikes.',
     answer: 'Containers pair Linux namespaces and cgroups over OCI layers, reconciled declaratively by K8s. Tight CPU limits trigger CFS throttling even at low averages; match memory requests/limits and keep liveness DB-free.',
     avoid: '"Setting tight CPU limits keeps noisy neighbors isolated, and querying Postgres in liveness probes catches hung pods quickly."',
-    sayInstead: '"I\'d loosen tight CPU limits and pull Postgres out of liveness probes: CFS quota throttles idle-looking pods at p99, and DB blips restart entire fleets. The trade-off is softer noisy-neighbor caps, balanced by matching memory requests to limits and watching container_cpu_cfs_throttled_seconds."',
+    sayInstead: '"I\'d loosen tight CPU limits and pull Postgres out of liveness probes: CFS quota throttles idle-looking pods at p99, and DB blips restart entire fleets. The trade-off is softer noisy-neighbor caps, balanced by matching memory requests to limits and watching container_cpu_cfs_throttled_seconds_total."',
     why: 'Links real Linux cgroup throttling and probe loops directly to latency spikes and concrete K8s metrics.',
   },
   'cloud-networking': {

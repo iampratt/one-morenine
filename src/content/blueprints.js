@@ -288,7 +288,7 @@ const agenticPlatform = {
     {
       users: '100', size: '100 runs / day', title: 'One ReAct loop & typed tools',
       values: { runs: '100', p95: '18 s', pass: '64%', cost: '≈ $42' },
-      story: ['Start with a single bounded ReAct loop and 3–5 well-documented tools backed by a managed LLM.', 'Constrain every tool output with JSON Schema token masks instead of fragile string parsing.'],
+      story: ['Start with a single bounded ReAct loop and 3–5 well-documented tools backed by a managed LLM.', 'Constrain every tool call with JSON Schema token masks instead of fragile string parsing.'],
       adds: [
         { part: 'router', name: 'Managed LLM loop', why: 'Ship fast with structured outputs and step caps.', see: 'ai-agents/8' },
         { part: 'tools', why: 'Keep tool interfaces minimal, typed, and idempotent.', see: 'context-engineering/9' },
@@ -475,7 +475,7 @@ const agenticPlatform = {
       also: [
         { text: 'Share KV prefixes across agent hops via RadixAttention.', see: 'llm-serving-scale/6' },
         { text: 'Calibrate judges via TPR/TNR against human labels.', see: 'ai-evals/9' },
-        { text: 'Track KV pressure instead of raw GPU CPU.', see: 'llm-serving-scale/11' },
+        { text: 'Track KV pressure instead of raw GPU use.', see: 'llm-serving-scale/11' },
       ],
       scene: {
         entities: {

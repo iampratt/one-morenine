@@ -22,6 +22,14 @@ export function renderCoach(ctx, e2, t2) {
     if (document.documentElement.dataset.layout === `stack`) document.querySelector(`#rail-tabs`).scrollIntoView({ block: `start` });
   };
   let open = coachOpen(), tab = store.get(`interviewLensTab`, `step`), veil = store.get(`coachPracticeMode`, false), rail = box.closest(`.rail`);
+  let key = `${e2.id}/${t2 + 1}`, area = document.querySelector(`#note-text`), noteTab = document.querySelector(`[data-rail=notes]`);
+  area.value = store.get(`notes`, {})[key]?.text || ``;
+  noteTab.classList.toggle(`has-note`, !!area.value);
+  area.oninput = () => {
+    let { [key]: _, ...rest } = store.get(`notes`, {}), text = area.value;
+    store.set(`notes`, text.trim() ? { ...rest, [key]: { text, at: Date.now() } } : rest);
+    noteTab.classList.toggle(`has-note`, !!text.trim());
+  };
   let chip = document.querySelector(`#coach-chip`);
   if (chip) {
     let askPreview = tip ? tip.ask : lens?.ask || ``;
@@ -36,7 +44,7 @@ export function renderCoach(ctx, e2, t2) {
     }
   }
   box.classList.toggle(`is-open`, open);
-  rail && (rail.classList.toggle(`has-lens-open`, open), rail.classList.toggle(`has-goals-open`, pane === `goals`));
+  rail && (rail.classList.toggle(`has-lens-open`, open), rail.classList.toggle(`has-goals-open`, pane === `goals`), rail.classList.toggle(`has-notes-open`, pane === `notes`));
   let showStep = tab === `step` && !!tip;
   let tagCls = tip ? `lens__tag--` + String(tip.tag || ``).toLowerCase().replace(/[^a-z]+/g, `-`) : ``;
   let sayText = showStep ? tip.say : lens?.sayInstead || ``, whyText = showStep ? tip.why : lens?.why || ``;

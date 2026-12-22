@@ -11,7 +11,9 @@ export const store = {
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 // Only these keys go in a backup file. Each has a test for a valid value.
-const backup = { done: strings, mockDone: strings, practice: isObject, seen: isObject, review: isObject, missed: isObject, targetRole: (v) => typeof v === 'string' };
+const backup = { done: strings, mockDone: strings, practice: isObject, seen: isObject, review: isObject, missed: isObject, targetRole: (v) => typeof v === 'string',
+  built: strings, mockScores: isObject, last: (v) => isObject(v) && /^[\w-]+$/.test(v.lessonId) && Number.isInteger(v.step),
+  notes: (v) => isObject(v) && Object.entries(v).every(([key, n]) => /^[\w-]+\/\d+$/.test(key) && typeof n?.text === 'string' && Number.isFinite(n.at)) };
 
 export const exportProgress = () => JSON.stringify({ app: 'systemcraft', version: 1, data: Object.fromEntries(Object.keys(backup).map((k) => [k, store.get(k, null)]).filter(([, v]) => v !== null)) }, null, 2);
 
@@ -20,13 +22,24 @@ export function importProgress(text) {
   const file = JSON.parse(text);
   if (file?.app !== 'systemcraft' || !isObject(file.data)) throw new Error('This is not a SystemCraft progress file.');
   const entries = Object.entries(file.data).filter(([key]) => Object.hasOwn(backup, key));
-  if (/<[a-z!/]/i.test(JSON.stringify(entries))) throw new Error('The file has HTML in it.');
+  // A note can have code in it. The page shows notes as plain text.
+  if (/<[a-z!/]/i.test(JSON.stringify(entries.filter(([key]) => key !== 'notes')))) throw new Error('The file has HTML in it.');
   for (const [key, value] of entries) if (!backup[key](value)) throw new Error(`The file has a bad value for "${key}".`);
   for (const [key, value] of entries) {
     const old = store.get(key, null);
     store.set(key, Array.isArray(value) ? [...new Set([...(strings(old) ? old : []), ...value])] : isObject(value) && isObject(old) ? { ...value, ...old } : value);
   }
 }
+
+// A link that holds the progress after the "#". The browser does not send that part to a server.
+const squeeze = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
+export async function progressLink(origin) {
+  const bytes = await squeeze(exportProgress(), new CompressionStream('deflate-raw'));
+  let text = '';
+  for (const b of bytes) text += String.fromCharCode(b);
+  return `${origin}/progress#move=${btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+export const readLink = async (code) => new TextDecoder().decode(await squeeze(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
 
 const DAY = 86400000, waits = [1, 3, 7, 21];
 // Puts a lesson on the review list. Each correct answer moves it to the next, longer wait.

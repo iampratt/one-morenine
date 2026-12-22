@@ -106,7 +106,7 @@ const aiMathSums = [
       { name: 'H100 (3,350 GB/s)', bw: 3350 },
       { name: 'A100 (2,000 GB/s)', bw: 2000 },
     ]);
-    const weights = pick([14, 35, 70, 140]);
+    const weights = pick([14, 35, 70]);
     const answer = gpu.bw / weights;
     return {
       text: `Your GPU is an <b>${gpu.name}</b> running single-user decode of a model whose weights occupy <b>${weights} GB</b> in VRAM. What is the hard roofline speed cap?`,

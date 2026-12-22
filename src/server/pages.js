@@ -1,3 +1,7 @@
+import { gaugesOf } from '../content/gauge-fixes.js';
+import * as buildView from '../views/build.js';
+import { buildOf, listHtml, pageOf } from '../views/build.js';
+import * as progressView from '../views/progress.js';
 import { EXTRA_LESSONS, LESSON_ID_MIGRATIONS } from '../content/index.js';
 import { coreLessons } from '../content/core-lessons.js';
 import { PRACTICE_CORE } from '../content/practice-core.js';
@@ -81,7 +85,7 @@ const sceneAt = (ref) => {
   const parts = Object.entries(scene.entities).filter(([, e]) => e.type !== 'panel');
   return parts.length ? { ...scene, entities: Object.fromEntries(parts) } : scene; // Some diagrams have only panels.
 };
-const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.scene) }, options: s.options.map((o) => ({ ...o, scene: sceneAt(o.scene) })) });
+const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.scene), values: gaugesOf(s.id, 'start', s.start.values) }, options: s.options.map((o, i) => ({ ...o, scene: sceneAt(o.scene), values: gaugesOf(s.id, i, o.values) })) });
 
 export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...scenarios(lessons).map(withScenes)];
 const practiceRefs = Object.fromEntries(Object.values(exercises).map((x) => [`practice/${x.id}`, { title: x.title }]));
@@ -117,36 +121,45 @@ async function lessonPage(id, step) {
   const tips = (await loadPackForModule(lessonMeta(id).module.id))?.[id] || null;
   const mock = MOCK_PROMPTS.find((m) => m.lesson === id);
   const coach = { lens: LESSON_INTERVIEW_LENS[id], tips, mock: mock && { id: mock.id, title: mock.title } };
-  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], coach };
-  return { view: 'learn', id, step, lesson, title: `${plain(at.title)} · ${plain(base.title)}`, description: plain(at.body[0]).slice(0, 200) };
+  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], coach, build: buildable.has(id) };
+  // The first step has the lesson name first: people search for that name.
+  return { view: 'learn', id, step, lesson, title: step ? `${plain(at.title)} · ${plain(base.title)}` : `${plain(base.title)}: ${plain(at.title)}`, description: brief(step ? at.body.join(' ') : `${base.summary} ${at.body[0]}`) };
 }
 
+const buildable = new Set(allLessons.filter((l) => buildOf(lessons[l.id])).map((l) => l.id));
+// A description for search results: complete words, 155 letters or fewer.
+const brief = (text) => { const t = plain(text); return t.length > 155 ? `${t.slice(0, 154).replace(/\s+\S*$/, '')}…` : t; };
 const views = {
+  progress: (id) => (id ? null : { title: 'My progress', private: true }),
+  build(id, sub) {
+    if (!id) return { title: 'Build it yourself: system design exercises', description: `${buildable.size} system designs to build yourself: add the parts, draw the arrows and check your work.`, html: listHtml(buildable) };
+    return sub || !buildable.has(id) ? null : pageOf(lessons[id]);
+  },
   practice(id, sub) {
     if (!id) return { title: 'Practice' };
     const index = exercises.findIndex((e) => e.id === id);
     if (index < 0 || sub) return null;
     const found = exercises[index];
     const item = { ...(found.options ? withScenes(found) : found), index, next: { id: exercises[(index + 1) % exercises.length].id } };
-    return { title: `${plain(item.title)} · Practice`, description: plain(item.blurb), item, refs: refsOf(item) };
+    return { title: `${plain(item.title)} · Practice`, description: brief(item.blurb), item, refs: refsOf(item) };
   },
   blueprints(id, sub) {
     if (!id) return { title: 'Blueprints' };
     const item = Object.hasOwn(blueprints, id) && blueprints[id];
     if (!item || (sub && !item.stages[sub - 1])) return null;
-    return { title: `${plain(item.title)} · Blueprints`, description: plain(item.blurb), item, refs: refsOf(item) };
+    return { title: `${plain(item.title)} · Blueprints`, description: brief(item.blurb), item, refs: refsOf(item) };
   },
   cheatsheets(id, sub) {
     if (!id) return { title: 'Cheatsheets', html: cheatsheets.listHtml() };
     const sheet = !sub && Object.hasOwn(cheatsheets.sheets, id) && cheatsheets.sheets[id];
-    return sheet ? { title: `${plain(sheet.title)} · Cheatsheet`, description: plain(sheet.summary), html: cheatsheets.detailHtml(sheet) } : null;
+    return sheet ? { title: `${plain(sheet.title)} · Cheatsheet`, description: brief(sheet.summary), html: cheatsheets.detailHtml(sheet) } : null;
   },
   interview(id, sub) {
     const known = !id || (!sub && ['mocks', 'rubrics', 'behavioral'].includes(id)) || (id === 'role' && ROLE_TRACKS.some((r) => r.id === sub)) || (id === 'mock' && MOCK_PROMPTS.some((m) => m.id === sub));
     return known ? { refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
   },
 };
-const viewModules = { practice: practiceView, blueprints: blueprintView, interview: interviewView };
+const viewModules = { practice: practiceView, blueprints: blueprintView, interview: interviewView, progress: progressView, build: buildView };
 
 // Everything the browser needs for one address. Returns null when unknown, or { redirect }.
 export async function pageData(slug = []) {
@@ -195,6 +208,7 @@ export const allPaths = () => [
   '/practice', ...exercises.map((e) => `/practice/${e.id}`),
   '/blueprints', ...Object.keys(blueprints).map((id) => `/blueprints/${id}`),
   '/cheatsheets', ...Object.keys(cheatsheets.sheets).map((id) => `/cheatsheets/${id}`),
+  '/build', ...[...buildable].map((id) => `/build/${id}`),
   '/interview', '/interview/mocks', '/interview/rubrics', '/interview/behavioral',
   ...ROLE_TRACKS.map((r) => `/interview/role/${r.id}`), ...MOCK_PROMPTS.map((m) => `/interview/mock/${m.id}`),
 ];

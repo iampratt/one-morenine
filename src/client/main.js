@@ -11,7 +11,7 @@ import { addRefs, seedRandom } from '../views/env.js';
 import { createBreaker } from './breaker.js';
 import { coachOpen, renderCoach, setCoach } from './coach.js';
 import { saveCourse, startOffline } from './offline.js';
-import { dueReviews, exportProgress, importProgress, scheduleReview, store } from './store.js';
+import { dueReviews, exportProgress, importProgress, progressLink, readLink, scheduleReview, store } from './store.js';
 
 const one = (sel) => document.querySelector(sel);
 const root = document.documentElement;
@@ -61,9 +61,17 @@ const viewLoaders = {
   practice: () => import('../views/practice.js'),
   blueprints: () => import('../views/blueprints.js'),
   interview: () => import('../views/interview.js'),
+  progress: () => import('../views/progress.js'),
+  build: () => import('../views/build.js'),
   cheatsheets: async () => ({ show: (ctx) => { ctx.page.innerHTML = ctx.data.html; fitNumbers(); }, hide() {} }),
 };
 
+// The browser makes the data of these pages itself, so they also work offline.
+async function dataFor(at) {
+  if (at.view === 'progress' && !at.id) return { title: 'My progress' };
+  const page = at.view === 'build' && known(at.id) && !at.sub && (await viewLoaders.build()).pageOf(await lessonFor(at.id));
+  return page || load(location.pathname);
+}
 let current = null, borrowed = null;
 async function route(first = null) {
   const turn = ++state.busy, at = parse(), byWatch = state.byWatch;
@@ -81,7 +89,7 @@ async function route(first = null) {
       watch.onStepChange(byWatch);
     } else {
       watch.stop();
-      const [view, data] = await Promise.all([viewLoaders[at.view](), first || load(location.pathname)]);
+      const [view, data] = await Promise.all([viewLoaders[at.view](), first || dataFor(at)]);
       if (turn !== state.busy) return;
       addRefs(data.refs);
       showView(view, at, data, !!first);
@@ -358,6 +366,7 @@ function showView(view, at, data, first) {
   if (first) seedRandom(at.id);
   // The server HTML of list pages is complete. Interview pages show saved progress, so they draw again.
   if (at.view === 'practice' && !at.id) { view.hide(); page.innerHTML = data.html; showPracticeProgress(view); }
+  else if (at.view === 'build' && !at.id) { view.hide(); page.innerHTML = data.html; view.showBuilt(page, store); }
   else if (at.view === 'blueprints' && !at.id) { view.hide(); page.innerHTML = data.html; }
   else view.show(viewContext, at.id, at.sub);
   seedRandom(null);
@@ -511,20 +520,41 @@ async function openSearch() {
   try { (await search).open(); } catch { toast('Search did not load. Check your connection.', 'alert'); }
 }
 
+// ---- Progress on another device ----
+async function copyLink() {
+  try {
+    const link = await progressLink(location.origin);
+    if (link.length > 60000) return toast('Your progress is too long for a link. Use "Save to file" in the menu.', 'alert');
+    await navigator.clipboard.writeText(link);
+    toast('Link copied. Open it on your other device.', 'check');
+  } catch { toast('This browser cannot copy the link. Use "Save to file" in the menu.', 'alert'); }
+}
+async function takeLink() {
+  const code = /^#move=([\w-]+)$/.exec(location.hash)?.[1];
+  if (!code) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const text = await readLink(code);
+    if (!confirm('Add the progress and notes from this link to this device?')) return;
+    importProgress(text); readProgress(); await route(); toast('Progress added.', 'check');
+  } catch { toast('This progress link is not complete. Copy it again.', 'alert'); }
+}
+
 // ---- Events ----
 function wire() {
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const el = e.target.closest('a[href], .word, [data-check], .mod__head, .progress__head');
+    const el = e.target.closest('a[href], .word, #link-progress, [data-check], .mod__head, .progress__head');
     if (!el) return;
     if (el.matches('.word')) return showWord(el);
+    if (el.matches('#link-progress')) return copyLink();
     if (el.matches('[data-check]')) return answerCheck(el);
     if (el.matches('.mod__head')) { const { mod } = el.dataset; state.open = new Set(state.open.has(mod) ? [] : [mod]); return showSidebar(); }
     if (el.matches('.progress__head')) { state.progressOpen = !state.progressOpen; store.set('progressOpen', state.progressOpen); return showSidebar(); }
     const url = new URL(el.href, location.href);
     if (el.target || el.hasAttribute('download') || url.origin !== location.origin || url.hash) return;
     e.preventDefault();
-    if (el.dataset.nav === 'learn') { const last = store.get('last', null); return go(last && known(migrate(last.lessonId)) ? `/${migrate(last.lessonId)}/${(last.step | 0) + 1}` : '/'); }
+    if (el.dataset.nav === 'learn') { const last = store.get('last', null); return go(last && known(migrate(last.lessonId)) ? `/${migrate(last.lessonId)}/${(last.step | 0) + 1}` : `/${allLessons[0].id}/1`); }
     if (el.closest('#guide, #timeline')) watch.stop();
     go(url.pathname);
   });
@@ -643,5 +673,5 @@ export function start() {
   const same = sent.view === at.view && sent.id === at.id && (at.view === 'learn' ? sent.step === at.step : sent.sub === at.sub);
   whenIdle(() => startOffline().catch(() => {}));
   if (!same) { one('.sheet').insertBefore(stageBox, one('#timeline')); page.innerHTML = ''; setSection('learn'); }
-  route(same ? sent : null).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
+  route(same ? sent : null).then(takeLink).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
 }

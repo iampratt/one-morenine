@@ -39,7 +39,7 @@ export const progressHtml = () => `
       <ul class="progress__list">
         ${courseModules.map((e2) => `<li data-mod="${e2.id}"><span class="check">${icon(`check`, { size: 11, stroke: 3 })}</span><span class="progress__label">${tr(e2.title)}</span><span class="progress__count"></span></li>`).join(``)}
       </ul>
-      <div class="progress__tools"><button type="button" id="save-progress">Save to file</button><button type="button" id="load-progress">Load from file</button><button type="button" id="save-offline">Save for offline</button><input type="file" id="progress-file" accept="application/json,.json" aria-label="Progress file" hidden></div>
+      <a class="btn-ghost progress__all" href="/progress">My progress and notes</a><div class="progress__tools"><button type="button" id="save-progress">Save to file</button><button type="button" id="load-progress">Load from file</button><button type="button" id="save-offline">Save for offline</button><input type="file" id="progress-file" accept="application/json,.json" aria-label="Progress file" hidden></div>
     </div></div>`;
 const stageHtml = (parts) => `<section class="card stage">
           <div class="stage__hud" id="hud">${parts.hud || ``}</div>
@@ -73,7 +73,7 @@ export const shellHtml = (view, parts) => `
         <span class="brand__name">System<span>Craft</span></span>
       </a>
       <nav class="nav">
-        ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `` : e2.id}">${icon(e2.icon, { size: 17 })}<span>${e2.label}</span></a>`).join(``)}
+        ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 17 })}<span>${e2.label}</span></a>`).join(``)}
       </nav>
       <button class="search" id="search-open" type="button" aria-label="Search the course" aria-keyshortcuts="Meta+K Control+K">
         ${icon(`search`, { size: 16, stroke: 2 })}
@@ -86,7 +86,7 @@ export const shellHtml = (view, parts) => `
     <div class="body">
       <aside class="sidebar" id="sidebar" aria-label="Course">
         <nav class="drawer-nav">
-          ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `` : e2.id}">${icon(e2.icon, { size: 16 })}<span>${e2.label}</span></a>`).join(``)}
+          ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 16 })}<span>${e2.label}</span></a>`).join(``)}
         </nav>
         <div class="tree-root">
           <svg width="22" height="18" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4.3l2 2.2H17a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z" fill="currentColor"/></svg>
@@ -106,10 +106,11 @@ export const shellHtml = (view, parts) => `
       </main>
 
       <aside class="rail">
-        <div class="rail-tabs" id="rail-tabs" role="group" aria-label="Text column"><button type="button" data-rail="step" aria-pressed="true">This step</button><button type="button" data-rail="coach" aria-pressed="false">${icon(`target`, { size: 15, stroke: 2.4 })}Interview coach</button><button type="button" data-rail="goals" aria-pressed="false">You’ll learn</button></div>
+        <div class="rail-tabs" id="rail-tabs" role="group" aria-label="Text column"><button type="button" data-rail="step" aria-pressed="true">This step</button><button type="button" data-rail="coach" aria-pressed="false">${icon(`target`, { size: 15, stroke: 2.4 })}Interview coach</button><button type="button" data-rail="goals" aria-pressed="false">Goals</button><button type="button" data-rail="notes" aria-pressed="false">Notes</button></div>
         <section class="card guide" id="guide">${parts.guide || ``}</section>
         <section class="card goals" id="goals">${parts.goals || ``}</section>
         <section class="card lens" id="lens"></section>
+        <section class="card notes" id="notes"><label for="note-text">My note for this step</label><textarea id="note-text" placeholder="Write what you want to remember."></textarea><p>This browser saves your note. <a href="/progress">See all notes</a></p></section>
       </aside>
 
       <main class="page" id="page"${view === `learn` ? ` hidden` : ``}>${pageBody(parts)}</main>
@@ -190,7 +191,7 @@ export const guideHtml = (e2, t2) => {
       <div class="guide__body">${n2.body.map((e3) => qm.test(e3) ? e3 : `<p>${e3}</p>`).join(``)}</div>
       ${Km(n2)}
       ${p2}
-      ${s2 ? checkHtml(e2) + sourcesHtml(e2) : ``}
+      ${s2 ? checkHtml(e2) + (e2.build ? `<a class="btn-ghost build-link" href="/build/${e2.id}">${icon(`layers`, { size: 15, stroke: 2.2 })}Build this design yourself</a>` : ``) + sourcesHtml(e2) : ``}
       ${m2}
       <button type="button" class="guide__coach-chip" id="coach-chip"${e2.coach?.tips?.[t2] || e2.coach?.lens ? `` : ` hidden`}>${chipHtml(e2, t2)}</button>
     </div>

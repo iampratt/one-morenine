@@ -199,7 +199,7 @@ export const EXTRA_CHEATSHEETS = {
           card('Parking Lot', [{ list: ['<code>Lot → Floor → Spot</code> + typed <code>Vehicle</code>/<code>SpotSize</code> enums.', 'Pluggable <code>AllocationStrategy</code> (nearest via min-heap) & <code>PricingStrategy</code>.', 'Lock per spot/floor to avoid double-assign at parallel gates.'] }], ['lld-parking-lot/2', 'lld-parking-lot/5', 'lld-parking-lot/8']),
           card('Elevator Controller', [{ list: ['Explicit car states: <code>IDLE / MOVING_UP / MOVING_DOWN / DOOR_OPEN</code>.', '<b>Dual heaps</b> (min-heap up, max-heap down) run LOOK sweep in O(log n).', 'Prevent starvation with aging / direction bounds + emergency bypass.'] }], ['lld-elevator/3', 'lld-elevator/5', 'lld-elevator/10']),
           card('LRU & LFU Cache', [{ list: ['<b>LRU:</b> HashMap + Doubly Linked List w/ sentinels = O(1) get/put.', '<b>LFU / TinyLFU:</b> freq-bucket lists + Count-Min Sketch admission filter.', 'Guard with sharded locks or RWLock; support lazy + sweep TTL expiry.'] }], ['lld-lru-cache/3', 'lld-lru-cache/6', 'lld-lru-cache/8']),
-          card('Splitwise Expense Graph', [{ list: ['<code>SplitStrategy</code> handles equal, exact, percentage splits.', 'Maintain net balance per user; settle via <b>min/max heaps</b> (≤ n−1 transfers).', 'Exact minimum cash flow is NP-hard — greedy heap matches practical needs.'] }], ['lld-splitwise/3', 'lld-splitwise/6', 'lld-splitwise/8']),
+          card('Splitwise Expense Graph', [{ list: ['<code>SplitStrategy</code> handles equal, exact, percentage splits.', 'Maintain net balance per user; settle via <b>min/max heaps</b> (≤ n−1 transfers).', 'Fewest possible transfers is NP-hard — greedy heap matches practical needs.'] }], ['lld-splitwise/3', 'lld-splitwise/6', 'lld-splitwise/8']),
         ],
       },
     ],
@@ -213,15 +213,15 @@ export const EXTRA_CHEATSHEETS = {
         title: 'Models, indexes & engines', lesson: 'db-btree-lsm', icon: 'database', tone: 'blue',
         cards: [
           card('SQL vs Doc vs KV', [{ table: { head: ['Store', 'Strength', 'Fit'], rows: [['<b>Relational</b>', 'Joins + ACID TX', 'Orders, ledgers, default'], ['<b>Document</b>', 'Flexible whole blob', 'Catalogs, CMS'], ['<b>Key-Value</b>', '1 ms point lookup', 'Sessions, flags, carts']] } }, { warn: 'Picking NoSQL without real write-scale need rebuilds joins & TX by hand.' }], ['sql-nosql/6', 'sql-nosql/7']),
-          card('B+Tree vs LSM-Tree', [{ table: { head: ['', 'B+Tree', 'LSM-Tree'], rows: [['Write', 'In-place page + WAL', 'Seq WAL + Skip List Mem'], ['Read', '3–4 page hops (8–16 KB)', 'SSTables + Bloom/Cuckoo'], ['Keys', 'Use UUID v7 (no splits)', 'High write ingest'], ['Engines', 'Postgres, MySQL', 'RocksDB, Cassandra']] } }], ['db-btree-lsm/2', 'db-btree-lsm/4', 'db-btree-lsm/6', 'db-btree-lsm/8']),
+          card('B+Tree vs LSM-Tree', [{ table: { head: ['', 'B+Tree', 'LSM-Tree'], rows: [['Write', 'In-place page + WAL', 'Seq WAL + Skip List Mem'], ['Read', '3–4 page hops (8–16 KB)', 'SSTables + Bloom/Cuckoo'], ['Keys', 'Use UUID v7 (no random splits)', 'High write ingest'], ['Engines', 'Postgres, MySQL', 'RocksDB, Cassandra']] } }], ['db-btree-lsm/2', 'db-btree-lsm/4', 'db-btree-lsm/6', 'db-btree-lsm/8']),
           card('Indexes & EXPLAIN Rules', [{ list: ['Composite order: <b>Equality → Sort → Range (E-S-R)</b>.', 'Add <code>INCLUDE(...)</code> for Index-Only covering scans.', '<code>LIKE \'%x\'</code>, column funcs, stale stats kill seeks.', 'Joins: <b>Nested Loop</b> (small), <b>Hash Join</b> (unsorted), <b>Merge Join</b> (pre-sorted).'] }], ['indexes/6', 'db-query-planner/2', 'db-query-planner/10', 'db-query-planner/11']),
         ],
       },
       {
         title: 'MVCC, locks & vacuum', lesson: 'db-mvcc-isolation', icon: 'lock', tone: 'orange',
         cards: [
-          card('Isolation & Anomalies', [{ table: { head: ['Level', 'Stops', 'Still risks'], rows: [['Read Committed', 'Dirty reads', 'Lost update, phantom'], ['Repeatable Read / Snapshot', 'Non-repeatable read', 'Write skew (PG ok w/ SSI)'], ['Serializable (SSI)', 'All anomalies', 'Serialization aborts → retry']] } }, { tip: 'Fixes: <code>SELECT FOR UPDATE</code>, atomic <code>UPDATE … WHERE left &gt; 0</code>, or <code>version</code> check + UNIQUE constraint.' }], ['db-mvcc-isolation/4', 'db-mvcc-isolation/6', 'db-mvcc-isolation/10', 'db-mvcc-isolation/11'], 2),
-          card('Locks, Bloat & VACUUM', [{ list: ['Postgres DDL takes <code>ACCESS EXCLUSIVE</code>: use <code>CONCURRENTLY</code> & <code>NOT VALID</code>.', 'Long <b>idle-in-tx</b> blocks autovacuum → dead tuple bloat & <b>tx ID wraparound</b>.', 'Keep transactions short; never hold locks over HTTP calls.'] }], ['db-locks-vacuum/2', 'db-locks-vacuum/3', 'db-locks-vacuum/9', 'db-locks-vacuum/11']),
+          card('Isolation & Anomalies', [{ table: { head: ['Level', 'Stops', 'Still risks'], rows: [['Read Committed', 'Dirty reads', 'Lost update, phantom'], ['Repeatable Read / Snapshot', 'Non-repeatable read', 'Write skew (PG ok w/ SSI)'], ['Serializable (SSI)', 'All anomalies', 'Serialization aborts → retry']] } }, { tip: 'Fixes: <code>SELECT FOR UPDATE</code>, atomic <code>UPDATE … WHERE qty &gt; 0</code>, or <code>version</code> check + UNIQUE constraint.' }], ['db-mvcc-isolation/4', 'db-mvcc-isolation/6', 'db-mvcc-isolation/10', 'db-mvcc-isolation/11'], 2),
+          card('Locks, Bloat & VACUUM', [{ list: ['Much Postgres DDL takes <code>ACCESS EXCLUSIVE</code>: use <code>CONCURRENTLY</code> & <code>NOT VALID</code>.', 'Long <b>idle-in-tx</b> blocks autovacuum → dead tuple bloat & <b>tx ID wraparound</b>.', 'Keep transactions short; never hold locks over HTTP calls.'] }], ['db-locks-vacuum/2', 'db-locks-vacuum/3', 'db-locks-vacuum/9', 'db-locks-vacuum/11']),
         ],
       },
     ],
@@ -262,7 +262,7 @@ export const EXTRA_CHEATSHEETS = {
         cards: [
           card('Replication Rules', [{ kv: [['Async replica', 'fast writes, lag & data-loss window'], ['1 Sync + Async', 'zero confirmed loss, fast tail'], ['Read-your-writes', 'pin writer to leader briefly'], ['Replicas ≠ backup', 'need snapshots + WAL PITR']] }], ['replication/4', 'replication/5', 'replication/9']),
           card('Sharding & Hot Keys', [{ list: ['<b>Range shard:</b> good scans, hot right tail.', '<b>Hash shard:</b> even spread, scatter-gather for non-key queries.', '<b>Read-hot:</b> cache in front. <b>Write-hot:</b> salt key <code>id#{0..7}</code>.', '<b>Consistent hashing</b> + vnodes moves only <b>1/N</b> keys on resize.'] }], ['sharding/3', 'sharding/5', 'sharding/8', 'consistent-hashing/4', 'consistent-hashing/7']),
-          card('Unique ID Picker', [{ table: { head: ['ID', 'Bits / Sort', 'Notes'], rows: [['DB Serial', '64 · yes', 'Breaks when sharded'], ['UUID v4', '128 · no', 'Secret tokens; fragments B-Tree'], ['UUID v7', '128 · yes', 'Zero coord; right-edge insert'], ['Snowflake', '64 · yes', '41t+10m+12s; guard clock drift']] } }], ['unique-ids/6', 'unique-ids/7', 'unique-ids/8', 'unique-ids/11']),
+          card('Unique ID Picker', [{ table: { head: ['ID', 'Bits / Sort', 'Notes'], rows: [['DB Serial', '64 · yes', 'Breaks when sharded'], ['UUID v4', '128 · no', 'Random ids; fragments B-Tree'], ['UUID v7', '128 · yes', 'Zero coord; right-edge insert'], ['Snowflake', '64 · yes', '41t+10m+12s; guard clock drift']] } }], ['unique-ids/6', 'unique-ids/7', 'unique-ids/8', 'unique-ids/11']),
         ],
       },
       {
@@ -415,7 +415,7 @@ export const EXTRA_CHEATSHEETS = {
       {
         title: 'Inference physics & scaling', lesson: 'llm-inference', icon: 'cpu', tone: 'blue',
         cards: [
-          card('Prefill vs Decode & KV Formula', [{ kv: [['Prefill (TTFT)', 'compute-bound (parallel)'], ['Decode (ITL/TPOT)', 'HBM memory-BW bound'], ['KV per token', '2 × L × kv_heads × d × B'], ['70B FP16 32k ctx', '320 KB/tok → 10 GB VRAM'], ['GQA / MQA', 'cuts KV heads 8×']] }], ['llm-inference/2', 'llm-inference/5', 'llm-inference/6', 'llm-inference/7']),
+          card('Prefill vs Decode & KV Formula', [{ kv: [['Prefill (TTFT)', 'compute-bound (parallel)'], ['Decode (ITL/TPOT)', 'HBM memory-BW bound'], ['KV per token', '2 × L × kv_heads × d × B'], ['70B FP16 32k ctx', '320 KB/tok → 10 GB VRAM'], ['GQA / MQA', 'GQA: 8× fewer KV heads; MQA: one']] }], ['llm-inference/2', 'llm-inference/5', 'llm-inference/6', 'llm-inference/7']),
           card('vLLM / SGLang Serving Stack', [{ list: ['<b>Continuous batching</b> swaps slots per token (+ chunked prefill).', '<b>PagedAttention:</b> 16-tok KV blocks drop waste from 60% → &lt;4%.', '<b>RadixAttention:</b> LRU radix tree reuses shared system/RAG prefixes.', '<b>Quantization</b> (FP8/INT4), <b>speculative decoding</b>, <b>prefill/decode disagg</b>.'] }], ['llm-serving-scale/2', 'llm-serving-scale/5', 'llm-serving-scale/6', 'llm-serving-scale/8', 'llm-serving-scale/10']),
           card('Routing FinOps & Tuning', [{ list: ['Output tokens cost <b>3–5×</b> input; optimize <b>cost per solved task</b>.', 'Route easy prompts → small model, hard → frontier; cache shared prefixes.', '<b>SFT</b> teaches style/format; <b>LoRA/QLoRA</b> cuts VRAM; <b>DPO/GRPO</b> aligns prefs.', 'Prefer RAG for fresh facts; fine-tune only when evals plateau.'] }], ['ai-routing-economics/2', 'ai-routing-economics/4', 'post-training-finetuning/1', 'post-training-finetuning/3', 'post-training-finetuning/7']),
         ],
@@ -627,7 +627,7 @@ export const EXTRA_CHEATSHEETS = {
         cards: [
           card('Prompt vs RAG vs Fine-Tune', [{ table: { head: ['Pick', 'When'], rows: [['<b>Prompt / Context</b>', 'Always first — rules, format, few-shot'], ['<b>Hybrid RAG</b>', 'Fresh, private, ACL-gated cited facts'], ['<b>Fine-tune (LoRA)</b>', 'Behavior, tone, latency/cost after evals plateau'], ['<b>DPO / GRPO</b>', 'Align preferences / verifiable reasoning']] } }], ['context-engineering/1', 'rag-hybrid-rerank/6', 'post-training-finetuning/1', 'post-training-finetuning/7']),
           card('Workflow vs Autonomous Agent', [{ table: { head: ['Pick', 'When'], rows: [['<b>Workflow</b>', 'Known steps (chain, route, parallel) — cheaper & safer'], ['<b>ReAct Agent</b>', 'Open-ended step count needing tool feedback loops'], ['<b>Multi-agent</b>', 'Strictly isolated context / tool permissions']] } }], ['ai-agents/2', 'ai-agents/8', 'mcp-multi-agent/6']),
-          card('OT vs CRDT · Pool vs Silo', [{ table: { head: ['Pick', 'When'], rows: [['<b>OT</b>', 'Central server authority (Google Docs)'], ['<b>CRDT</b>', 'True offline/peer merge (Figma, local-first)'], ['<b>Pool + RLS</b>', 'High tenant density, low infra cost'], ['<b>Silo + BYOK</b>', 'Bank/health compliance & blast isolation']] } }], ['design-collab-docs/2', 'design-collab-docs/3', 'local-first-sync/7', 'multi-tenancy/5']),
+          card('OT vs CRDT · Pool vs Silo', [{ table: { head: ['Pick', 'When'], rows: [['<b>OT</b>', 'Central server authority (Google Docs)'], ['<b>CRDT</b>', 'True offline/peer merge (local-first apps)'], ['<b>Pool + RLS</b>', 'High tenant density, low infra cost'], ['<b>Silo + BYOK</b>', 'Bank/health compliance & blast isolation']] } }], ['design-collab-docs/2', 'design-collab-docs/3', 'local-first-sync/7', 'multi-tenancy/5']),
         ],
       },
     ],
@@ -671,7 +671,7 @@ export const EXTRA_CHEATSHEETS = {
         table: {
           head: ['Failure mode', 'Symptom', 'Root cause', 'Fix'],
           rows: [
-            ['<b>KV cache OOM</b>', 'vLLM crashes mid-batch', 'Long prompts/concurrency exceed VRAM', 'PagedAttention, max-len caps, GQA, FP8, offload', { see: 'llm-inference/5' }],
+            ['<b>KV cache OOM</b>', 'vLLM preempts requests', 'Long prompts/concurrency exceed VRAM', 'PagedAttention, max-len caps, GQA, FP8, offload', { see: 'llm-inference/5' }],
             ['<b>Context rot</b>', 'Model ignores middle rules', 'Bloated context / distractors drown signal', 'JIT retrieval, compaction, prune tools', { see: 'context-engineering/3' }],
             ['<b>Indirect injection</b>', 'Agent leaks data / calls bad tool', 'Malicious text inside RAG/web/email', 'Taint tags, least agency, policy gates, approvals', { see: 'ai-security-guardrails/2' }],
             ['<b>ACL RAG leak</b>', 'User sees exec-only doc answer', 'Auth checked post-LLM or shared sem cache', 'Pre-retrieval ACL filter + per-group cache', { see: 'rag-hybrid-rerank/6' }],
@@ -773,7 +773,7 @@ export const EXTRA_CHEATSHEETS = {
         table: {
           head: ['System Problem', 'Data Structure', 'Why it wins in production'],
           rows: [
-            ['OLTP indexes & range scans', '<b>B+Tree</b>', '3–4 page hops (8–16 KB); linked leaves for range scans; UUID v7 avoids splits', { see: 'db-btree-lsm/4' }],
+            ['OLTP indexes & range scans', '<b>B+Tree</b>', '3–4 page hops (8–16 KB); linked leaves for range scans; UUID v7 avoids random splits', { see: 'db-btree-lsm/4' }],
             ['High-ingest write engines (RocksDB)', '<b>LSM + Skip List + Bloom / Cuckoo</b>', 'Seq WAL + lock-free Skip List MemTable; Bloom/Cuckoo skip missing SSTables', { see: ['db-btree-lsm/6', 'db-btree-lsm/8'] }],
             ['Dense semantic vector search', '<b>HNSW Graph</b>', 'Hierarchical proximity graph gives sub-linear ANN recall (~ms)', { see: 'rag-systems/8' }],
             ['Exact keyword / code search', '<b>Inverted Index + BM25</b>', 'Maps rare exact tokens → posting lists scored by TF-IDF saturation', { see: 'rag-hybrid-rerank/2' }],
@@ -790,7 +790,7 @@ export const EXTRA_CHEATSHEETS = {
             ['Delta file sync (Dropbox)', '<b>Rolling Hash (CDC)</b>', 'Rabin/Gear window keeps downstream ~4 MB chunks stable on inserts', { see: 'design-dropbox/6' }],
             ['Pipeline scheduling & dep graphs', '<b>DAG + Topological Sort</b>', 'Kahn’s ordering runs tasks strictly when upstream data lands', { see: 'pipeline-orchestration/2' }],
             ['Offline-first collab edits', '<b>CRDT (RGA / LWW-Set / Counter)</b>', 'Commutative merges converge with zero central coordinator', { see: ['local-first-sync/7', 'design-collab-docs/3'] }],
-            ['O(1) bounded LRU cache', '<b>HashMap + Doubly Linked List</b>', 'Sentinel nodes give O(1) lookup, promote & tail eviction', { see: 'lld-lru-cache/3' }],
+            ['O(1) bounded LRU cache', '<b>HashMap + Doubly Linked List</b>', 'Map + list give O(1) lookup, promote & tail eviction', { see: 'lld-lru-cache/3' }],
           ],
         },
       },
@@ -813,7 +813,7 @@ export const EXTRA_CHEATSHEETS = {
           head: ['Surface', 'Top Threats', 'Must-Have Controls'],
           rows: [
             ['<b>Auth & Sessions</b>', 'Stuffing, live phishing, token theft', 'argon2id, rate limits, Passkeys, <code>HttpOnly/Secure/SameSite</code>, short JWT + revocable refresh', { see: ['authentication/2', 'authentication/9'] }],
-            ['<b>Web (OWASP)</b>', 'SQLi, XSS, CSRF, SSRF', 'Parameterized queries, output encoding + CSP, SameSite/tokens, block RFC1918 + IMDSv2', { see: ['web-api-security/3', 'web-api-security/6'] }],
+            ['<b>Web (OWASP)</b>', 'SQLi, XSS, CSRF, SSRF', 'Parameterized queries, output encoding + CSP, SameSite/tokens, block RFC1918, require IMDSv2', { see: ['web-api-security/3', 'web-api-security/6'] }],
             ['<b>APIs</b>', 'BOLA/IDOR, mass assignment, DoS', 'Query-scoped <code>org_id</code> (404), write allow-lists, RLS, payload/depth caps & quotas', { see: ['authorization/2', 'web-api-security/9'] }],
             ['<b>Multi-Tenant</b>', 'Missing WHERE, noisy neighbor', 'Postgres RLS (watch PgBouncer), per-tenant quotas, BYOK KMS for VIP silos', { see: ['multi-tenancy/2', 'multi-tenancy/6'] }],
             ['<b>LLM Apps</b>', 'Direct/indirect injection, PII & ACL leak', 'XML untrusted tags, pre-retrieval ACL filter, PII redaction/ZDR, scoped sem cache', { see: ['context-engineering/11', 'rag-hybrid-rerank/6'] }],

@@ -594,7 +594,7 @@ export const MOCK_PROMPTS = [
         time: '24–33 min',
         ask: 'Compare inbox-per-user vs conversation-partitioned logs for 500-person groups.',
         points: [
-          'Partition message rows by (conversation_id, seq_id) in an LSM-backed store (wide-column or sharded Postgres) for fast tail scans.',
+          'Partition message rows by (conversation_id, seq_id) in a wide-column (LSM) store or sharded Postgres for fast tail scans.',
           'Fan out small group notifications asynchronously to each member’s devices plus mobile push queue for offline recipients.',
           'Keep a per-(user_id, device_id) sync cursor so reconnecting devices pull only missed deltas.',
         ],
@@ -1948,7 +1948,7 @@ export const RED_FLAGS = [
   },
   {
     avoid: 'Spending 15 minutes at Senior or Staff explaining textbook definitions of REST, hashing, or ACID from scratch.',
-    instead: '"I’ll use cursor pagination and Read Committed with atomic row updates, which we both know covers standard duplicate and skew pitfalls. Rather than walk through textbook mechanics, I’d rather spend our time on the gnarly part: hot-row lock contention during flash drops and blast-radius limits per tenant. Want me to start there?"',
+    instead: '"I’ll use cursor pagination and Read Committed with atomic row updates, which we both know covers standard duplicate and lost-update pitfalls. Rather than walk through textbook mechanics, I’d rather spend our time on the gnarly part: hot-row lock contention during flash drops and blast-radius limits per tenant. Want me to start there?"',
     why: 'Protects scarce loop time for staff-level invariants, hot-path risks, and failure modeling instead of 101 trivia.',
   },
   {

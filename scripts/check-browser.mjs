@@ -122,6 +122,49 @@ const tests = {
     await page.click('#watch');
     assert.match(await page.locator('#watch').innerText(), /Autoplay/);
   },
+  async 'notes, progress page and progress link'(page, context) {
+    await page.goto(`${base}/caching/2`); await ready(page);
+    await page.click('[data-rail=notes]'); await page.fill('#note-text', 'Remember <b>this</b>');
+    await page.goto(`${base}/progress`); await page.waitForSelector('html:not(.is-starting) .my__note');
+    assert.equal(await page.locator('.my__note p').innerText(), 'Remember <b>this</b>');
+    assert.equal(await page.locator('.my__card--go').getAttribute('href'), '/caching/2');
+    const link = await page.evaluate(() => new Promise((done) => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => done(t) } });
+      document.querySelector('#link-progress').click();
+    }));
+    const other = await context.browser().newContext(), page2 = await other.newPage();
+    page2.on('dialog', (d) => d.accept());
+    await page2.goto(link); await page2.waitForSelector('.my__note');
+    assert.equal(new URL(page2.url()).hash, '');
+    await other.close();
+  },
+  async 'build it yourself: wrong, then right'(page) {
+    await page.goto(`${base}/build/load-balancing`); await page.waitForSelector('html:not(.is-starting) .bld__part');
+    const { parts, links } = JSON.parse(await page.locator('#page-data').textContent()).item, ids = Object.keys(parts);
+    for (const id of ids) await page.click(`[data-part="${id}"]`);
+    await page.click('[data-do=check]');
+    assert.match(await page.locator('.bld__faults').innerText(), /does not belong/);
+    for (const id of ids.filter((x) => x.startsWith('extra'))) await page.click(`[data-part="${id}"]`);
+    await page.waitForTimeout(1500);
+    for (const l of links) for (const id of [l.from, l.to]) { await page.locator(`#canvas .ent[data-id="${id}"]`).focus(); await page.keyboard.press('Enter'); }
+    assert.equal(await page.locator('.bld__arrows li').count(), links.length);
+    await page.click('[data-do=check]');
+    assert.match(await page.locator('.bld__say').innerText(), /Correct/);
+    assert.deepEqual(await saved(page, 'built'), ['load-balancing']);
+  },
+  async 'timed interview: reload, score and save'(page) {
+    const start = async () => { await page.waitForSelector('html:not(.is-starting) #iv-start'); await page.click('#iv-start'); };
+    await page.goto(`${base}/interview/mock/mock-url-shortener`); await start();
+    await page.fill('#iv-answer', 'Ask about the link lifetime'); assert.match(await page.locator('#iv-clock').innerText(), /^3[45]:/);
+    await page.click('#iv-next'); await page.reload(); await start();
+    assert.equal(await page.locator('.iv-run__steps .is-past').count(), 1);
+    for (let i = 0; i < 5; i++) await page.click('#iv-next');
+    assert.match(await page.locator('.iv-run__mine').innerText(), /link lifetime/);
+    for (const box of await page.locator('.iv-tick input').all()) await box.check();
+    assert.equal(await page.locator('#iv-score').innerText(), '100%');
+    await page.click('#iv-save'); await page.waitForSelector('#iv-start');
+    assert.equal((await saved(page, 'mockScores'))['mock-url-shortener'].score, 100);
+  },
   async 'old links and saved place'(page) {
     await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
     // The first page sends the reader to the saved place before it is loaded. Firefox reports that as a stopped load.
@@ -154,7 +197,7 @@ const tests = {
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width, height });
-      for (const path of ['/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks']) {
+      for (const path of ['/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching']) {
         await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));
         assert(r.cls <= 0.05, `${width} ${path}: layout shift ${r.cls}`);

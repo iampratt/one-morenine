@@ -3,7 +3,7 @@ import assert from 'node:assert';
 
 const box = new Map();
 globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
-const { store, exportProgress, importProgress, scheduleReview, dueReviews } = await import('../src/client/store.js');
+const { store, exportProgress, importProgress, progressLink, readLink, scheduleReview, dueReviews } = await import('../src/client/store.js');
 const day = 86400000;
 
 store.set('done', ['caching']);
@@ -24,4 +24,11 @@ assert.equal(dueReviews(day).length, 1);
 scheduleReview('cdn', 9, day);
 assert.equal(dueReviews(3 * day).length, 0, 'the second wait is 3 days');
 assert.equal(dueReviews(4 * day).length, 1);
+const note = { 'caching/2': { text: 'if (a <b && c) use <code>', at: 5 } };
+store.set('notes', note);
+const link = await progressLink('https://x.test'), backup = await readLink(link.split('#move=')[1]);
+store.set('notes', {});
+importProgress(backup);
+assert.deepEqual(store.get('notes'), note, 'a link keeps the notes');
+for (const notes of ['{"javascript:x":{"text":"a","at":1}}', '{"caching/2":{"text":1,"at":1}}']) assert.throws(() => importProgress(`{"app":"systemcraft","data":{"notes":${notes}}}`));
 console.log('saved progress: ok');

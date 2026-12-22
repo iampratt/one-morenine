@@ -17,13 +17,7 @@ const esc = (s) =>
     .replace(/"/g, '&quot;');
 
 let timerHandle = null;
-let timerState = { secs: 45 * 60, total: 45 * 60, running: false };
-
-const stopTimer = () => {
-  if (timerHandle) clearInterval(timerHandle);
-  timerHandle = null;
-  timerState.running = false;
-};
+const stopTimer = () => { clearInterval(timerHandle); timerHandle = null; };
 
 const fmtTime = (secs) => {
   const m = Math.floor(Math.max(0, secs) / 60);
@@ -342,8 +336,7 @@ function renderMocksList(ctx, filter = 'All') {
 function renderMockDetail(ctx, mockId) {
   const m = MOCK_PROMPTS.find((x) => x.id === mockId);
   if (!m) return renderMocksList(ctx);
-  stopTimer();
-  timerState = { secs: m.minutes * 60, total: m.minutes * 60, running: false };
+  const best = ctx.store.get('mockScores', {})[m.id], open = ctx.store.get('mockRun', null)?.id === m.id;
   const prog = getProgress(ctx.store);
   const isDone = prog.doneMocks.has(m.id);
 
@@ -356,12 +349,8 @@ function renderMockDetail(ctx, mockId) {
         <p class="pg__sub">${esc(m.prompt)}</p>
       </div>
       <div class="pg__tags" style="align-items:center">
-        <div class="iv-timer" aria-label="Optional countdown timer">
-          ${icon('clock', { size: 13, stroke: 2 })}
-          <span id="iv-clock">${fmtTime(timerState.secs)}</span>
-          <button type="button" id="iv-timer-toggle">Start</button>
-          <button type="button" id="iv-timer-reset">Reset</button>
-        </div>
+        ${best ? `<span class="iv-pill">Best score ${best.score}%</span>` : ''}
+        <button type="button" class="btn-pop iv-start" id="iv-start">${icon('clock', { size: 15, stroke: 2.2 })}${open ? 'Continue the interview' : `Start a ${m.minutes}-minute interview`}</button>
       </div>
     </header>
 
@@ -399,6 +388,75 @@ function renderMockDetail(ctx, mockId) {
       <a class="iv-link-chip" href="/interview/rubrics">${icon('scale', { size: 12, stroke: 2.2 })} Compare against level rubric</a>
     </div>
   </div>`;
+}
+
+// ---- Timed interview: one phase at a time, then a score. The saved run continues after a reload. ----
+const minutesOf = (ph) => { const [a, b] = ph.time.match(/\d+/g).map(Number); return b - a; };
+const rubricOf = (level) => level.split(' / ').map((l) => LEVEL_RUBRICS.find((r) => r.level.split(' / ').includes(l))).find(Boolean) || LEVEL_RUBRICS[1];
+const RUBRIC_ROWS = [['scope', 'Scope'], ['depth', 'Technical depth'], ['reliability', 'Reliability'], ['testing', 'Tests'], ['communication', 'Communication']];
+
+function startRun(ctx, mockId) {
+  const m = MOCK_PROMPTS.find((x) => x.id === mockId), saved = ctx.store.get('mockRun', null), now = Date.now();
+  const run = saved?.id === mockId && Array.isArray(saved.answers) ? saved : { id: mockId, start: now, phaseStart: now, phase: 0, answers: [], end: null };
+  const save = () => ctx.store.set('mockRun', run), limit = m.minutes * 60000;
+  const quit = () => { stopTimer(); ctx.store.set('mockRun', null); show(ctx, 'mock', mockId); };
+  save();
+  const next = () => {
+    stopTimer();
+    run.phase += 1; run.phaseStart = Date.now();
+    if (run.phase >= m.phases.length) run.end = Date.now();
+    save();
+    if (run.end) score(); else phase();
+    ctx.page.scrollTop = 0;
+  };
+  function phase() {
+    const ph = m.phases[run.phase], last = run.phase === m.phases.length - 1;
+    ctx.page.innerHTML = `<div class="pg iv iv-run">
+      <header class="pg__head"><div><h1 class="pg__title">${esc(m.title)}</h1><p class="pg__sub">${esc(m.prompt)}</p></div>
+        <div class="iv-clock"><b id="iv-clock"></b><span>left in total</span></div></header>
+      <ol class="iv-run__steps">${m.phases.map((x, i) => `<li${i === run.phase ? ' class="is-now" aria-current="step"' : i < run.phase ? ' class="is-past"' : ''}>${esc(x.title)}</li>`).join('')}</ol>
+      <section class="card iv-run__card"><h2>${esc(ph.title)}</h2><p class="iv-run__ask">${esc(ph.ask)}</p>
+        <p class="iv-run__left" id="iv-left" role="status"></p>
+        <label for="iv-answer">Your answer. Write short points, or speak and write only the decisions.</label>
+        <textarea id="iv-answer" rows="9">${esc(run.answers[run.phase])}</textarea>
+        <div class="iv-run__nav"><button type="button" class="btn-ghost" id="iv-quit">Stop the interview</button><button type="button" class="btn-pop bp__grow" id="iv-next">${last ? 'Finish and score' : `Next: ${esc(m.phases[run.phase + 1].title)}`}${icon('arrowRight', { size: 15, stroke: 2.2 })}</button></div>
+      </section></div>`;
+    const box = env.one('#iv-answer');
+    box.oninput = () => { run.answers[run.phase] = box.value; save(); };
+    box.focus({ preventScroll: true });
+    env.one('#iv-next').onclick = next;
+    env.one('#iv-quit').onclick = () => { if (confirm('Stop the interview? Your answers go away.')) quit(); };
+    const tick = () => {
+      const left = run.start + limit - Date.now(), here = run.phaseStart + minutesOf(ph) * 60000 - Date.now(), say = here > 0 ? `About ${Math.ceil(here / 60000)} min for this phase` : 'The time for this phase is over. Go to the next phase.';
+      if (left <= 0) { stopTimer(); run.end = run.start + limit; save(); ctx.toast('Time is over. Now score your answers.', 'clock'); return score(); }
+      env.one('#iv-clock').textContent = fmtTime(Math.ceil(left / 1000));
+      const el = env.one('#iv-left');
+      if (el.textContent !== say) el.textContent = say;
+      el.classList.toggle('is-over', here <= 0);
+    };
+    stopTimer();
+    timerHandle = setInterval(tick, 1000);
+    tick();
+  }
+  function score() {
+    const rubric = rubricOf(m.level), row = (text) => `<label class="iv-tick"><input type="checkbox"><span>${text}</span></label>`;
+    ctx.page.innerHTML = `<div class="pg iv iv-run"><header class="pg__head"><div><h1 class="pg__title">Score your interview</h1><p class="pg__sub">Compare your answers with the model points. Mark each point that you said. Be strict.</p></div>
+        <div class="iv-clock"><b id="iv-score">0%</b><span>${Math.max(1, Math.round((run.end - run.start) / 60000))} of ${m.minutes} min</span></div></header>
+      ${m.phases.map((ph, i) => `<section class="card iv-run__card"><h2>${esc(ph.title)}</h2>${run.answers[i]?.trim() ? `<p class="iv-run__mine">${esc(run.answers[i])}</p>` : '<p class="my__empty">You wrote no answer for this phase.</p>'}${ph.points.map((p) => row(esc(p))).join('')}</section>`).join('')}
+      <section class="card iv-run__card"><h2>Rubric: ${esc(rubric.level)}</h2>${RUBRIC_ROWS.map(([k, t]) => row(`<b>${t}.</b> ${esc(rubric[k])}`)).join('')}</section>
+      <div class="iv-run__nav"><button type="button" class="btn-ghost" id="iv-quit">Close and do not save</button><button type="button" class="btn-pop bp__grow" id="iv-save">Save my score${icon('check', { size: 15, stroke: 2.4 })}</button></div></div>`;
+    const boxes = [...ctx.page.querySelectorAll('.iv-tick input')], value = () => Math.round((boxes.filter((b) => b.checked).length / boxes.length) * 100);
+    ctx.page.onchange = () => { const el = env.one('#iv-score'); if (el) el.textContent = `${value()}%`; };
+    env.one('#iv-quit').onclick = quit;
+    env.one('#iv-save').onclick = () => {
+      const all = ctx.store.get('mockScores', {}), result = value();
+      ctx.store.set('mockScores', { ...all, [m.id]: { score: Math.max(result, all[m.id]?.score || 0), at: Date.now() } });
+      ctx.store.set('mockDone', [...new Set([...ctx.store.get('mockDone', []), m.id])]);
+      ctx.toast(`Saved: ${result}%.`, 'check');
+      quit();
+    };
+  }
+  if (run.end) score(); else phase();
 }
 
 function renderRubrics() {
@@ -542,32 +600,7 @@ function wireEvents(ctx, id, sub) {
     });
   }
 
-  const toggleBtn = root.querySelector('#iv-timer-toggle');
-  const resetBtn = root.querySelector('#iv-timer-reset');
-  const clockEl = root.querySelector('#iv-clock');
-  if (toggleBtn && clockEl) {
-    toggleBtn.addEventListener('click', () => {
-      if (timerState.running) {
-        stopTimer();
-        toggleBtn.textContent = 'Start';
-      } else {
-        timerState.running = true;
-        toggleBtn.textContent = 'Pause';
-        timerHandle = setInterval(() => {
-          if (timerState.secs > 0) timerState.secs -= 1;
-          else stopTimer();
-          clockEl.textContent = fmtTime(timerState.secs);
-          if (!timerState.running) toggleBtn.textContent = 'Done';
-        }, 1000);
-      }
-    });
-    resetBtn?.addEventListener('click', () => {
-      stopTimer();
-      timerState.secs = timerState.total;
-      clockEl.textContent = fmtTime(timerState.secs);
-      toggleBtn.textContent = 'Start';
-    });
-  }
+  if (id === 'mock' && sub) root.querySelector('#iv-start').addEventListener('click', () => startRun(ctx, sub));
 }
 
 export async function ready() {}

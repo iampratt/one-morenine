@@ -255,3 +255,49 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root:not([data-layout=stack]) .rail.has-goals-open .guide{margin-top:auto}
 /* An open card takes the place of the legend. */
 .stage:has(.node-tip) .stage__legend{visibility:hidden}
+
+/* Progress page, notes, build mode and timed interview */
+.my__top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.my__card{display:flex;flex-direction:column;gap:7px;min-height:190px;padding:18px 20px;border:var(--bw) solid var(--stroke);box-shadow:var(--lift);color:var(--ink);text-decoration:none;font-size:15px}
+.my__card small{font-size:14px;font-weight:700}.my__card b{font-size:26px;line-height:1.1;letter-spacing:-.02em}.my__card ul{display:grid;gap:4px;font-weight:700}
+.my__card--go{background:var(--sun)!important;color:#000}.my__card--go:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--black)}
+.my__card .bar{margin:6px 0}
+.my__link{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;font-size:14px}
+.my__h2{margin:30px 0 12px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.my__mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.my__mod{position:relative;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:52px;padding:10px 14px;border:var(--bw) solid var(--stroke);border-radius:10px;background:var(--card);box-shadow:var(--lift-s);color:var(--ink);text-decoration:none;font-size:15px;overflow:hidden}
+.my__mod>*{position:relative;z-index:1}.my__mod i{position:absolute;z-index:0;inset:auto auto 0 0;height:6px;background:var(--new)}
+.my__mod:hover{background:#ffeb9c;color:#000}.my__mod.is-done{background:var(--new);color:#000}
+.my__notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.my__note{padding:14px 16px;border:var(--bw) solid var(--stroke);box-shadow:var(--lift-s)}.my__note a{font-weight:800;color:var(--ink)}.my__note p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+.my__empty{font-size:15px;line-height:1.5}
+.progress__all{display:flex;justify-content:center;align-items:center;height:40px;margin-top:10px;font-size:14px;text-decoration:none;color:var(--ink)}
+.progress__tools{flex-wrap:wrap}
+.build-link{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin:14px 0;font-size:15px;text-decoration:none;color:var(--ink)}
+.rail-tabs{grid-template-columns:1.05fr 1.6fr .75fr .8fr}
+.rail-tabs .has-note::after{content:"";width:8px;height:8px;border:2px solid currentColor;border-radius:50%;background:var(--hot)}
+.rail:not(.has-notes-open) .notes,.rail.has-notes-open :is(.guide__meta,.guide__content,.guide__hint){display:none}
+:root .rail.has-notes-open .guide{order:3;flex:none;height:auto;min-height:0;padding:0;border:0;box-shadow:none;background:none}
+.notes{flex:1;display:flex;flex-direction:column;gap:10px;min-height:240px;margin-inline-end:4px;padding:16px;border:var(--bw) solid var(--stroke);box-shadow:var(--lift)}
+.notes label{font-size:18px;font-weight:800}.notes p{font-size:13.5px}.notes a{color:inherit;font-weight:700}
+.notes textarea,.iv-run textarea{flex:1;width:100%;resize:none;padding:12px;border:2px solid var(--stroke);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.5}
+.bld__say{font-size:16px;line-height:1.45}.bld__parts{display:flex;flex-wrap:wrap;gap:8px}
+.bld__part{min-height:40px;padding:6px 12px;border:var(--bw) solid var(--stroke);border-radius:9px;background:var(--card);box-shadow:var(--lift-s);color:var(--ink);font-size:14.5px;font-weight:700;text-align:start;cursor:pointer}
+.bld__part[aria-pressed=true]{background:var(--sun);color:#000;transform:translate(2px,2px);box-shadow:1px 1px 0 var(--black)}
+.bld__arrows{display:grid;gap:6px;font-size:14.5px}.bld__arrows li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bld__arrows button{flex:none;display:grid;place-items:center;width:32px;height:32px;border:2px solid var(--stroke);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.bld__faults{display:grid;gap:4px;margin-top:10px;padding:10px 12px;border:2px solid var(--stroke);border-radius:9px;background:var(--alarm);color:#000;font-size:14.5px;font-weight:600}
+.bld .bp__nav{display:flex;gap:10px}
+.stage .ent.is-from{filter:drop-shadow(0 0 0 #000) drop-shadow(0 0 5px var(--hot)) drop-shadow(0 0 5px var(--hot))}
+.iv-start{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;font-size:15px}
+.iv-run{max-width:980px;margin-inline:auto}
+.iv-clock{flex:none;text-align:center;padding:10px 18px;border:var(--bw) solid var(--stroke);border-radius:12px;background:var(--sun);color:#000;box-shadow:var(--lift)}.iv-clock b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}.iv-clock span{font-size:13px;font-weight:600}
+.iv-run__steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;list-style:none;padding:0}.iv-run__steps li{padding:5px 11px;border:2px solid var(--stroke);border-radius:8px;font-size:13.5px;font-weight:700}.iv-run__steps .is-now{background:var(--sun);color:#000}.iv-run__steps .is-past{background:var(--new);color:#000}
+.iv-run__card{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;padding:20px 22px;border:var(--bw) solid var(--stroke);box-shadow:var(--lift);font-size:15.5px;line-height:1.5}.iv-run__card h2{font-size:23px;font-weight:800;letter-spacing:-.02em}
+.iv-run__ask{font-size:18px;font-weight:700}.iv-run__left.is-over{align-self:start;padding:3px 10px;border:2px solid #000;border-radius:7px;background:var(--alarm);color:#000;font-weight:700}
+.iv-run__mine{padding:10px 12px;border-radius:8px;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}
+.iv-run__nav{display:flex;gap:12px}.iv-run__nav .btn-ghost,.bld .bp__nav .btn-ghost{height:46px;padding:0 14px;font-size:14.5px}
+.iv-tick{display:flex;gap:12px;align-items:flex-start;padding:6px 0;cursor:pointer}.iv-tick input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--hot)}
+:root[data-layout=stack] .my__top{grid-template-columns:minmax(0,1fr)}:root[data-layout=stack] .my__card{min-height:150px}
+:root[data-layout=stack] .notes{order:2;margin-inline-end:0}:root[data-layout=stack] .iv-run__nav{flex-direction:column}:root[data-layout=stack] .iv-run__nav .bp__grow{flex:none;height:48px}
+:root[data-layout=stack] .bp:has(.bld__parts){padding-bottom:90px}
