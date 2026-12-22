@@ -20,6 +20,15 @@ import * as interviewView from '../views/interview.js';
 export const lessons = { ...coreLessons, ...EXTRA_LESSONS };
 addRefs(lessons);
 
+// Queues that are not in a zone get a tray, so that their dots do not look lost.
+function addTrays(data) {
+  if (!data || typeof data !== 'object') return;
+  if (!data.entities) return Object.values(data).forEach(addTrays);
+  const parts = Object.values(data.entities), inside = (q, z) => z.type === 'zone' && q.x >= z.x0 - 1 && q.x <= z.x1 + 1 && q.y >= z.y0 - 1 && q.y <= z.y1 + 1;
+  for (const q of parts) if (q.type === 'queue') q.tray = !parts.some((z) => inside(q, z));
+}
+[lessons, PRACTICE_CORE, EXTRA_PRACTICE, blueprints].forEach(addTrays);
+
 // A scenario can name a lesson step ("caching/3") in place of a diagram.
 const sceneAt = (ref) => {
   if (typeof ref !== 'string') return ref;

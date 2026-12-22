@@ -715,7 +715,7 @@ export var Stage = class {
     if (showTag) {
       n2._lastTag = now;
       let tw = String(n2.tag).length * 5.4 + 10;
-      tagSvg = `<g class="pkt-tag"><rect x="${-tw / 2}" y="-21" width="${tw}" height="12.5" rx="4"/><text x="0" y="-12" text-anchor="middle">${n2.tag}</text></g>`;
+      tagSvg = `<g class="pkt-tag"><rect class="pkt-tag__box" x="${-tw / 2}" y="-21" width="${tw}" height="12.5" rx="4"/><text x="0" y="-12" text-anchor="middle">${n2.tag}</text></g>`;
     }
     r2.innerHTML = (t2 === `ping` || t2 === `kill` ? `<circle r="3.6"/>` : t2 === `heavy` ? `<rect x="-6" y="-6" width="12" height="12" rx="3.5"/>` : t2 === `write` || t2 === `queue` ? `<rect x="-4.2" y="-4.2" width="8.4" height="8.4" rx="2"/>` : t2 === `msg` || t2 === `poison` ? `<rect x="-4.8" y="-4.8" width="9.6" height="9.6" rx="2.4"/>` : `<circle r="4.3"/>`) + tagSvg, this.L.packets.appendChild(r2), this.packets.push({ route: e2, seg: 0, d: 0, kind: t2, el: r2, back: false, bounce: !!n2.bounce, dwell: 0, speed: n2.speed || 1, hold: n2.hold || 0 });
   }

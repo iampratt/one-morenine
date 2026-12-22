@@ -435,7 +435,14 @@ function Li(e2) {
     n2.push([a2, o2]), t2 += `<g opacity="${fixed(r3 * e2.opacity)}" transform="translate(${fixed(a2)} ${fixed(o2 - (1 - r3) * 8)}) scale(${fixed(0.5 + r3 * 0.5)})">
       <circle r="4.6" fill="${e2.color}" stroke="${INK}" stroke-width="1.5"/></g>`;
   }
-  return t2 = Er(t2), { body: t2, over: ``, poly: null, bounds: n2.length ? hi(n2, [8, 8, 8, 8]) : [0, 0, 0, 0] };
+  if (!e2.tray || !n2.length) return t2 = Er(t2), { body: t2, over: ``, poly: null, bounds: n2.length ? hi(n2, [8, 8, 8, 8]) : [0, 0, 0, 0] };
+  // A tray under the dots shows that they wait in one place.
+  let far = Math.max(0, e2.n - 1) * e2.gap, ends = [[e2.x, e2.y], [e2.x + e2.dir[0] * far, e2.y + e2.dir[1] * far]], xs = ends.map((p) => p[0]), ys = ends.map((p) => p[1]), edge = 0.85;
+  let x0 = Math.min(...xs) - edge, x1 = Math.max(...xs) + edge, y0 = Math.min(...ys) - edge, y1 = Math.max(...ys) + edge;
+  let corners = (z) => [iso(x0, y1, z), iso(x1, y1, z), iso(x1, y0, z), iso(x0, y0, z)], top = corners(0), low = corners(-6);
+  let paper = Qr(`paper`), line = paper.line || INK, outline = [top[0], top[1], low[1], low[2], low[3], top[3]], [mx, my] = iso((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  let tray = `<g opacity="${fixed(e2.opacity * Math.min(1, e2.n))}"><path d="${closedPath(outline, 6)}" fill="${isDark() ? `#3a3d46` : `#d9cbb8`}" stroke="${line}" stroke-width="1.6"/><path d="${closedPath(top, 6)}" fill="${isDark() ? `#23262e` : `#fbf6ef`}" stroke="${line}" stroke-width="1.6"/></g>`;
+  return { body: Er(tray + t2), over: e2.label ? `<g opacity="${fixed(e2.opacity * Math.min(1, e2.n))}">${pill(mx, my + (x1 - x0 + y1 - y0) * 3.5 + 24, e2.label)}</g>` : ``, poly: outline, bounds: hi(outline, [8, 10, 8, e2.label ? 42 : 8]) };
 }
 var zi = { z: 0, dx: 0, dy: 0, w: 0, title: ``, icon: `sparkles`, lines: [], chart: null, bars: [], marker: 0, opacity: 1, lift: 0 };
 var Bi = (e2) => e2.replace(/&(?![a-z#0-9]+;)/g, `&amp;`).replace(/</g, `&lt;`);
