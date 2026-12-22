@@ -4,8 +4,9 @@ import { read } from './read.js';
 
 import { BASICS } from './basics.js';
 import { NETWORK } from './network.js';
+import { DESIGN } from './design.js';
 
-const TEXTS = { ...BASICS, ...NETWORK };
+const TEXTS = { ...DESIGN, ...BASICS, ...NETWORK };
 export const STORIES = { ...TRIAL, ...Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, read(id, text)])) };
 
 const merge = (base, changes) => ({ ...base, ...changes });
