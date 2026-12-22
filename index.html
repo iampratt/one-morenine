@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SystemCraft — Interactive Engineering Course</title>
+    <meta name="description" content="An interactive engineering course covering Systems, OS, Networking, OOP & LLD, Databases, Distributed Systems, Cloud & Security, Web & Mobile, Data Engineering, AI & GenAI, Forward Deployed Engineering, and Engineering Mastery — every concept is an animated diagram you step through." />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#f4ebe0" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SystemCraft" />
+    <meta property="og:title" content="SystemCraft — Interactive Engineering Course" />
+    <meta property="og:description" content="Interactive animated diagrams covering Systems, OS, Networking, OOP & LLD, Databases, Distributed Systems, Cloud & Security, Web & Mobile, Data Engineering, AI & GenAI, FDE, and Engineering Craft." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="SystemCraft — Interactive Engineering Course" />
+    <meta name="twitter:description" content="Interactive animated diagrams covering Systems, OS, Networking, OOP & LLD, Databases, Distributed Systems, Cloud & Security, Web & Mobile, Data Engineering, AI & GenAI, FDE, and Engineering Craft." />
+
+    <script>
+      try {
+        if (JSON.parse(localStorage.getItem('sdt:theme')) === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (e) {}
+      document.documentElement.dataset.startLang = 'en';
+      var w = innerWidth, h = innerHeight;
+      document.documentElement.dataset.layout = w >= 1200 && h >= 560 ? 'desktop' : w >= 960 && h >= 600 ? 'tablet' : 'stack';
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/app.js"></script>
+    <noscript>
+      <div style="max-width: 560px; margin: 15vh auto; padding: 0 24px; font: 15px/1.5 ui-monospace, Menlo, monospace; color: #1d1b18">
+        <h1 style="font-size: 24px">SystemCraft</h1>
+        <p>An interactive engineering course: each idea is an animated diagram you step through. It needs JavaScript to run — please turn it on and reload.</p>
+      </div>
+    </noscript>
+  </body>
+</html>

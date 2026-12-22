@@ -1,0 +1,449 @@
+// Custom HUD metrics for Module 10 (AI & LLM Systems) and Module 11 (Real-World Systems).
+
+const fmtMs = (v) =>
+  v == null ? '—' : v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)} s` : `${Math.round(v)} ms`;
+
+const levelMs = (good, bad) => (v) =>
+  v == null ? 'none' : v <= good ? 'good' : v <= bad ? 'warn' : 'bad';
+
+const fmtPct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
+
+const fmtStr = (v) => (v == null ? '—' : String(v));
+
+export const EXTRA_METRICS = {
+  // AI & LLM Systems
+  ttft: {
+    label: 'First token',
+    icon: 'timer',
+    fmt: fmtMs,
+    level: levelMs(400, 1200),
+  },
+  tps: {
+    label: 'Tokens / s',
+    icon: 'zap',
+    fmt: (v) => (v == null ? '—' : `${v.toLocaleString()} / s`),
+    level: (v) => (v == null ? 'none' : v >= 60 ? 'good' : v >= 20 ? 'warn' : 'bad'),
+  },
+  gpuUtil: {
+    label: 'GPU util',
+    icon: 'cpu',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 70 ? 'good' : v >= 35 ? 'warn' : 'bad'),
+  },
+  vram: {
+    label: 'KV cache VRAM',
+    icon: 'layers',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /OOM|overflow|full/i.test(v) ? 'bad' : /GB/.test(v) ? 'good' : 'none',
+  },
+  recall: {
+    label: 'Recall@5',
+    icon: 'target',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 85 ? 'good' : v >= 65 ? 'warn' : 'bad'),
+  },
+  halluc: {
+    label: 'Hallucinations',
+    icon: 'alert',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /low|rare/i.test(v) ? 'good' : /high|often/i.test(v) ? 'bad' : 'warn',
+  },
+  costPer1k: {
+    label: 'Cost / 1k req',
+    icon: 'dollar',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /\$(0\.[0-4]|0\.0)/.test(v) ? 'good' : /\$[1-9]\d/.test(v) ? 'bad' : 'warn',
+  },
+  toolCalls: {
+    label: 'Tool steps',
+    icon: 'workflow',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /loop|∞|runaway/i.test(v) ? 'bad' : /capped|guarded/i.test(v) ? 'good' : 'none',
+  },
+  indexLag: {
+    label: 'Index lag',
+    icon: 'clock',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /ms|< 1 s|1 s/.test(v) ? 'good' : /hour|day/i.test(v) ? 'bad' : 'warn',
+  },
+  skew: {
+    label: 'Train/serve skew',
+    icon: 'split',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /none|zero/i.test(v) ? 'good' : /high|drift/i.test(v) ? 'bad' : 'warn',
+  },
+
+  // Real-World Systems
+  matchMs: {
+    label: 'Match time',
+    icon: 'timer',
+    fmt: fmtMs,
+    level: levelMs(400, 1500),
+  },
+  doubleBook: {
+    label: 'Double bookings',
+    icon: 'car',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$/.test(v) || /none/i.test(v) ? 'good' : 'bad'),
+  },
+  uploadMs: {
+    label: 'API upload load',
+    icon: 'video',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /0%|bypass|none/i.test(v) ? 'good' : /saturated|100%/i.test(v) ? 'bad' : 'warn',
+  },
+  cdnHit: {
+    label: 'Edge hit rate',
+    icon: 'globe',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 90 ? 'good' : v >= 60 ? 'warn' : 'bad'),
+  },
+  doubleCharge: {
+    label: 'Double charges',
+    icon: 'creditCard',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$|none|impossible/i.test(v) ? 'good' : 'bad'),
+  },
+  reconciled: {
+    label: 'Ledger balance',
+    icon: 'check',
+    fmt: fmtStr,
+    level: (v) =>
+      !v ? 'none' : /exact|balanced|0\.00/i.test(v) ? 'good' : /drift|mismatch/i.test(v) ? 'bad' : 'warn',
+  },
+  mergeConflicts: {
+    label: 'Lost edits',
+    icon: 'merge',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$|none/i.test(v) ? 'good' : 'bad'),
+  },
+  syncMs: {
+    label: 'Sync latency',
+    icon: 'wifi',
+    fmt: fmtMs,
+    level: levelMs(80, 300),
+  },
+  deliveryRate: {
+    label: 'Delivery rate',
+    icon: 'bell',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 99 ? 'good' : v >= 90 ? 'warn' : 'bad'),
+  },
+  dedupe: {
+    label: 'Duplicate sends',
+    icon: 'mail',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$|none/i.test(v) ? 'good' : 'bad'),
+  },
+
+  // Enterprise Integrations
+  schemaDrift: {
+    label: 'Schema breaks',
+    icon: 'braces',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$|none|absorbed/i.test(v) ? 'good' : 'bad'),
+  },
+  syncLag: {
+    label: 'Sync lag',
+    icon: 'clock',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /ms|< 5 s|2 s|1 s/.test(v) ? 'good' : /hour|day|24/i.test(v) ? 'bad' : 'warn'),
+  },
+  offboard: {
+    label: 'Offboard time',
+    icon: 'userCheck',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /sec|instant|1 min/i.test(v) ? 'good' : /day|week|manual/i.test(v) ? 'bad' : 'warn'),
+  },
+  isolation: {
+    label: 'Tenant isolation',
+    icon: 'shield',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /strict|scoped|dedicated/i.test(v) ? 'good' : /leaked|none|shared/i.test(v) ? 'bad' : 'warn'),
+  },
+  cutover: {
+    label: 'Downtime',
+    icon: 'hourglass',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0|zero/i.test(v) ? 'good' : /hour|min/i.test(v) ? 'bad' : 'warn'),
+  },
+
+  // Data Engineering
+  dataLoss: {
+    label: 'Data loss',
+    icon: 'alert',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$|none|replayable/i.test(v) ? 'good' : 'bad'),
+  },
+  scanCost: {
+    label: 'Query scan',
+    icon: 'database',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /MB|KB|pruned/i.test(v) ? 'good' : /TB|full/i.test(v) ? 'bad' : 'warn'),
+  },
+  piiRisk: {
+    label: 'PII exposure',
+    icon: 'eyeOff',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /none|masked|tokenized/i.test(v) ? 'good' : /high|raw|plain/i.test(v) ? 'bad' : 'warn'),
+  },
+  quality: {
+    label: 'Data quality',
+    icon: 'circleCheck',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /99|clean|verified|guarded/i.test(v) ? 'good' : /broken|silent|dirty/i.test(v) ? 'bad' : 'warn'),
+  },
+
+  // Cloud & Production Ops
+  deployTime: {
+    label: 'Deploy time',
+    icon: 'rocket',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /sec|2 min|3 min|5 min/i.test(v) ? 'good' : /day|hour|manual/i.test(v) ? 'bad' : 'warn'),
+  },
+  exposure: {
+    label: 'Public surface',
+    icon: 'lock',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /private|zero|minimal|LB only/i.test(v) ? 'good' : /DB open|wide/i.test(v) ? 'bad' : 'warn'),
+  },
+  drift: {
+    label: 'Config drift',
+    icon: 'gitBranch',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /none|zero|0%/i.test(v) ? 'good' : /high|unknown/i.test(v) ? 'bad' : 'warn'),
+  },
+  mttr: {
+    label: 'MTTR',
+    icon: 'heartPulse',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /< 10|5 min|8 min|2 min/i.test(v) ? 'good' : /hour|day/i.test(v) ? 'bad' : 'warn'),
+  },
+  errorBudget: {
+    label: 'Error budget',
+    icon: 'gauge',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /healthy|95%|80%|safe/i.test(v) ? 'good' : /burned|0%|exhaust/i.test(v) ? 'bad' : 'warn'),
+  },
+
+  // FDE Field Mastery
+  timeToDemo: {
+    label: 'Time to value',
+    icon: 'sparkles',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /day|week|2 d|3 d/i.test(v) ? 'good' : /month|quarter/i.test(v) ? 'bad' : 'warn'),
+  },
+  rework: {
+    label: 'Rework risk',
+    icon: 'undo',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /low|small/i.test(v) ? 'good' : /high|massive/i.test(v) ? 'bad' : 'warn'),
+  },
+  secReview: {
+    label: 'InfoSec status',
+    icon: 'shield',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /approved|ready|passed/i.test(v) ? 'good' : /blocked|failed/i.test(v) ? 'bad' : 'warn'),
+  },
+  forkCount: {
+    label: 'Code forks',
+    icon: 'gitBranch',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^1$|1 core/i.test(v) ? 'good' : /fork|12|10|many/i.test(v) ? 'bad' : 'warn'),
+  },
+
+  // More Case Studies
+  fraudMs: {
+    label: 'Score latency',
+    icon: 'timer',
+    fmt: fmtMs,
+    level: levelMs(50, 150),
+  },
+  cardinality: {
+    label: 'Series count',
+    icon: 'activity',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /bounded|100k|safe/i.test(v) ? 'good' : /100M|explod|OOM/i.test(v) ? 'bad' : 'warn'),
+  },
+  complexity: {
+    label: 'Complexity',
+    icon: 'sigma',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /O\(1\)|O\(log|O\(n\)|O\(L\)|O\(n log K\)|CH graph/i.test(v) ? 'good' : /O\(n²\)|O\(2ⁿ\)/i.test(v) ? 'bad' : 'warn'),
+  },
+
+  // GenAI, Evals, Security & Context
+  passAtK: {
+    label: 'pass@k',
+    icon: 'sparkles',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 85 ? 'good' : v >= 60 ? 'warn' : 'bad'),
+  },
+  passPowK: {
+    label: 'pass^k',
+    icon: 'circleCheck',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 85 ? 'good' : v >= 55 ? 'warn' : 'bad'),
+  },
+  contextPct: {
+    label: 'Context used',
+    icon: 'layers',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v <= 60 ? 'good' : v <= 85 ? 'warn' : 'bad'),
+  },
+  grounding: {
+    label: 'Grounded',
+    icon: 'shield',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 92 ? 'good' : v >= 75 ? 'warn' : 'bad'),
+  },
+  injectionRisk: {
+    label: 'Injection risk',
+    icon: 'alert',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /low|blocked|contained|none/i.test(v) ? 'good' : /high|open|critical/i.test(v) ? 'bad' : 'warn'),
+  },
+  tokCost: {
+    label: 'Cost / task',
+    icon: 'dollar',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /\$0\.00|\$0\.0[1-4]/.test(v) ? 'good' : /\$[1-9]|\$0\.[5-9]/.test(v) ? 'bad' : 'warn'),
+  },
+  ftQuality: {
+    label: 'Task score',
+    icon: 'target',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 88 ? 'good' : v >= 70 ? 'warn' : 'bad'),
+  },
+  voiceMs: {
+    label: 'Turn latency',
+    icon: 'timer',
+    fmt: fmtMs,
+    level: levelMs(350, 900),
+  },
+
+  // Client, Web, Mobile & Local-First
+  lcp: {
+    label: 'LCP',
+    icon: 'timer',
+    fmt: fmtMs,
+    level: levelMs(2500, 4000),
+  },
+  inp: {
+    label: 'INP',
+    icon: 'zap',
+    fmt: fmtMs,
+    level: levelMs(200, 500),
+  },
+  cls: {
+    label: 'CLS',
+    icon: 'activity',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : Number(v) <= 0.1 ? 'good' : Number(v) <= 0.25 ? 'warn' : 'bad'),
+  },
+  bundleKb: {
+    label: 'JS bundle',
+    icon: 'package',
+    fmt: (v) => (v == null ? '—' : `${v} KB`),
+    level: (v) => (v == null ? 'none' : v <= 180 ? 'good' : v <= 400 ? 'warn' : 'bad'),
+  },
+  offlineSync: {
+    label: 'Offline mode',
+    icon: 'wifi',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /merged|queued|local|instant/i.test(v) ? 'good' : /lost|broken|error/i.test(v) ? 'bad' : 'warn'),
+  },
+  batteryDrain: {
+    label: 'Radio wakeups',
+    icon: 'gauge',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /batched|low|1\/min/i.test(v) ? 'good' : /storm|high|constant/i.test(v) ? 'bad' : 'warn'),
+  },
+
+  // Software Craft, Debugging, FinOps, Security & AI-Era Mastery
+  cognitiveLoad: {
+    label: 'Cognitive load',
+    icon: 'bulb',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /low|small|contained|1 file/i.test(v) ? 'good' : /high|extreme|sprawl/i.test(v) ? 'bad' : 'warn'),
+  },
+  coupling: {
+    label: 'Coupling',
+    icon: 'split',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /loose|deep|isolated|low/i.test(v) ? 'good' : /tight|tangled|high/i.test(v) ? 'bad' : 'warn'),
+  },
+  defectEsc: {
+    label: 'Escaped bugs',
+    icon: 'bug',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /^0$|rare|caught|low/i.test(v) ? 'good' : /high|prod|frequent/i.test(v) ? 'bad' : 'warn'),
+  },
+  unitCost: {
+    label: 'Cost / 1M req',
+    icon: 'dollar',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /\$[0-9]\b|\$1\d\b|\$2\d\b|−\d+%/.test(v) ? 'good' : /\$[2-9]\d\d|\$1,/.test(v) ? 'bad' : 'warn'),
+  },
+  rto: {
+    label: 'Recovery (RTO)',
+    icon: 'replay',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /sec|< 5 min|2 min|instant/i.test(v) ? 'good' : /hour|day|unknown/i.test(v) ? 'bad' : 'warn'),
+  },
+  reversibility: {
+    label: 'Door type',
+    icon: 'undo',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /2-way|reversible/i.test(v) ? 'good' : /1-way|locked/i.test(v) ? 'bad' : 'warn'),
+  },
+  blastRadius: {
+    label: 'Blast radius',
+    icon: 'shield',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /1 cell|1%|5%|tiny|contained/i.test(v) ? 'good' : /100%|all|global/i.test(v) ? 'bad' : 'warn'),
+  },
+  confidence: {
+    label: 'Verification',
+    icon: 'listChecks',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /proven|tested|green|high/i.test(v) ? 'good' : /vibe|blind|guessed|low/i.test(v) ? 'bad' : 'warn'),
+  },
+  cacheHit: {
+    label: 'Prefix hit',
+    icon: 'zap',
+    fmt: fmtPct,
+    level: (v) => (v == null ? 'none' : v >= 70 ? 'good' : v >= 35 ? 'warn' : 'bad'),
+  },
+  alignment: {
+    label: 'Alignment',
+    icon: 'users',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /clear|written|shared|aligned/i.test(v) ? 'good' : /drift|circular|silent/i.test(v) ? 'bad' : 'warn'),
+  },
+  skillRetention: {
+    label: 'Edge retained',
+    icon: 'trendingUp',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /sharp|high|compounding/i.test(v) ? 'good' : /decay|atrophy|low/i.test(v) ? 'bad' : 'warn'),
+  },
+  throughputQps: {
+    label: 'Throughput',
+    icon: 'activity',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /high|100k|50k|10x/i.test(v) ? 'good' : /stall|low|1k/i.test(v) ? 'warn' : 'none'),
+  },
+  memBytes: {
+    label: 'Memory',
+    icon: 'database',
+    fmt: fmtStr,
+    level: (v) => (!v ? 'none' : /KB|MB|bounded|O\(1\)/i.test(v) ? 'good' : /GB|OOM|explod/i.test(v) ? 'bad' : 'warn'),
+  },
+};
