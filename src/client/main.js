@@ -568,10 +568,18 @@ export function start() {
   watch = createAutoPlay({
     getLesson: () => state.lesson, getStep: () => state.step, bar: one('#timeline'),
     goTo: (id, step, { fromAuto } = {}) => { state.byWatch = !!fromAuto; goStep(id, step); },
+    onTick: (part, seconds) => {
+      const button = stageBox.querySelector('#watch'), left = button.querySelector('.tool__left'), text = `${seconds}s`;
+      button.style.setProperty('--left', part.toFixed(3));
+      if (left && left.textContent !== text) left.textContent = text;
+    },
     onState: ({ playing, speed }) => {
       const button = stageBox.querySelector('#watch');
       button.classList.toggle('is-on', playing);
-      button.innerHTML = `${icon(playing ? 'pause' : 'play', { size: 14, stroke: 2.2 })}<span>${playing ? 'Stop' : 'Watch'}</span>`;
+      button.innerHTML = `${icon(playing ? 'pause' : 'play', { size: 14, stroke: 2.2 })}<span>${playing ? 'Stop' : 'Autoplay'}</span>${playing ? '<b class="tool__left" aria-hidden="true"></b>' : ''}`;
+      button.style.setProperty('--left', 0);
+      if (playing && !button.dataset.on) toast('Autoplay is on. The next step opens by itself.', 'play');
+      if (playing) button.dataset.on = 1; else delete button.dataset.on;
       stageBox.querySelector('#speed span').textContent = `${speed}×`;
     },
   });

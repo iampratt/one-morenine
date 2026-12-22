@@ -15,7 +15,7 @@ const stepDwellMs = (step, speed) => {
   return Math.round(base / speed);
 };
 
-export function createAutoPlay({ getLesson, getStep, goTo, onState, bar }) {
+export function createAutoPlay({ getLesson, getStep, goTo, onState, onTick, bar }) {
   let playing = false;
   let speedIdx = 1; // 1x default
   let timer = null;
@@ -37,6 +37,7 @@ export function createAutoPlay({ getLesson, getStep, goTo, onState, bar }) {
     if (!playing) return;
     const p = Math.max(0, Math.min(1, (performance.now() - startedAt) / dwell));
     bar.style.setProperty('--watch-p', p.toFixed(3));
+    onTick?.(p, Math.ceil((dwell * (1 - p)) / 1000));
     if (p < 1) raf = requestAnimationFrame(paintProgress);
   };
 

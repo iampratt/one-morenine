@@ -14,6 +14,7 @@ const bad = [];
 for (const [name, scene] of scenes) {
   const { placed: { pills, texts }, linkRects } = stage.layoutOf(scene), boxes = [...pills, ...linkRects.map(rectQuad)];
   if (scene.entities && Object.values(scene.entities).some((e) => e.tags?.length) && !pills.length) bad.push([99, `${name}: no label boxes found`]);
+  if (Object.values(scene.entities || {}).some((e) => e.tray && e.n > 0 && !e.label)) bad.push([98, `${name}: a tray has no name`]);
   let worst = 0;
   boxes.forEach((a, i) => { for (const b of boxes.slice(i + 1)) worst = Math.max(worst, depth(a, b)); });
   for (const a of linkRects.map(rectQuad)) for (const b of texts) worst = Math.max(worst, depth(a, b));

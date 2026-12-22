@@ -71,6 +71,15 @@ const tests = {
     await page.click('.progress__head'); await page.click('#save-progress');
     assert.equal((await file).suggestedFilename(), 'systemcraft-progress.json');
   },
+  async 'autoplay shows a countdown and opens the next step'(page) {
+    await page.goto(`${base}/caching/1`); await ready(page);
+    await page.click('#speed'); await page.click('#speed'); await page.click('#watch');
+    await page.waitForFunction(() => /^\d+s$/.test(document.querySelector('.tool__left')?.textContent));
+    await page.waitForURL('**/caching/2', { timeout: 13000 });
+    assert.match(await page.locator('#watch').innerText(), /Stop/);
+    await page.click('#watch');
+    assert.match(await page.locator('#watch').innerText(), /Autoplay/);
+  },
   async 'old links and saved place'(page) {
     await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
     await page.goto(base); await page.waitForURL('**/caching/4');
@@ -96,7 +105,8 @@ const tests = {
   },
 };
 let failed = 0;
-await Promise.all(Object.entries(tests).map(async ([name, run]) => {
+// One test at a time: this keeps the memory use low.
+for (const [name, run] of Object.entries(tests)) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: !name.includes('without') }), page = await context.newPage(), errors = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => errors.push(e.message));
@@ -104,7 +114,7 @@ await Promise.all(Object.entries(tests).map(async ([name, run]) => {
   if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
   try { await run(page); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); }
   await context.close();
-}));
+}
 await browser.close();
 server?.kill();
 process.exitCode = failed ? 1 : 0;

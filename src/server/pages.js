@@ -4,6 +4,7 @@ import { PRACTICE_CORE } from '../content/practice-core.js';
 import { EXTRA_PRACTICE } from '../content/practice.js';
 import { scenarios } from '../content/scenarios.js';
 import { CHECKS } from '../content/checks.js';
+import { QUEUE_NAMES } from '../content/queue-names.js';
 import { SOURCES } from '../content/sources.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
 import { LESSON_INTERVIEW_LENS, MOCK_PROMPTS, ROLE_TRACKS } from '../content/interview.js';
@@ -28,6 +29,9 @@ function addTrays(data) {
   for (const q of parts) if (q.type === 'queue') q.tray = !parts.some((z) => inside(q, z));
 }
 [lessons, PRACTICE_CORE, EXTRA_PRACTICE, blueprints].forEach(addTrays);
+for (const { id, steps } of Object.values(lessons)) steps.forEach(({ scene }, i) => {
+  for (const [key, q] of Object.entries(scene.entities)) if (q.tray) q.label ||= QUEUE_NAMES[`${id}/${i + 1}:${key}`] || QUEUE_NAMES[`${id}:${key}`];
+});
 
 // A scenario can name a lesson step ("caching/3") in place of a diagram.
 const sceneAt = (ref) => {

@@ -1,0 +1,21 @@
+// Names for the queues that have no label in the lesson data. Key: lesson:part, or lesson/step:part for one step.
+export const QUEUE_NAMES = {
+  'latency-throughput:q': 'waiting requests', 'files:jq': 'job queue', 'pubsub:wait': 'saved events',
+  'os-processes-threads/9:q': 'run queue', 'os-processes-threads/10:q': 'task queue', 'os-locks-deadlocks:q': 'shared buffer',
+  'os-event-loop-async:micro': 'microtasks', 'os-event-loop-async:timers': 'timers', 'os-event-loop-async:buf': 'write buffer',
+  'os-filesystems-io:q': 'waiting commits', 'os-filesystems-io:ring': 'ring buffer',
+  'lld-state-strategy:q': 'event', 'lld-state-strategy:jq': 'command queue', 'lld-elevator:q': 'floor calls', 'db-locks-vacuum:q': 'waiting queries',
+  'cdc-pipelines:kafka': 'Kafka topic', 'cdc-pipelines:wal': 'WAL backlog', 'cdc-pipelines:bus': 'event bus',
+  'pipeline-orchestration:bf': 'backfill runs', 'realtime-analytics:q': 'change stream', 'llm-serving-scale:q': 'waiting prompts',
+  'ai-routing-economics:q': 'batch file', 'rag-systems:q': 'change events', 'feature-stores:q': 'event stream',
+  'api-integrations:dlq': 'dead letters', 'webhooks-sync:q': 'event queue', 'webhooks-sync:dlq': 'dead letters', 'webhooks-sync:bus': 'event bus',
+  'multi-tenancy:q': 'job queue', 'customer-migrations:q': 'retry queue', 'design-uber:stream': 'event stream',
+  'design-youtube:q': 'job queue', 'design-youtube/9:q': 'view events', 'design-youtube/10:q': 'view events', 'design-youtube:dlq': 'dead letters',
+  'design-payments/4:q': 'event queue', 'design-payments/7:q': 'webhook queue',
+  'design-notifications:q': 'send queue', 'design-notifications:dlq': 'dead letters', 'design-dropbox:log': 'change log', 'design-dropbox:kaf': 'Kafka topic',
+  'design-instagram:q': 'job queue', 'design-google-maps:kaf': 'Kafka topic', 'design-web-crawler:fr': 'URL frontier', 'design-web-crawler:q': 'URL queue',
+  'design-enterprise-copilot:q': 'sync queue', 'design-fraud-detection:kafka': 'Kafka topic', 'design-fraud-detection:q': 'decision log',
+  'design-ticket-booking:q': 'refund queue', 'design-observability-platform:qm': 'metrics topic', 'design-observability-platform:qt': 'traces topic', 'design-observability-platform:ql': 'logs topic',
+  'design-customer-sync-hub:q': 'shared queue', 'design-customer-sync-hub/8:q': 'webhook queue', 'design-customer-sync-hub/11:q': 'job queue',
+  'design-customer-sync-hub:dlq': 'dead letters', 'design-customer-sync-hub:live': 'live queue', 'design-customer-sync-hub:bulk': 'bulk queue',
+};

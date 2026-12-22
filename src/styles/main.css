@@ -190,3 +190,6 @@ a[aria-disabled=true]{pointer-events:none;opacity:.45}
 [data-layout=desktop] .window{zoom:var(--zoom,1);width:var(--win-w,100%);height:var(--win-h,100vh)}
 .timeline__label{overflow-wrap:normal;word-break:normal;hyphens:none}
 [data-layout=tablet] #head .title{white-space:normal;text-overflow:clip;overflow:visible}
+.tool--watch{position:relative;overflow:hidden}
+.tool--watch.is-on:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:3px;background:currentColor;transform-origin:0 50%;transform:scaleX(var(--left,0))}
+.tool__left{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
