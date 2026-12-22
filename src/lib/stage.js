@@ -9,7 +9,17 @@ function footprint(e2) {
   return [e2.x - t2, e2.x + t2, e2.y - t2, e2.y + t2];
 }
 function topOf(e2) {
+  // Arrows go to the middle of a tray.
+  if (e2.tray) { const half = Math.max(0, e2.n - 1) * e2.gap / 2; return [e2.x + e2.dir[0] * half, e2.y + e2.dir[1] * half]; }
   return e2.type === `crowd` || e2.type === `zone` ? [(e2.x0 + e2.x1) / 2, (e2.y0 + e2.y1) / 2] : [e2.x, e2.y];
+}
+// An arrow stops at the part. It stops at the name below the part only when it would cross the name.
+function trimTo(points, art, gap, trim, lift = 0) {
+  if (!art?.poly) return points;
+  if (!art.solid || !art.name) return trim(points, art.poly, gap);
+  const near = trim(points, art.solid.map(([x, y]) => [x, y - lift]), gap), [x0, y0, x1, y1] = art.name;
+  const crosses = near.slice(1).some(([u, v], i) => { const [x, y] = near[i]; for (let k = 0; k <= 40; k++) { const a = x + (u - x) * k / 40, b = y + (v - y) * k / 40; if (a > x0 - 3 && a < x1 + 3 && b > y0 && b < y1 + 3) return true; } return false; });
+  return crosses ? trim(points, art.poly, gap) : near;
 }
 function depthOf(e2) {
   if (e2.type === `zone` || e2.type === `ring`) return -1e4;
@@ -258,7 +268,7 @@ export var Stage = class {
     let u2 = [], d2 = [], paths = {};
     for (let [t3, r3] of Object.entries(e2.links || {})) {
       let e3 = r3.pts.map((e4) => iso(...hp(e4, n2)));
-      e3 = trimStart(e3, s2[r3.from], 3), r3.to && (e3 = trimEnd(e3, s2[r3.to], r3.heads === `none` ? 3 : 4)), paths[t3] = e3, u2.push(...Zf(e3)), r3.label && d2.push({ id: t3, pts: e3, t: r3.labelAt ?? 0.5, label: r3.label });
+      e3 = trimTo(e3, arts[r3.from], 3, trimStart, t2[r3.from]?.lift), r3.to && (e3 = trimTo(e3, arts[r3.to], r3.heads === `none` ? 3 : 4, trimEnd, t2[r3.to]?.lift)), paths[t3] = e3, u2.push(...Zf(e3)), r3.label && d2.push({ id: t3, pts: e3, t: r3.labelAt ?? 0.5, label: r3.label });
     }
     for (let [e3, t3] of u2) r2.push([e3 - 3, t3 - 3, e3 + 3, t3 + 3]), l2([e3 - 3, t3 - 3, e3 + 3, t3 + 3]);
     let f2 = [], p2 = {}, solid = Object.entries(s2).filter(([k, poly]) => poly && ![`zone`, `ring`].includes(t2[k].type)).map(([, poly]) => poly);
@@ -606,11 +616,11 @@ export var Stage = class {
   renderEntity(e2) {
     if (e2.cur.type === `panel`) {
       let t3 = shapes.panel({ ...e2.cur, x: 0, y: 0, z: 0, dx: 0, dy: 0 });
-      e2.overEl.innerHTML = `<g transform="translate(${fixed(e2.cur.sx || 0)} ${fixed(e2.cur.sy || 0)}) scale(${fixed(this.hudScale)})">${themeSvg(t3.over)}</g>`, e2.poly = null, e2.bounds = null;
+      e2.overEl.innerHTML = `<g transform="translate(${fixed(e2.cur.sx || 0)} ${fixed(e2.cur.sy || 0)}) scale(${fixed(this.hudScale)})">${themeSvg(t3.over)}</g>`, e2.poly = null, e2.solid = null, e2.name = null, e2.bounds = null;
       return;
     }
     let t2 = shapes[e2.cur.type](e2.cur);
-    e2.el.innerHTML = themeSvg(t2.body), e2.overEl.innerHTML = themeSvg(t2.over), e2.poly = t2.poly, e2.bounds = t2.bounds;
+    e2.el.innerHTML = themeSvg(t2.body), e2.overEl.innerHTML = themeSvg(t2.over), e2.poly = t2.poly, e2.solid = t2.solid, e2.name = t2.name, e2.bounds = t2.bounds;
   }
   sortDepth() {
     let e2 = [...this.ents.values()].filter((e3) => !up.has(e3.cur.type)).sort((e3, t3) => depthOf(e3.cur) - depthOf(t3.cur)), t2 = [...this.L.ents.children];
@@ -641,7 +651,7 @@ export var Stage = class {
       let n3 = e3.spec;
       if (!this.ents.has(n3.from) || n3.to && !this.ents.has(n3.to)) continue;
       let r2 = n3.pts.map((e4) => iso(...hp(e4, t2), 0));
-      r2 = trimStart(r2, this.ents.get(n3.from).poly, 3), n3.to && (r2 = trimEnd(r2, this.ents.get(n3.to).poly, n3.heads === `none` ? 3 : 4)), e3.pts = r2, e3.el.setAttribute(`d`, openPath(r2, 9)), e3.len = e3.el.getTotalLength();
+      r2 = trimTo(r2, this.ents.get(n3.from), 3, trimStart, this.ents.get(n3.from).cur.lift), n3.to && (r2 = trimTo(r2, this.ents.get(n3.to), n3.heads === `none` ? 3 : 4, trimEnd, this.ents.get(n3.to).cur.lift)), e3.pts = r2, e3.el.setAttribute(`d`, openPath(r2, 9)), e3.len = e3.el.getTotalLength();
       let i2 = n3.style || `solid`, a2 = i2 === `off` ? `url(#arrow-muted)` : `url(#arrow)`, o2 = e3.draw > 0.97 && i2 !== `beat` && i2 !== `cut`;
       if (e3.el.setAttribute(`marker-end`, o2 && n3.heads !== `none` ? a2 : ``), e3.el.setAttribute(`marker-start`, o2 && n3.heads === `both` ? a2 : ``), e3.draw < 1 && i2 === `solid` ? (e3.el.style.strokeDasharray = `${fixed(e3.len)} ${fixed(e3.len)}`, e3.el.style.strokeDashoffset = fixed(e3.len * (1 - e3.draw)), e3.el.style.opacity = 1) : (e3.el.style.strokeDasharray = ``, e3.el.style.strokeDashoffset = ``, e3.el.style.opacity = fixed(e3.opacity * (i2 === `solid` ? 1 : kf(e3.draw * 1.4)))), n3.label) {
         let t3 = this.labelText(e3), r3 = `${t3}|${n3.labelTone || ``}`;
@@ -849,8 +859,8 @@ export function sceneSvg(scenes, index, { width = 828, height = 620 } = {}) {
   let links = ``, labels = ``;
   for (const [id, spec] of Object.entries(scene.links || {})) {
     if (!byId[spec.from] || spec.to && !byId[spec.to]) continue;
-    let pts = trimStart(spec.pts.map((p) => iso(...hp(p, base), 0)), byId[spec.from].art.poly, 3);
-    if (spec.to) pts = trimEnd(pts, byId[spec.to].art.poly, spec.heads === `none` ? 3 : 4);
+    let pts = trimTo(spec.pts.map((p) => iso(...hp(p, base), 0)), byId[spec.from].art, 3, trimStart);
+    if (spec.to) pts = trimTo(pts, byId[spec.to].art, spec.heads === `none` ? 3 : 4, trimEnd);
     const style = spec.style || `solid`, head = style === `off` ? `url(#arrow-muted)` : `url(#arrow)`, plain = style === `beat` || style === `cut`;
     links += `<path class="link link--${style}" d="${openPath(pts, 9)}"${!plain && spec.heads !== `none` ? ` marker-end="${head}"` : ``}${!plain && spec.heads === `both` ? ` marker-start="${head}"` : ``}/>`;
     if (!spec.label) continue;

@@ -202,3 +202,35 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 /* The exercise diagram stays in view while the reader scrolls to the answers, so it is lower. */
 :root[data-layout=stack] .pp__stage .stage{height:clamp(290px,min(86vw,45dvh),460px)}
 :root[data-layout=stack] .pp__stage{top:58px;padding-bottom:10px}
+/* The text column has two tabs: the step and the interview coach. */
+.rail-tabs{display:grid;grid-template-columns:1fr 1.25fr;flex:none;border:var(--bw) solid var(--stroke);border-radius:10px;box-shadow:var(--lift-s);background:var(--card);overflow:hidden;margin-inline-end:4px}
+.rail-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.rail-tabs button+button{border-inline-start:var(--bw) solid var(--stroke)}
+.rail-tabs button:hover{background:#ffeb9c;color:#000}
+.rail-tabs [aria-pressed=true]{background:var(--sun);color:#000}
+.rail-tabs button:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
+.lens:not(.is-open),.rail.has-lens-open :is(.guide__meta,.guide__content,.guide__hint,.goals){display:none}
+:root .rail.has-lens-open .guide{order:3;flex:none;height:auto;min-height:0;padding:0;border:0;box-shadow:none;background:none}
+.rail.has-lens-open .guide__nav{margin-top:0}
+:root .rail .lens.is-open{box-shadow:var(--lift);margin-inline-end:4px}
+:root:not([data-layout=stack]) .rail .lens.is-open{order:2;flex:1;min-height:0;display:flex;flex-direction:column}
+:root:not([data-layout=stack]) .lens.is-open .lens__body{flex:1;min-height:0}
+:root:not([data-layout=stack]) .lens__clip{max-height:none}
+.lens__clip,.lens.is-open .lens__clip{border-top-width:0}
+.lens__head{cursor:default;padding:13px 14px 4px;font-size:18px}.lens__head:hover{background:none}
+.lens__tabs{background:none;border:0;padding:0;gap:8px}
+.lens__tab,.lens__tab.is-on{border:2px solid var(--stroke);border-radius:8px;font-size:13.5px;padding:6px 8px;color:var(--ink);background:var(--card)}
+.lens__tab.is-on{background:var(--sky);color:#000;box-shadow:none}
+.lens__tip p,.lens__q p,.lens__avoid p,.lens__say p,.lens__twist p{font-size:15.5px;line-height:1.48}
+.lens__tag,.lens__q small,.lens__avoid small,.lens__say small,.lens__twist summary,.lens__veil-btn,.lens__mock{font-size:13.5px}
+.lens__why{font-size:14px}
+.lens__tip,.lens__say,.lens__twist{border:2px solid var(--stroke);padding:11px 13px}
+:root:not([data-layout=stack]) .guide{min-height:0;flex:1 1 0}
+/* More room for the text. A shadow at the bottom edge shows that more text is below. */
+:root[data-layout=desktop] .window:not([data-section]) .body{grid-template-columns:minmax(0,1fr) 424px}
+:root:not([data-layout=stack]) .guide__content{background:linear-gradient(var(--paper) 40%,transparent) 0 0/100% 40px no-repeat local,linear-gradient(transparent,var(--paper) 60%) 0 100%/100% 40px no-repeat local,linear-gradient(transparent,#0005) 0 100%/100% 16px no-repeat scroll}
+.guide__body :is(p,li,code){overflow-wrap:anywhere}
+.stage__legend:has(span:nth-child(8)){font-size:11.5px}
+/* The column has one scroll bar only: the lesson text or the coach text. */
+:root:not([data-layout=stack]) .rail{overflow:hidden}
+@media (max-height:780px){:root:not([data-layout=stack]) .guide__hint,:root:not([data-layout=stack]) .rail:has(.goals.is-open) .guide__content{display:none}}

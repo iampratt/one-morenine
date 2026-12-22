@@ -106,6 +106,7 @@ export const shellHtml = (view, parts) => `
       </main>
 
       <aside class="rail">
+        <div class="rail-tabs" id="rail-tabs" role="group" aria-label="Text column"><button type="button" data-rail="step" aria-pressed="true">This step</button><button type="button" data-rail="coach" aria-pressed="false">${icon(`target`, { size: 15, stroke: 2.4 })}Interview coach</button></div>
         <section class="card guide" id="guide">${parts.guide || ``}</section>
         <section class="card goals" id="goals">${parts.goals || ``}</section>
         <section class="card lens" id="lens"></section>

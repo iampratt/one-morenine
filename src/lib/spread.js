@@ -7,6 +7,10 @@ export function spreadScene(scene, k) {
       const cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2, [x, y] = point(cx, cy, k), zone = e.type === 'zone' ? (k - 1) / 2 + 1 : 1;
       return [id, { ...e, x0: x + (e.x0 - cx) * zone, x1: x + (e.x1 - cx) * zone, y0: y + (e.y0 - cy) * zone, y1: y + (e.y1 - cy) * zone }];
     }
+    if (e.tray) { // The middle of a tray moves, not its first dot.
+      const { n = 4, gap = 0.7, dir = [1, 0] } = e, half = Math.max(0, n - 1) * gap / 2, dx = dir[0] * half, dy = dir[1] * half, [x, y] = point(e.x + dx, e.y + dy, k);
+      return [id, { ...e, x: x - dx, y: y - dy }];
+    }
     const [x, y] = point(e.x, e.y, k);
     return [id, { ...e, x, y }];
   }));

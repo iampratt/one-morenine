@@ -3,6 +3,11 @@ import { chipHtml, escapeHtml } from '../lib/html.js';
 import { icon } from '../lib/icons.js';
 import { store } from './store.js';
 
+// The coach is a tab of the text column. Each new step starts with the lesson text.
+let isOpen = false;
+export const coachOpen = () => isOpen;
+export const setCoach = (open) => { isOpen = open; };
+
 export function renderCoach(ctx, e2, t2) {
   let box = document.querySelector(`#lens`);
   if (!box) return;
@@ -12,7 +17,11 @@ export function renderCoach(ctx, e2, t2) {
     return;
   }
   box.hidden = false;
-  let open = store.get(`interviewLens`, false), tab = store.get(`interviewLensTab`, `step`), veil = store.get(`coachPracticeMode`, false), rail = box.closest(`.rail`);
+  const openCoach = (on) => {
+    isOpen = on, on && ctx.stopWatch(), renderCoach(ctx, e2, t2);
+    if (document.documentElement.dataset.layout === `stack`) document.querySelector(`#rail-tabs`).scrollIntoView({ block: `start` });
+  };
+  let open = isOpen, tab = store.get(`interviewLensTab`, `step`), veil = store.get(`coachPracticeMode`, false), rail = box.closest(`.rail`);
   let chip = document.querySelector(`#coach-chip`);
   if (chip) {
     let askPreview = tip ? tip.ask : lens?.ask || ``;
@@ -20,7 +29,7 @@ export function renderCoach(ctx, e2, t2) {
       chip.hidden = false;
       chip.innerHTML = chipHtml(e2, t2);
       chip.onclick = () => {
-        store.set(`interviewLens`, true), store.set(`interviewLensTab`, `step`), ctx.stopWatch(), renderCoach(ctx, e2, t2);
+        store.set(`interviewLensTab`, `step`), openCoach(true);
       };
     } else {
       chip.hidden = true;
@@ -35,13 +44,13 @@ export function renderCoach(ctx, e2, t2) {
   let bodyHtml = showStep ? `<div class="lens__tip"><span class="lens__tag ${tagCls}">${escapeHtml(tip.tag)}</span><p>${escapeHtml(tip.tip)}</p></div><div class="lens__q"><small>What they ask here</small><p>${escapeHtml(tip.ask)}</p></div>${tip.twist && tip.twistAns ? `<details class="lens__twist"><summary>Follow-up twist · think first</summary><p><b>Twist:</b> ${escapeHtml(tip.twist)}</p><p><b>Answer:</b> ${escapeHtml(tip.twistAns)}</p></details>` : ``}<div class="lens__avoid"><small>Avoid saying</small><p>${escapeHtml(tip.avoid)}</p></div>${sayBlock}` : lens ? `<div class="lens__q"><small>What they ask</small><p>${escapeHtml(lens.ask)}</p></div><details class="lens__twist"><summary>Follow-up twist · think first</summary><p><b>Twist:</b> ${escapeHtml(lens.twist)}</p><p><b>Answer:</b> ${escapeHtml(lens.answer)}</p></details><div class="lens__avoid"><small>Avoid saying</small><p>${escapeHtml(lens.avoid)}</p></div>${sayBlock}` : `<p class="lens__loading">Loading step coaching…</p>`;
   let levels = (lens?.levels || []).slice(0, 3);
   let tabsHtml = tip || lens ? `<div class="lens__tabs" role="tablist" aria-label="Interview coach scope"><button type="button" role="tab" aria-selected="${tab === `step`}" class="lens__tab${tab === `step` ? ` is-on` : ``}" data-tab="step">This step · ${t2 + 1}</button><button type="button" role="tab" aria-selected="${tab === `lesson`}" class="lens__tab${tab === `lesson` ? ` is-on` : ``}" data-tab="lesson">Lesson brief</button></div>` : ``;
-  box.innerHTML = `<button type="button" class="lens__head" id="lens-toggle" aria-expanded="${open}"><span class="lens__label">${icon(`target`, { size: 13, stroke: 2.2 })}<span>Interview coach</span></span><span class="lens__levels">${levels.map((l2) => `<em>${escapeHtml(l2)}</em>`).join(``)}</span>${icon(`chevronRight`, { size: 14, stroke: 2.2, cls: `lens__chev` })}</button><div class="lens__body"><div class="lens__clip">${tabsHtml}${bodyHtml}${mock ? `<a class="lens__mock" href="/interview/mock/${mock.id}">${icon(`timer`, { size: 12, stroke: 2.2 })} Try phased mock: ${escapeHtml(mock.title)} →</a>` : `<a class="lens__mock" href="/interview">${icon(`target`, { size: 12, stroke: 2.2 })} Open Interview Prep hub →</a>`}</div></div>`;
+  box.innerHTML = `<div class="lens__head"><span class="lens__label">${icon(`target`, { size: 13, stroke: 2.2 })}<span>Interview coach</span></span><span class="lens__levels">${levels.map((l2) => `<em>${escapeHtml(l2)}</em>`).join(``)}</span></div><div class="lens__body"><div class="lens__clip">${tabsHtml}${bodyHtml}${mock ? `<a class="lens__mock" href="/interview/mock/${mock.id}">${icon(`timer`, { size: 12, stroke: 2.2 })} Try phased mock: ${escapeHtml(mock.title)} →</a>` : `<a class="lens__mock" href="/interview">${icon(`target`, { size: 12, stroke: 2.2 })} Open Interview Prep hub →</a>`}</div></div>`;
   let clip = box.querySelector(`.lens__clip`);
   clip && (clip.scrollTop = 0);
-  box.querySelector(`#lens-toggle`).onclick = () => {
-    let nxt = !store.get(`interviewLens`, false);
-    store.set(`interviewLens`, nxt), nxt && ctx.stopWatch(), renderCoach(ctx, e2, t2);
-  };
+  document.querySelectorAll(`#rail-tabs button`).forEach((btn) => {
+    btn.setAttribute(`aria-pressed`, (btn.dataset.rail === `coach`) === open);
+    btn.onclick = () => openCoach(btn.dataset.rail === `coach`);
+  });
   box.querySelectorAll(`[data-tab]`).forEach((btn) => {
     btn.onclick = () => {
       let nt2 = btn.dataset.tab;

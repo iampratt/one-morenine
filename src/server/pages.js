@@ -15,6 +15,7 @@ import { loadPackForModule } from '../content/step-tips/index.js';
 import { allLessons, lessonMeta } from '../lib/course.js';
 import { goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, shellHtml, timelineHtml } from '../lib/html.js';
 import { sceneSvg } from '../lib/stage.js';
+import { shapeDefaults } from '../lib/draw.js';
 import { moveParts, spreadScene } from '../lib/spread.js';
 import { addRefs, renderFixed } from '../views/env.js';
 import * as cheatsheets from '../views/cheatsheets.js';
@@ -32,9 +33,9 @@ const SPREAD = { 'load-balancing': 1.06, stateless: 1.06, indexes: 1.06, pubsub:
 for (const [id, k] of Object.entries(SPREAD)) for (const step of lessons[id].steps) step.scene = spreadScene(step.scene, k);
 // Small moves of single parts, in pixels to the right and down, for the same reason.
 const MOVES = {
-  pubsub: { inv: [-14, -14] }, 'latency-throughput': { q: [56, 42] }, 'batch-stream': { proc: [-28, 14] }, 'net-tcp-udp': { rq: [28, 0] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
+  pubsub: { inv: [-14, -14] }, 'latency-throughput': { q: [56, 42], srv: [0, -14] }, 'batch-stream': { proc: [-28, 14] }, 'net-tcp-udp': { rq: [42, 0], r: [-28, -14] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
   'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -21] }, 'frontend-architecture': { l: [0, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0] },
-  'iac-environments': { b: [0, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] },
+  'iac-environments': { b: [-14, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14], g2: [-14, 0] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] },
 };
 for (const [id, moves] of Object.entries(MOVES)) for (const step of lessons[id].steps) step.scene = moveParts(step.scene, moves);
 
@@ -43,7 +44,13 @@ function addTrays(data) {
   if (!data || typeof data !== 'object') return;
   if (!data.entities) return Object.values(data).forEach(addTrays);
   const parts = Object.values(data.entities), inside = (q, z) => z.type === 'zone' && q.x >= z.x0 - 1 && q.x <= z.x1 + 1 && q.y >= z.y0 - 1 && q.y <= z.y1 + 1;
-  for (const q of parts) if (q.type === 'queue') q.tray = !parts.some((z) => inside(q, z));
+  for (const q of parts) if (q.type === 'queue' && q.tray === undefined) {
+    q.tray = !parts.some((z) => inside(q, z));
+    if (!q.tray) continue;
+    // The place in the content is the middle of the tray, so that its arrows stay straight.
+    const { n = shapeDefaults.queue.n, gap = shapeDefaults.queue.gap, dir = shapeDefaults.queue.dir } = q, half = Math.max(0, n - 1) * gap / 2;
+    q.x -= dir[0] * half; q.y -= dir[1] * half;
+  }
 }
 [lessons, PRACTICE_CORE, EXTRA_PRACTICE, blueprints].forEach(addTrays);
 // A part that was not in the step before is new. The diagram shows it in green.

@@ -37,6 +37,18 @@ const tests = {
     assert.equal(new URL(page.url()).pathname, '/caching/4');
     assert.equal(await page.locator('.stage .ent').count(), 4);
   },
+  async 'interview coach tab'(page) {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto(`${base}/net-http-evolution/1`); await ready(page);
+    const bars = () => page.evaluate(() => [document.querySelector('.rail'), ...document.querySelectorAll('.rail *')].filter((el) => el.getClientRects().length && /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).length);
+    const shown = async () => [await page.locator('#guide .guide__content:not(.guide__ghost)').isVisible(), await page.locator('#lens').isVisible()];
+    assert.deepEqual(await shown(), [true, false]); assert(await bars() <= 1, 'lesson: one scroll bar');
+    await page.click('[data-rail=coach]');
+    assert.deepEqual(await shown(), [false, true]); assert(await bars() <= 1, 'coach: one scroll bar');
+    await page.keyboard.press('i'); assert.deepEqual(await shown(), [true, false]);
+    await page.keyboard.press('i'); await page.keyboard.press('ArrowRight'); await page.waitForURL('**/net-http-evolution/2');
+    assert.deepEqual(await shown(), [true, false], 'a new step starts with the lesson text');
+  },
   async 'steps, back button and keyboard'(page) {
     await page.goto(`${base}/caching/3`); await ready(page);
     const before = await heading(page);

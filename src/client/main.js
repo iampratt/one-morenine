@@ -9,7 +9,7 @@ import { Stage, sceneLabel } from '../lib/stage.js';
 import { attachEntityInspector, createAutoPlay } from '../lib/stage-plus.js';
 import { addRefs, seedRandom } from '../views/env.js';
 import { createBreaker } from './breaker.js';
-import { renderCoach } from './coach.js';
+import { coachOpen, renderCoach, setCoach } from './coach.js';
 import { saveCourse, startOffline } from './offline.js';
 import { dueReviews, exportProgress, importProgress, scheduleReview, store } from './store.js';
 
@@ -129,6 +129,7 @@ function showLesson(lesson, step, first) {
   showTimeline(lesson, step);
   if (!first) showGuide(lesson, step, fresh ? 0 : Math.sign(step - before));
   showCheck();
+  if (fresh || step !== before) setCoach(false);
   renderCoach(coachContext, lesson, step);
   document.title = `${plain(lesson.steps[step].title)} · ${plain(lesson.title)} · SystemCraft`;
   const next = nextLesson(lesson.id);
@@ -591,7 +592,7 @@ function onKey(e) {
   if (move) { if (lesson.steps[step + move]) { watch.stop(); goStep(lesson.id, step + move); } return; }
   const actions = {
     p: toggleWatch, r: replay, '[': () => watch.cycleSpeed(-1), ']': () => watch.cycleSpeed(1), 0: () => stage.fit(), ' ': togglePause, b: breaker.toggle, f: () => setFull(!stageBox.classList.contains('is-full')),
-    i: () => { const open = !store.get('interviewLens', false); store.set('interviewLens', open); if (open) watch.stop(); renderCoach(coachContext, lesson, step); },
+    i: () => { const open = !coachOpen(); setCoach(open); if (open) watch.stop(); renderCoach(coachContext, lesson, step); },
   };
   const run = actions[e.key.toLowerCase()];
   if (run) { e.preventDefault(); run(); }
