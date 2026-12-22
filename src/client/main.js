@@ -564,7 +564,7 @@ export function start() {
   still?.remove();
   inspector = attachEntityInspector(canvas, () => stage.scene, (name) => icon(name, { size: 14, stroke: 2.1 }));
   watch = createAutoPlay({
-    getLesson: () => state.lesson, getStep: () => state.step, bar: stageBox.querySelector('#watch'),
+    getLesson: () => state.lesson, getStep: () => state.step, bar: one('#timeline'),
     goTo: (id, step, { fromAuto } = {}) => { state.byWatch = !!fromAuto; goStep(id, step); },
     onState: ({ playing, speed }) => {
       const button = stageBox.querySelector('#watch');

@@ -4,6 +4,7 @@ import { Boot } from './boot.js';
 
 // Each page is rendered on the server at its first request and then served from the cache.
 export const dynamic = 'force-static';
+export const revalidate = 3600;
 export const generateStaticParams = () => [];
 
 const find = async (params) => {
