@@ -1,0 +1,25 @@
+# SystemCraft
+
+An interactive engineering course: 129 lessons, each with animated diagrams. Next.js renders every page on the server.
+
+```sh
+npm install
+npm run dev          # http://localhost:3000
+npm test             # build, then all checks (the first time: npx playwright install chromium)
+npm run check:links  # test the addresses of the lesson sources
+npm run build && npm start
+```
+
+Set `SITE_URL` (for example `https://example.com`) at build time. The sitemap and the link previews use it.
+
+| Folder | Content |
+|---|---|
+| `app/` | Routes: the pages, `/data/…` (page data as JSON) and the sitemap |
+| `src/server/pages.js` | Finds the data of an address and makes its HTML |
+| `src/content/` | Lessons, exercises, questions, sources. No code |
+| `src/lib/` | Diagram engine (`stage.js`), HTML templates, icons |
+| `src/views/` | Practice, Blueprints, Cheatsheets, Interview |
+| `src/client/` | Browser code: page changes, saved progress, tools |
+
+The server sends full HTML with a still diagram. Then `src/client/main.js` starts the animation and changes pages without a reload.
+Progress is only in the browser (`localStorage`, keys `sdt:*`). A lesson is complete when all steps are read and the check question is answered.

@@ -1068,9 +1068,9 @@ export const EXTRA_PRACTICE = [
         q: 'A server runs at 96% CPU utilization. Throughput barely grew from last week, yet p99 latency jumped 7×. Why?',
         options: [
           'The network dropped half its bandwidth',
-          'Tiny arrival bursts can no longer clear and pile up in the queue',
+          'Small bursts no longer clear, so the queue grows',
           'GC pauses scale linearly with disk size',
-          'TCP switched from cubic to slow-start permanently',
+          'TCP switched from cubic to slow-start permanently for each of the connections',
         ],
         answer: 1,
         why: 'Requests never arrive evenly. With 30% headroom bursts drain quickly; at 96% busy every burst stacks behind the previous one.',
@@ -1125,8 +1125,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why can a single-threaded event loop handle tens of thousands of idle sockets easily, yet stall when one handler parses a huge JSON file?',
         options: [
           'epoll drops file descriptors above 1,024',
-          'CPU-bound work blocks the loop thread from servicing any other ready socket',
-          'Linux prevents timers from firing on big payloads',
+          'CPU work blocks the loop thread for all sockets',
+          'Linux prevents timers from firing while a process parses a very big payload',
           'Sockets switch to blocking mode after 64 KB',
         ],
         answer: 1,
@@ -1136,8 +1136,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Two threads increment separate counters placed side-by-side in the same struct, and throughput collapses across CPU cores. What is happening?',
         options: [
-          'TLB thrashing across page tables',
-          'False sharing bouncing the same 64-byte cache line between cores',
+          'TLB thrashing, because the two threads use different page tables',
+          'False sharing of one 64-byte cache line',
           'OOM killer throttling writes',
           'Copy-on-write fork overhead',
         ],
@@ -1148,8 +1148,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'How does Kafka stream gigabytes per second from disk cache to clients with very low CPU usage?',
         options: [
-          'Compressing every byte inside user-space JS workers',
-          'Using sendfile() zero-copy DMA from kernel page cache straight to the NIC',
+          'Compressing every byte in user-space JS workers before the socket write',
+          'sendfile(), from the page cache straight to the NIC',
           'Spawning one OS thread per consumer offset',
           'Bypassing TCP checksums via UDP broadcast',
         ],
@@ -1173,8 +1173,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why does HTTP/3 run over QUIC (UDP) instead of TCP?',
         options: [
           'UDP eliminates encryption overhead entirely',
-          'A single lost packet stalls only its own stream instead of blocking every multiplexed stream',
-          'Browsers can no longer open TCP sockets over Wi-Fi',
+          'A lost packet stalls only its own stream',
+          'Browsers can open more than six TCP sockets for each host over Wi-Fi',
           'TCP headers cannot carry compressed HTTP headers',
         ],
         answer: 1,
@@ -1184,8 +1184,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'How does TLS 1.3 trim handshake latency compared with TLS 1.2?',
         options: [
-          'It skips certificate verification on known CDNs',
-          'It completes key exchange in 1 round trip instead of 2 (and supports 0-RTT resumption)',
+          'It skips certificate verification on known CDNs to save one round trip',
+          'Key exchange takes 1 round trip instead of 2',
           'It bundles DNS lookups inside TCP SYN packets',
           'It disables ephemeral forward secrecy',
         ],
@@ -1204,8 +1204,8 @@ export const EXTRA_PRACTICE = [
         q: 'How does Anycast BGP route a user in Tokyo to the nearest edge POP using one shared IP address?',
         options: [
           'A global DNS database rewrites A records per packet',
-          'Multiple POPs advertise the same IP prefix, and routers forward traffic along the shortest BGP path',
-          'TCP proxies bounce every request through one central router',
+          'Many POPs announce one IP, and BGP picks the path',
+          'TCP proxies bounce every request through one central router in each region',
           'Load balancers run round-robin across continents',
         ],
         answer: 1,
@@ -1240,8 +1240,8 @@ export const EXTRA_PRACTICE = [
         q: 'What distinguishes a “deep module” from a “shallow module”?',
         options: [
           'Deep modules contain ten layers of inheritance',
-          'Deep modules expose a small, simple interface that hides substantial internal complexity',
-          'Deep modules live strictly in the database tier',
+          'A small interface that hides much complexity',
+          'Deep modules live strictly in the database tier, below all of the services',
           'Deep modules avoid any docstrings or comments',
         ],
         answer: 1,
@@ -1252,8 +1252,8 @@ export const EXTRA_PRACTICE = [
         q: 'In DDD, why should an Order aggregate reference a Customer by ID instead of embedding the full Customer entity?',
         options: [
           'JSON serializers forbid nested objects',
-          'It keeps transactional boundaries small and avoids massive lock contention across unrelated changes',
-          'Foreign keys stop working inside SQL databases',
+          'Small transactions and less lock contention',
+          'Foreign keys stop working inside SQL databases when an aggregate is large',
           'Value objects cannot store strings',
         ],
         answer: 1,
@@ -1263,8 +1263,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'You must refactor a critical legacy billing function that has zero tests. What is the safest first step?',
         options: [
-          'Rewrite the entire module cleanly over a weekend',
-          'Write characterization tests capturing its current inputs/outputs before changing internals',
+          'Rewrite the entire module cleanly over a weekend, then compare the results',
+          'Write tests that capture what it does now',
           'Delete branches that look unused right away',
           'Convert it straight to microservices first',
         ],
@@ -1302,8 +1302,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why does a naive first-come-first-served (FCFS) elevator controller perform terribly during rush hour?',
         options: [
           'It cannot open doors on floor 1',
-          'It thrashes up and down chasing requests across opposite directions instead of sweeping efficiently',
-          'Dual heaps only work for odd-numbered floors',
+          'It turns around again and again between calls',
+          'Dual heaps only work for buildings that have an odd number of floors',
           'Threads deadlock when two buttons light up',
         ],
         answer: 1,
@@ -1313,8 +1313,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'In Splitwise’s debt-simplification step, what greedy pairing reduces the total number of repayment transfers?',
         options: [
-          'Settle every original expense edge pairwise in reverse order',
-          'Compute net balances and match the largest debtor with the largest creditor using two heaps',
+          'Settle every original expense edge pairwise, in the reverse order of time',
+          'Match the largest debtor with the largest creditor',
           'Forward every user’s debt to the first group member',
           'Sort expenses alphabetically by note',
         ],
@@ -1369,9 +1369,9 @@ export const EXTRA_PRACTICE = [
         q: 'Why can leaving a transaction “idle in transaction” for hours cause severe Postgres bloat and wraparound risk?',
         options: [
           'It disables all B-Tree indexes globally',
-          'Its open snapshot prevents autovacuum from reclaiming newer dead tuples or advancing xmin',
+          'Autovacuum cannot remove newer dead tuples',
           'It doubles WAL segment file sizes every minute',
-          'It forces synchronous replication to stall on reads',
+          'It forces synchronous replication to stall on reads until the session ends',
         ],
         answer: 1,
         why: 'MVCC cannot remove dead row versions that an old open snapshot might still read; set idle_in_transaction_session_timeout.',
@@ -1400,9 +1400,9 @@ export const EXTRA_PRACTICE = [
         q: 'After scaling out from 1 app server to 2, shoppers randomly get logged out mid-checkout. Why?',
         options: [
           'Load balancers expire HTTPS cookies after 60 s',
-          'Sessions were stored in local process memory instead of a shared store or signed token',
+          'Sessions were in the memory of one server',
           'Horizontal scaling halves cookie byte limits',
-          'Two servers cannot share the same domain certificate',
+          'Two servers cannot share the same domain certificate, so cookies are refused',
         ],
         answer: 1,
         why: 'A server without shared session state has never seen logins created on its sibling. Keep servers stateless.',
@@ -1412,9 +1412,9 @@ export const EXTRA_PRACTICE = [
         q: 'A hot homepage cache key expires and 5,000 concurrent requests hammer the database with identical queries. Best fix?',
         options: [
           'Lower every TTL to 5 seconds',
-          'Use singleflight / request coalescing so one request refills while the others wait',
+          'Let one request refill, and the others wait',
           'Add more stateless app servers',
-          'Disable caching on popular items',
+          'Disable caching on popular items, so that they can never expire together',
         ],
         answer: 1,
         why: 'Coalescing (plus optional jittered TTLs or early refresh) prevents a thundering herd cache stampede.',
@@ -1423,8 +1423,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'You overwrite logo.png on the CDN, yet returning visitors still see the old logo for hours. Cleanest permanent fix?',
         options: [
-          'Set Cache-Control: no-store on all static assets',
-          'Include a content hash in the filename (logo.a8f31c.png) with immutable long caching',
+          'Set Cache-Control: no-store on all static assets, so nothing is ever old',
+          'A content hash in the file name, cached for long',
           'Purge browsers manually via cookies',
           'Drop TTLs to 10 seconds globally',
         ],
@@ -1447,8 +1447,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Users update their bio, reload immediately, and briefly see the old bio served by an async replica. Cleanest fix?',
         options: [
-          'Send every read in the app to the primary forever',
-          'Route only that user’s reads to the primary for a few seconds (read-your-writes)',
+          'Send every read in the app to the primary forever, and drop the replicas',
+          'Send that user’s reads to the primary for seconds',
           'Promote the lagging follower immediately',
           'Make writes wait for every analytics replica',
         ],
@@ -1474,9 +1474,9 @@ export const EXTRA_PRACTICE = [
         q: 'An old Raft leader wakes from a long GC pause still believing it holds the lock and tries to overwrite storage. What stops corruption?',
         options: [
           'A longer client timeout',
-          'Monotonic fencing tokens rejected by storage when older than the highest token seen',
+          'Storage rejects tokens older than the newest',
           'DNS TTL reduction to 1 second',
-          'Periodic leader restarts every hour',
+          'Periodic leader restarts every hour, so that no leader can become too old',
         ],
         answer: 1,
         why: 'Lease checks inside the client pause with the client; only storage rejecting stale fencing tokens defeats zombie leaders.',
@@ -1517,8 +1517,8 @@ export const EXTRA_PRACTICE = [
         q: 'Orders commits a row in Postgres, then crashes before publishing OrderCreated to Kafka. What guarantees zero lost events?',
         options: [
           'Publish to Kafka before committing SQL',
-          'Write the event into an outbox table in the same DB transaction and relay asynchronously',
-          'Retry the Kafka call three times in memory',
+          'Save the event in an outbox, relay it later',
+          'Retry the Kafka call three times in memory before the request returns',
           'Increase Kafka producer batch size',
         ],
         answer: 1,
@@ -1529,8 +1529,8 @@ export const EXTRA_PRACTICE = [
         q: 'Users uploading 2 GB videos through your API servers choke everyone else’s page loads. Best architectural change?',
         options: [
           'Store MP4 blobs inside Postgres BYTEA columns',
-          'Issue short-lived presigned URLs so clients upload multipart directly to object storage',
-          'Compress videos synchronously inside API threads',
+          'Presigned URLs for direct multipart uploads',
+          'Compress videos synchronously inside API threads before they are stored',
           'Add 10× more API replicas',
         ],
         answer: 1,
@@ -1559,8 +1559,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'A travel saga books Flight, then Hotel, then Car fails with “sold out”. What happens next?',
         options: [
-          'Hold row locks across all three DBs indefinitely',
-          'Run compensating actions in reverse order: cancel Hotel, then cancel Flight',
+          'Hold row locks across all three databases until the car is available again',
+          'Cancel the hotel, then cancel the flight',
           'Retry the Car booking every 10 ms forever',
           'Roll back all three with a single BEGIN/COMMIT',
         ],
@@ -1571,8 +1571,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'How does shuffle sharding contain noisy-neighbor outages without buying dedicated hardware per tenant?',
         options: [
-          'Put every customer on one giant global cluster',
-          'Assign each tenant a random subset (e.g., 2 of 8) of workers so overlap between tenants is tiny',
+          'Put every customer on one giant global cluster with a lot of spare capacity',
+          'Give each tenant a random 2 of the 8 workers',
           'Throttle every tenant globally when one spikes',
           'Disable health checks across zones',
         ],
@@ -1584,8 +1584,8 @@ export const EXTRA_PRACTICE = [
         q: 'Ten API gateways keep rate-limit counters in their own local RAM. What can a determined client achieve?',
         options: [
           'One-tenth of the allowed quota',
-          'Up to 10× the limit by spreading requests across all gateways',
-          'Exact global limiting automatically',
+          'Up to 10× the limit, spread over the gateways',
+          'Exact global limiting, because each gateway knows the counters of the others',
           'Zero requests get through',
         ],
         answer: 1,
@@ -1607,8 +1607,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Team A owns Orders; Team B owns Inventory and keeps accidentally renaming JSON fields that break Orders. Best automated catch?',
         options: [
-          'Run more mocked unit tests inside Orders',
-          'A consumer-driven contract test verified inside Inventory’s CI pipeline',
+          'Run more mocked unit tests inside Orders, with a larger set of fake answers',
+          'A contract test that runs in Inventory’s CI',
           'Manual Friday staging clicks',
           'Longer end-to-end timeouts',
         ],
@@ -1620,9 +1620,9 @@ export const EXTRA_PRACTICE = [
         q: 'v42 renames column name → full_name in one migration. What breaks during a rolling deploy?',
         options: [
           'Postgres rejects column renames under load',
-          'Old v41 pods still handling requests query name and crash immediately',
+          'Old v41 pods still query name, and crash',
           'TLS certificates invalidate on schema changes',
-          'Nothing breaks because migrations run atomically',
+          'Nothing breaks, because migrations run atomically with the rollout of the pods',
         ],
         answer: 1,
         why: 'Old and new code coexist during rollout. Use expand-and-contract: add column, dual-write, backfill, switch reads, then drop old.',
@@ -1675,9 +1675,9 @@ export const EXTRA_PRACTICE = [
         q: 'Which alert genuinely warrants waking up the on-call engineer at 3 a.m.?',
         options: [
           'One worker hit 81% CPU for 2 minutes',
-          'Checkout errors are burning the 30-day SLO error budget 14× faster than sustainable',
+          'Errors burn the 30-day budget 14× too fast',
           'Disk usage crossed 50% full',
-          'A single pod restarted cleanly during rollout',
+          'A single pod restarted cleanly during a rollout, and no request has failed',
         ],
         answer: 1,
         why: 'Page on user-facing symptom burn rates, not noisy internal causes — alert fatigue kills real incident response.',
@@ -1686,8 +1686,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What is the strongest class of action item to emerge from a blameless postmortem?',
         options: [
-          'Remind engineers to “be more careful next time”',
-          'Add an automated guardrail, schema check, or rollback gate that structurally prevents recurrence',
+          'Remind engineers to “be more careful next time” in the next team meeting',
+          'Add an automatic check that blocks a repeat',
           'Require three extra manual manager sign-offs',
           'Ban deploys on Thursdays indefinitely',
         ],
@@ -1698,8 +1698,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Which metric best reveals whether cloud infrastructure spend is actually healthy as a company grows?',
         options: [
-          'Raw monthly AWS bill in isolation',
-          'Unit cost (e.g., cloud cost per 1M requests or per active customer)',
+          'Raw monthly AWS bill in isolation, compared with the bill of the last month',
+          'Cost per active customer or per 1M requests',
           'Total number of EC2 instances',
           'Average office Wi-Fi speed',
         ],
@@ -1742,9 +1742,9 @@ export const EXTRA_PRACTICE = [
         q: 'With envelope encryption in KMS, how do you rotate the master key protecting 50 TB of customer files?',
         options: [
           'Decrypt and re-encrypt all 50 TB sequentially',
-          'Re-wrap only the tiny encrypted data keys (DEKs) with the new master key',
+          'Re-wrap only the small data keys (DEKs)',
           'Delete historical snapshots before rotating',
-          'Move files out of object storage into local RAM',
+          'Move files out of object storage into local RAM and encrypt them all again',
         ],
         answer: 1,
         why: 'Only kilobytes of DEKs are wrapped by the KMS master key, turning rotation into an instant, cheap operation.',
@@ -1779,8 +1779,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What makes optimistic UI genuinely safe when a user taps “Like” or moves a Kanban card?',
         options: [
-          'Hide failed network errors forever',
-          'Apply locally immediately, snapshot prior state, and roll back cleanly with feedback on failure',
+          'Hide failed network errors forever, so that the user is never interrupted',
+          'Show it now, and roll back if it fails',
           'Disable the button for 10 seconds',
           'Skip server validation altogether',
         ],
@@ -1792,8 +1792,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why does firing tiny analytics pings every 10 seconds drain phone batteries far worse than batching them once per minute?',
         options: [
           'JSON encoding disables the GPU',
-          'Each ping keeps the cellular radio awake through an expensive high-power tail state',
-          'Mobile OSes re-run DNS from root servers every 10 s',
+          'Each ping keeps the radio in a high-power state',
+          'Mobile OSes re-run DNS from the root servers every 10 s for each open app',
           'TLS certificates expire faster over LTE',
         ],
         answer: 1,
@@ -1804,8 +1804,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why do Hybrid Logical Clocks (HLCs) beat raw device wall clocks for ordering offline edits?',
         options: [
           'HLCs compress SQLite databases by 10×',
-          'HLCs combine physical time with a logical counter so causal order survives clock skew',
-          'HLCs eliminate the need for an outbox queue',
+          'They keep causal order when clocks differ',
+          'HLCs eliminate the need for an outbox queue on devices that are offline',
           'HLCs disable concurrent editing offline',
         ],
         answer: 1,
@@ -1827,9 +1827,9 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Why does Debezium CDC capture hard DELETEs that hourly SELECT * WHERE updated_at > ? polling misses?',
         options: [
-          'It reads every committed change straight from the database Write-Ahead Log (WAL)',
+          'It reads committed changes from the WAL',
           'It disables soft deletes automatically',
-          'It runs full table scans every millisecond',
+          'It runs full table scans every millisecond and compares them with the last one',
           'It parses HTTP access logs instead of SQL',
         ],
         answer: 0,
@@ -1847,8 +1847,8 @@ export const EXTRA_PRACTICE = [
         q: 'What does the Write-Audit-Publish (WAP) pattern prevent inside a production DAG?',
         options: [
           'Running backfills in parallel',
-          'Exposing broken or duplicate partitions to dashboards before quality checks pass',
-          'Storing Parquet files in object storage',
+          'Dashboards see bad data before the checks pass',
+          'Storing Parquet files in object storage without a second copy in a database',
           'Compacting small files overnight',
         ],
         answer: 1,
@@ -1890,9 +1890,9 @@ export const EXTRA_PRACTICE = [
         q: 'What specific problem does PagedAttention solve inside LLM serving engines like vLLM?',
         options: [
           'Eliminates model weight quantization loss',
-          'Splits KV cache into fixed non-contiguous blocks to stop VRAM fragmentation and share prefixes',
+          'It stores the KV cache in small fixed blocks',
           'Compresses output JSON tokens on the CPU',
-          'Routes prompts automatically to cheaper APIs',
+          'Routes prompts automatically to cheaper APIs when the GPU memory is full',
         ],
         answer: 1,
         why: 'Pre-allocating contiguous max-context KV slabs wastes huge VRAM; paging lets continuous batching pack far more concurrent streams.',
@@ -1914,8 +1914,8 @@ export const EXTRA_PRACTICE = [
         q: 'Which statement best captures when LoRA fine-tuning beats jumping straight to full retraining?',
         options: [
           'Adding up-to-date daily facts to an assistant',
-          'Adapting style, format, or narrow skills cheaply by training tiny low-rank adapter matrices',
-          'Preventing prompt injection without policy gates',
+          'Teaching style or format with small adapters',
+          'Preventing prompt injection without policy gates or limits on the tools',
           'Fixing broken RAG chunk boundaries',
         ],
         answer: 1,
@@ -1937,8 +1937,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'How can serving stacks guarantee 100% syntactically valid JSON matching a strict schema without retry loops?',
         options: [
-          'Begging the model with “output valid JSON only”',
-          'FSM / grammar-constrained token masking that zeroes out invalid next tokens at decode time',
+          'Begging the model with “output valid JSON only” at the start and the end',
+          'Mask the tokens that the grammar forbids',
           'Raising temperature from 0 to 1.2',
           'Parsing broken strings with regex fallback',
         ],
@@ -1950,8 +1950,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why do production RAG stacks fuse dense vector search (HNSW) with BM25 via Reciprocal Rank Fusion (RRF)?',
         options: [
           'BM25 removes the need for an embedding model',
-          'Vectors miss exact SKUs, names, and error codes while BM25 misses paraphrases',
-          'RRF guarantees zero hallucinations on its own',
+          'Vectors miss exact codes, BM25 misses paraphrases',
+          'RRF guarantees zero hallucinations on its own, for each type of document',
           'HNSW cannot apply metadata filters',
         ],
         answer: 1,
@@ -1973,9 +1973,9 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Why do real-time voice AI agents prefer WebRTC over plain TCP WebSockets across lossy mobile networks?',
         options: [
-          'WebRTC avoids head-of-line blocking on lost audio packets and includes built-in jitter/echo handling',
+          'A lost packet does not block the audio after it',
           'WebSockets cannot carry binary frames',
-          'WebRTC runs speech-to-text entirely inside DNS',
+          'WebRTC runs speech-to-text entirely inside DNS, so the server does no work',
           'Voice agents require zero latency buffering',
         ],
         answer: 0,
@@ -1997,8 +1997,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'When should you prefer a deterministic workflow over an open-ended autonomous agent loop?',
         options: [
-          'Never — agents always outperform fixed pipelines',
-          'Whenever the task steps are known up front and predictability, latency, and cost matter',
+          'Never — agents always outperform fixed pipelines when the model is good',
+          'When the steps are known in advance',
           'Only when you lack a database',
           'Only for offline image generation',
         ],
@@ -2010,9 +2010,9 @@ export const EXTRA_PRACTICE = [
         q: 'Why should untrusted code generated by an autonomous agent execute inside an ephemeral microVM (e.g., Firecracker) rather than on the API host?',
         options: [
           'MicroVMs speed up Python math by 50×',
-          'Strong kernel isolation prevents a bad command or exploit from stealing host secrets or hitting internal VPCs',
+          'A bad command cannot reach host secrets',
           'JSON schemas require VM snapshots',
-          'Standard containers disable stdout logging',
+          'Standard containers disable stdout logging, so you cannot see what the tool did',
         ],
         answer: 1,
         why: 'Hard sandbox boundaries limit blast radius when an agent executes arbitrary code or fetches untrusted packages.',
@@ -2022,8 +2022,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why does training an ML model with a naive SQL JOIN instead of a point-in-time (as-of) feature join ruin production accuracy?',
         options: [
           'It doubles Parquet file size on S3',
-          'Future feature values leak backward into historical labels, producing fake offline AUC',
-          'Online Redis stores cannot sort strings',
+          'Future values leak into the training labels',
+          'Online Redis stores cannot sort strings, so each lookup returns a random row',
           'SQL cannot join more than two tables',
         ],
         answer: 1,
@@ -2034,8 +2034,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why do binary Pass/Fail eval graders typically outperform 1–5 Likert LLM judge scales?',
         options: [
           'Binary judges run 100× fewer tokens',
-          'Engineers agree far more consistently on sharp Pass/Fail criteria, enabling clean TPR/TNR calibration',
-          '1–5 scales cannot run inside GitHub Actions',
+          'People agree more often on Pass or Fail',
+          '1–5 scales cannot run inside GitHub Actions, because a job returns only 0 or 1',
           'Binary graders need zero human labels ever',
         ],
         answer: 1,
@@ -2058,8 +2058,8 @@ export const EXTRA_PRACTICE = [
         q: 'What is the primary job of an Anti-Corruption Layer (ACL) when syncing with five quirky legacy ERPs?',
         options: [
           'Bypass TLS certificate checks on older APIs',
-          'Translate external schemas and quirks into one clean canonical internal domain model',
-          'Cache every ERP write permanently in the browser',
+          'Translate foreign schemas into your own model',
+          'Cache every ERP write permanently in the browser, so the ERP is never needed',
           'Replace your primary SQL database with SOAP',
         ],
         answer: 1,
@@ -2069,8 +2069,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What should a webhook receiver do synchronously before immediately returning 200 OK?',
         options: [
-          'Run full ETL, send emails, and call an LLM summary',
-          'Verify the HMAC signature (+ timestamp replay check) and enqueue the event durably',
+          'Run full ETL, send emails, and call an LLM summary before you send the answer',
+          'Verify the signature and store the event',
           'Rebuild full-text search indexes inline',
           'Download every referenced PDF first',
         ],
@@ -2080,7 +2080,7 @@ export const EXTRA_PRACTICE = [
       },
       {
         q: 'SAML/OIDC handles login. What handles immediate offboarding when an enterprise employee leaves?',
-        options: ['Shorter CSS timeouts', 'SCIM 2.0 deprovisioning paired with active session revocation', 'Lower DNS TTLs', 'Weekly CSV diffs'],
+        options: ['Shorter CSS timeouts, so that the page of the user closes after some minutes', 'SCIM removal that also ends the sessions', 'Lower DNS TTLs', 'Weekly CSV diffs'],
         answer: 1,
         why: 'Without SCIM + token revocation, a departing employee keeps working on an active session long after Okta disables their account.',
         see: 'enterprise-auth/3',
@@ -2108,8 +2108,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why do strong Forward Deployed Engineers ship a messy vertical slice by Day 3 instead of polishing layers for weeks?',
         options: [
           'To skip production hardening permanently',
-          'To prove or kill the riskiest assumption against real dirty customer data immediately',
-          'To avoid writing specs or success metrics',
+          'To test the riskiest assumption on real data',
+          'To avoid writing specs or success metrics in the first month of the project',
           'To hide APIs from customer operators',
         ],
         answer: 1,
@@ -2119,8 +2119,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What unblocks enterprise InfoSec teams fastest at kickoff?',
         options: [
-          'Saying “we run on a major cloud, don’t worry”',
-          'A concrete Trust Pack: data-flow map, TLS/KMS proof, SSO/SCIM posture, SOC 2 & SBOM',
+          'Saying “we run on a major cloud, don’t worry” and sending a link to its site',
+          'A Trust Pack with evidence and reports',
           'Giving every stakeholder super-admin access',
           'Turning off audit logs for pilot speed',
         ],
@@ -2132,8 +2132,8 @@ export const EXTRA_PRACTICE = [
         q: 'When deploying into an air-gapped factory or bank with zero outbound internet, what breaks first if forgotten?',
         options: [
           'Local Linux cron jobs',
-          'Hidden phone-home calls (CDN fonts, npm fetches, remote model/telemetry endpoints)',
-          'Static SVG icons inlined in HTML',
+          'Hidden calls to fonts, packages and model APIs',
+          'Static SVG icons inlined in HTML, because the browser cannot draw them offline',
           'Signed offline container digests',
         ],
         answer: 1,
@@ -2168,9 +2168,9 @@ export const EXTRA_PRACTICE = [
         q: 'Why do most URL shorteners reply with 302 (temporary) instead of 301 (permanent) when click analytics matter?',
         options: [
           '302 compresses headers smaller',
-          '301 gets cached permanently by browsers, bypassing your servers so clicks cannot be counted or links updated',
+          'Browsers cache a 301, so clicks are not counted',
           '301 is blocked over HTTPS',
-          '302 enables consistent hashing automatically',
+          '302 enables consistent hashing automatically in all of the modern browsers',
         ],
         answer: 1,
         why: '301 saves origin load, but sacrifices click metrics, A/B redirects, and quick target fixes.',
@@ -2179,8 +2179,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'How does search autocomplete serve sub-50 ms keystroke suggestions without hammering the live Trie with write locks?',
         options: [
-          'Run LIKE %prefix% directly on Postgres per keystroke',
-          'Aggregate query logs asynchronously and swap immutable precomputed Top-K Trie snapshots into RAM',
+          'Run LIKE %prefix% directly on Postgres per keystroke, with a larger server',
+          'Swap in precomputed Top-K trie snapshots',
           'Lock the global Trie on every search term write',
           'Store all query counts inside browser localStorage',
         ],
@@ -2192,8 +2192,8 @@ export const EXTRA_PRACTICE = [
         q: 'In a distributed notification service, why should OTP login codes never share the exact same queue as bulk marketing blasts?',
         options: [
           'Email templates differ in font size',
-          'A 2M-user promo campaign would head-of-line block time-critical OTPs behind slow backlog drain',
-          'Push providers forbid JSON inside bulk queues',
+          'A large campaign would block urgent codes',
+          'Push providers forbid JSON inside bulk queues, so two formats are necessary',
           'SMS gateways only accept alphabetical sorting',
         ],
         answer: 1,
@@ -2240,8 +2240,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why does Dropbox split files into hashed chunks (CDC) instead of re-uploading whole files on every edit?',
         options: [
           'Chunking bypasses TLS overhead',
-          'Only changed chunks upload (delta sync), and identical chunks deduplicate globally',
-          'Object stores reject files larger than 4 MB',
+          'Only changed chunks are sent and stored',
+          'Object stores reject files larger than 4 MB, so each file must be cut first',
           'S3 cannot calculate MD5 checksums on PDFs',
         ],
         answer: 1,
@@ -2264,8 +2264,8 @@ export const EXTRA_PRACTICE = [
         q: 'Why do Google Docs / Figma-style editors keep sticky WebSocket rooms alongside OT or CRDT merge logic?',
         options: [
           'CRDTs refuse to run over HTTPS',
-          'Routing one document’s live editors to one room cuts broadcast hops while CRDTs merge offline reconnects conflict-free',
-          'Sticky rooms replace durable snapshots forever',
+          'Fewer broadcast hops, and CRDTs merge offline edits',
+          'Sticky rooms replace durable snapshots forever, so no storage is necessary',
           'OT automatically encrypts document ACLs',
         ],
         answer: 1,
@@ -2288,9 +2288,9 @@ export const EXTRA_PRACTICE = [
         q: 'What prevents double-charging a customer when a payment gateway call times out and retries?',
         options: [
           'Doubling SQL connection pool limits',
-          'Forwarding a client-generated Idempotency-Key stored atomically with the payment result',
+          'An Idempotency-Key stored with the result',
           'Retrying immediately with no backoff',
-          'Deleting pending ledger rows on timeout',
+          'Deleting pending ledger rows on timeout, so that the next try starts clean',
         ],
         answer: 1,
         why: 'Timeouts mean “unknown outcome”. Reusing the exact key lets the processor return the original result instead of charging twice.',
@@ -2311,8 +2311,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'Card fraud scoring must finish inside a 50 ms p99 budget. Why avoid querying raw OLTP SQL joins inline?',
         options: [
-          'SQL cannot compare numbers over 1,000',
-          'Precomputed sliding-window velocity counters in an online feature store return in <5 ms with predictable tail latency',
+          'SQL cannot compare numbers over 1,000 in the time that a payment permits',
+          'Precomputed counters answer in under 5 ms',
           'Kafka topics only accept batch CSVs',
           'ML models cannot run behind HTTP',
         ],
@@ -2323,8 +2323,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What is the #1 security failure mode in a naive V1 Enterprise AI Copilot?',
         options: [
-          'Using Markdown instead of HTML responses',
-          'Indexing all company docs in one flat vector store without pre-retrieval ACL enforcement',
+          'Using Markdown instead of HTML responses in the chat window of the copilot',
+          'One flat index with no access check first',
           'Streaming tokens via SSE',
           'Caching public FAQ answers in Redis',
         ],
@@ -2348,8 +2348,8 @@ export const EXTRA_PRACTICE = [
         q: 'An AI assistant has proposed three speculative patches that didn’t fix a production bug. What is the higher-leverage move?',
         options: [
           'Ask it for five more guesses in parallel',
-          'Stop prompting and run a structured repro + binary search to isolate the actual failing invariant',
-          'Merge all three patches behind a feature flag',
+          'Stop, make a small repro, and halve the search',
+          'Merge all three patches behind a feature flag and watch the errors for a week',
           'Increase test retries in CI',
         ],
         answer: 1,
@@ -2359,8 +2359,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What turns an AI coding tool from a chaotic code generator into a reliable force multiplier?',
         options: [
-          'Vague one-line prompts on giant multi-module rewrites',
-          'Spec-first vertical slices backed by tight repo harnesses (types, tests, linters) for fast feedback',
+          'Vague one-line prompts on giant multi-module rewrites, with a review at the end',
+          'Small specified slices with fast checks',
           'Turning off code review on AI-authored PRs',
           'Deleting existing architecture docs',
         ],
@@ -2371,8 +2371,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'You have 5 minutes to review a large AI-generated PR. Which layer deserves your eyes FIRST?',
         options: [
-          'Variable naming style and comment wording',
-          'Auth/tenant checks, concurrency/state invariants, swallowed errors, and fake mocked tests',
+          'Variable naming style and comment wording, because they show the real quality',
+          'Access checks, races, hidden errors, fake tests',
           'Whitespace alignment',
           'Whether helper functions use arrow syntax',
         ],
@@ -2383,8 +2383,8 @@ export const EXTRA_PRACTICE = [
       {
         q: 'What makes a 1-page RFC/ADR genuinely persuasive to senior engineers and stakeholders?',
         options: [
-          'Ten pages of generic background prose with one hidden choice',
-          'Explicit constraints, real numbers, alternatives seriously considered, trade-offs, and a clear recommendation',
+          'Ten pages of generic background prose with one hidden choice near the end',
+          'Limits, numbers, options and a clear choice',
           'Omitting risks so the proposal looks cleaner',
           'Copying unedited boilerplate from an old doc',
         ],

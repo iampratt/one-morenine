@@ -119,7 +119,7 @@ var kt = { id: `cdn`, title: `Content Delivery`, summary: `Copy what everyone do
           <li><b>Versioned file names</b> let you cache for a year and still update instantly.</li>
           <li>The edge absorbs <b>spikes</b> and shields the origin.</li>
           <li>Never cache <b>personal pages</b> publicly; add an <b>origin shield</b> at scale.</li>
-        </ul>`], callout: { kind: `next`, text: `That wraps up Scaling. Next module: <b>Data & Storage</b>, starting with SQL vs NoSQL.` }, metrics: { lon: 12, syd: 15, origin: 900, hitRate: 96 }, scene: { entities: { lon: bt(), syd: xt(), origin: St(loadState(0.15)), ...wt() }, links: Dt, flows: Ot(0.96, 0.96) } }] };
+        </ul>`], callout: { kind: `next`, text: `Next module: <b>Distributed Data</b>, starting with replication.` }, metrics: { lon: 12, syd: 15, origin: 900, hitRate: 96 }, scene: { entities: { lon: bt(), syd: xt(), origin: St(loadState(0.15)), ...wt() }, links: Dt, flows: Ot(0.96, 0.96) } }] };
 var At = { x0: -4.5, x1: 4.5, y0: -16, y1: -10 };
 var jt = { x0: -16, x1: -8, y0: -4, y1: 4 };
 var Mt = () => crowdAt(At, 11, `1M users`);
@@ -304,7 +304,7 @@ var fo = { id: `consensus`, title: `Consensus & Leader Election`, summary: `How 
           <li><b>Terms</b> order the leaders: a higher term wins and a stale leader steps down.</li>
           <li>A write is <b>committed</b> once a majority has logged it — never before.</li>
           <li>Run <b>3 or 5</b> nodes across zones, and use <b>fencing tokens</b> for anything outside the log.</li>
-        </ul>`], callout: { kind: `next`, text: `Next up: <b>Transactions & Isolation</b> — keeping one database correct when many requests change it at once.` }, metrics: { leaders: 1, term: 3, writes: `ok`, canLose: `1 of 3` }, scene: { entities: { app1: Qa(), a: M(`a`, [to]), b: M(`b`, [to]), c: M(`c`, [eo(3)]) }, links: uo(), flows: [io([`w1c`], 0.7), ao([`ca`, `cb`], `write`, 0.7)] } }] };
+        </ul>`], callout: { kind: `next`, text: `Next module: <b>APIs, Events & Async</b>, starting with REST, GraphQL and RPC.` }, metrics: { leaders: 1, term: 3, writes: `ok`, canLose: `1 of 3` }, scene: { entities: { app1: Qa(), a: M(`a`, [to]), b: M(`b`, [to]), c: M(`c`, [eo(3)]) }, links: uo(), flows: [io([`w1c`], 0.7), ao([`ca`, `cb`], `write`, 0.7)] } }] };
 var Co = { x0: -4.5, x1: 4.5, y0: -22, y1: -16 };
 var wo = (e2 = `people sharing photos`) => crowdAt(Co, 11, e2);
 var To = (e2 = {}) => blockAt(0, -6, { label: [`App`, `Servers`], ...e2 });
@@ -325,7 +325,7 @@ var Io = { id: `files`, title: `Files & Media`, summary: `Photos and videos don�
           <li><b>Workers</b> make thumbnails, sizes and transcodes — and strip what shouldn’t be shared.</li>
           <li>Serve through a <b>CDN</b> with versioned keys; stream video in <b>adaptive</b> segments.</li>
           <li>Keep rows and files <b>in step</b>, move old files to <b>cheaper classes</b>, and keep buckets <b>private</b>.</li>
-        </ul>`], callout: { kind: `next`, text: `That completes Data & Storage. Next module: <b>Communication</b> — how services talk to each other.` }, metrics: { ...Fo, storeCost: `≈ $6,300` }, scene: { entities: Mo(), links: No(), flows: Po() } }] };
+        </ul>`], callout: { kind: `next`, text: `Next module: <b>Distributed Architecture</b>, starting with monoliths and microservices.` }, metrics: { ...Fo, storeCost: `≈ $6,300` }, scene: { entities: Mo(), links: No(), flows: Po() } }] };
 var Lo = (e2 = []) => y(0, -19, { form: `phone`, w: 5, d: 5, label: `mobile app`, tags: e2 });
 var Ro = (e2 = {}) => blockAt(0, -7, { label: [`REST`, `API`], glyph: `globe`, tags: [{ text: `GET /users/42/followers` }, { text: `GET /users/42/posts` }, { text: `GET /users/42` }], ...e2 });
 var zo = (e2 = {}) => blockAt(0, -7, { color: `purple`, label: [`GraphQL`], sub: `one endpoint`, glyph: `braces`, ...e2 });
@@ -411,7 +411,7 @@ var Ps = { id: `realtime`, title: `Real-time Updates`, summary: `How the server 
             <tr><td><b>SSE</b></td><td>Low</td><td>Server → client</td></tr>
             <tr><td><b>WebSocket</b></td><td>Lowest</td><td>Both ways</td></tr>
           </tbody>
-        </table>`, `Persistent connections need many servers at scale, joined by <b>pub/sub</b>. <b>Store</b> every message first, so offline users catch up when they return.`], callout: { kind: `next`, text: `That completes Communication. Next module: <b>Reliability</b> — starting with redundancy and failover.` }, metrics: { delay: `< 30 ms`, rpm: 0, wasted: 0, conns: `1M on 20 servers` }, scene: { entities: { ...js() }, links: Ms, flows: Ns } }] };
+        </table>`, `Persistent connections need many servers at scale, joined by <b>pub/sub</b>. <b>Store</b> every message first, so offline users catch up when they return.`], callout: { kind: `next`, text: `Next up: <b>Object Storage & Video</b> — how to store and serve large files.` }, metrics: { delay: `< 30 ms`, rpm: 0, wasted: 0, conns: `1M on 20 servers` }, scene: { entities: { ...js() }, links: Ms, flows: Ns } }] };
 var hc = { x0: -4.5, x1: 4.5, y0: -23, y1: -17 };
 var gc = (e2 = `shoppers`) => crowdAt(hc, 11, e2);
 var _c = (e2 = {}) => blockAt(0, -10, { color: `orange`, glyph: `cart`, label: [`Order`, `Service`], ...e2 });
@@ -426,7 +426,7 @@ var Sc = { id: `timeouts-retries`, title: `Timeouts & Retries`, summary: `Callin
           <li>A <b>circuit breaker</b> stops hammering a service that is down.</li>
           <li>Retried operations must be <b>idempotent</b>.</li>
           <li>Propagate <b>deadlines</b>; isolate dependencies with <b>bulkheads</b>.</li>
-        </ul>`], callout: { kind: `next`, text: `Next up: <b>Observability</b> — how you’d find out payments was slow in the first place.` }, metrics: { success: 99, p99: 180, payLoad: `1×`, threads: `30 / 200 busy` }, scene: { entities: { shoppers: gc(), order: _c(loadState(0.35)), br: yc([{ text: `CLOSED`, tone: `green`, icon: `check` }]), pay: vc(loadState(0.5)) }, links: I.viaBreaker(), flows: [{ route: [`uo`], rate: 1.8, bounce: true }, { route: [`ob`, `bp`], rate: 1.8, bounce: true }] } }] };
+        </ul>`], callout: { kind: `next`, text: `Next module: <b>Cloud & Delivery</b>, starting with testing and contracts.` }, metrics: { success: 99, p99: 180, payLoad: `1×`, threads: `30 / 200 busy` }, scene: { entities: { shoppers: gc(), order: _c(loadState(0.35)), br: yc([{ text: `CLOSED`, tone: `green`, icon: `check` }]), pay: vc(loadState(0.5)) }, links: I.viaBreaker(), flows: [{ route: [`uo`], rate: 1.8, bounce: true }, { route: [`ob`, `bp`], rate: 1.8, bounce: true }] } }] };
 var Nc = { x0: -4.5, x1: 4.5, y0: -25, y1: -19 };
 var Pc = () => crowdAt(Nc, 13, `shoppers`);
 var Fc = (e2, t2 = {}) => blockAt(e2, 0, { s: 5.5, h: 60, color: `orange`, glyph: `box`, label: [`Monolith`], sub: `all features`, ...t2 });
@@ -498,7 +498,7 @@ var bl = { id: `sagas`, title: `Sagas & Distributed Transactions`, summary: `One
           <li>A <b>saga</b> commits step by step and runs <b>compensations</b> on failure.</li>
           <li><b>Orchestrate</b> or <b>choreograph</b>; make every step <b>idempotent</b>.</li>
           <li>Compensations must <b>eventually succeed</b>; a timeout means <b>unknown</b>, not failed.</li>
-        </ul>`], callout: { kind: `next`, text: `Next up: <b>Batch & Stream Processing</b> — crunching huge volumes of events, overnight or as they happen.` }, metrics: { allOrNothing: `eventually`, blocked: `none`, coord: `orchestrator` }, scene: { entities: { trav: pl([{ text: `trip confirmed`, tone: `green`, icon: `check` }]), trip: ml({ label: [`Saga`, `Orchestrator`] }), odb: b(-11, -9, { r: 1.5, h: 30, glyph: `listOrdered`, label: `saga state` }), ...hl({ fl: { tags: [_l(`flight`)] }, ho: { tags: [_l(`room`)] }, car: { tags: [_l(`car`)] } }), ...gl() }, links: { ...z.ut, so: linkOf(`trip`, `odb`, [`trip`, `odb`], { heads: `both` }), ...z.calls(), ...z.dbs() }, flows: [...yl(`t`), { route: [`so`], kind: `write`, rate: 1.2 }] } }] };
+        </ul>`], callout: { kind: `next`, text: `Next up: <b>Redundancy & Cells</b> — how to survive the loss of a server, a zone or a region.` }, metrics: { allOrNothing: `eventually`, blocked: `none`, coord: `orchestrator` }, scene: { entities: { trav: pl([{ text: `trip confirmed`, tone: `green`, icon: `check` }]), trip: ml({ label: [`Saga`, `Orchestrator`] }), odb: b(-11, -9, { r: 1.5, h: 30, glyph: `listOrdered`, label: `saga state` }), ...hl({ fl: { tags: [_l(`flight`)] }, ho: { tags: [_l(`room`)] }, car: { tags: [_l(`car`)] } }), ...gl() }, links: { ...z.ut, so: linkOf(`trip`, `odb`, [`trip`, `odb`], { heads: `both` }), ...z.calls(), ...z.dbs() }, flows: [...yl(`t`), { route: [`so`], kind: `write`, rate: 1.2 }] } }] };
 var xl = { x0: -4.5, x1: 4.5, y0: -25, y1: -19 };
 var Sl = { x0: -16, x1: -6, y0: -3, y1: 9 };
 var Cl = () => crowdAt(xl, 13, `viewers`);
@@ -524,7 +524,7 @@ var jl = { id: `batch-stream`, title: `Batch & Stream Processing`, summary: `Cru
           <li><b>Stream</b>: process events as they arrive — seconds old, more moving parts.</li>
           <li>Watch for <b>skewed keys</b> (combine, salt) and <b>consumer lag</b> (add partitions and processors).</li>
           <li>Handle <b>late</b> and <b>duplicate</b> events; many systems run <b>both</b>.</li>
-        </ul>`], callout: { kind: `next`, text: `That completes Architecture. Next module: <b>Security</b> — starting with authentication.` }, metrics: { freshness: `5 s`, prodLoad: 30, eventsDay: `2 billion`, exact: `yes` }, scene: { entities: { viewers: Cl(), app: wl(), prod: Tl(loadState(0.3)), dash: El(), ...Dl(`NIGHTLY · EXACT`), ...Ol() }, links: { ...B.base, ...B.batch, ...B.stream }, flows: [V.base, ...V.batch, ...V.stream] } }] };
+        </ul>`], callout: { kind: `next`, text: `Next up: <b>Change Data Capture</b> — how to send each database change to other systems.` }, metrics: { freshness: `5 s`, prodLoad: 30, eventsDay: `2 billion`, exact: `yes` }, scene: { entities: { viewers: Cl(), app: wl(), prod: Tl(loadState(0.3)), dash: El(), ...Dl(`NIGHTLY · EXACT`), ...Ol() }, links: { ...B.base, ...B.batch, ...B.stream }, flows: [V.base, ...V.batch, ...V.stream] } }] };
 var Ml = (e2 = []) => y(0, -19, { label: `Alice`, tags: e2 });
 var Nl = (e2 = {}) => blockAt(0, -7, { color: `orange`, glyph: `keyhole`, label: [`Login`, `Service`], ...e2 });
 var Pl = (e2 = [], t2 = {}) => b(0, 5, { r: 2, h: 42, glyph: `user`, label: `users table`, tags: e2, ...t2 });
@@ -585,7 +585,7 @@ var gu = { id: `encryption`, title: `Encryption & Secrets`, summary: `Protecting
           <li>Keep secrets in a <b>secrets manager</b>, rotate them, scan for leaks.</li>
           <li><b>Tokenize</b> what you’d rather not hold at all, like card numbers.</li>
           <li><b>End-to-end</b> encryption when even the server shouldn’t read the data.</li>
-        </ul>`], callout: { kind: `next`, text: `That completes Security. Next module: <b>Shipping</b> — testing changes and getting them to production safely.` }, metrics: { inTransit: `yes`, atRest: `yes`, secrets: `secrets manager` }, scene: { entities: { ...mu(), kms: ou(), vault: su() }, links: { ...uu({ ar: { label: `TLS` }, la: { label: `mTLS` }, ad: { label: `mTLS` } }), dk: linkOf(`db`, `kms`, [`db`, `kms`], { heads: `both` }), av: linkOf(`app`, `vault`, [`app`, `vault`], { heads: `both` }) }, flows: [pu.req, { route: [`av`], kind: `write`, rate: 0.4, bounce: true }] } }] };
+        </ul>`], callout: { kind: `next`, text: `Next up: <b>Web & API Security</b> — the attacks that each public API meets.` }, metrics: { inTransit: `yes`, atRest: `yes`, secrets: `secrets manager` }, scene: { entities: { ...mu(), kms: ou(), vault: su() }, links: { ...uu({ ar: { label: `TLS` }, la: { label: `mTLS` }, ad: { label: `mTLS` } }), dk: linkOf(`db`, `kms`, [`db`, `kms`], { heads: `both` }), av: linkOf(`app`, `vault`, [`app`, `vault`], { heads: `both` }) }, flows: [pu.req, { route: [`av`], kind: `write`, rate: 0.4, bounce: true }] } }] };
 var _u = { x0: -4.5, x1: 4.5, y0: -21, y1: -15 };
 var vu = (e2 = `shoppers`) => crowdAt(_u, 10, e2);
 var yu = (e2 = {}) => blockAt(-13, -4, { color: `green`, glyph: `flask`, label: [`Tests`], ...e2 });
@@ -627,7 +627,7 @@ var Wu = { id: `cicd`, title: `CI/CD & Deployments`, summary: `Getting every cha
           <li><b>CD</b>: every green change can reach production at any time — by a click or automatically.</li>
           <li>Release carefully: <b>blue-green</b> to switch back fast, <b>canaries</b> to limit the damage, <b>flags</b> to separate deploy from release.</li>
           <li>Schema changes must work with <b>old and new code</b> at once: expand, then contract.</li>
-        </ul>`], callout: { kind: `next`, text: `That completes Shipping. Next module: <b>Whole Systems</b> — starting with how high-level and low-level design fit together.` }, metrics: { deploys: `20 / day`, leadTime: `2 h`, failRate: `3%`, restore: `1 min` }, scene: { entities: { users: Au(), lb: Iu(), ...zu([`v42`, `v42`, `v42`, `v42`]) }, links: { ...Vu(), ...Bu(4) }, flows: [Hu([0.25, 0.25, 0.25, 0.25], 3.4)] } }] };
+        </ul>`], callout: { kind: `next`, text: `Next up: <b>Containers & Kubernetes</b> — how to run the same build on each machine.` }, metrics: { deploys: `20 / day`, leadTime: `2 h`, failRate: `3%`, restore: `1 min` }, scene: { entities: { users: Au(), lb: Iu(), ...zu([`v42`, `v42`, `v42`, `v42`]) }, links: { ...Vu(), ...Bu(4) }, flows: [Hu([0.25, 0.25, 0.25, 0.25], 3.4)] } }] };
 var md = { x0: -4.5, x1: 4.5, y0: -19, y1: -13 };
 var hd = (e2 = `people clicking links`) => crowdAt(md, 12, e2);
 var gd = (e2 = [], t2 = {}) => blockAt(0, -4, { label: [`API`, `Servers`], tags: e2, ...t2 });
@@ -654,7 +654,7 @@ var Ad = { id: `design-url-shortener`, title: `Design a URL Shortener`, summary:
             <tr><td>Clicks</td><td>Events on a stream</td><td>Off the critical path</td></tr>
             <tr><td>Abuse</td><td>Limits, checks, expiry</td><td>Protect the domain</td></tr>
           </tbody>
-        </table>`, `Notice the method more than the answer: requirements → numbers → simplest design → find the bottleneck → fix it → repeat.`], callout: { kind: `next`, text: `Next up: <b>Design a News Feed</b> — where the hard part isn’t storing posts, but deciding <em>when</em> to do the work.` }, metrics: { redirectMs: 5, dbQps: 400, codeKind: `scrambled · unique`, linksKept: `3 TB · partitioned ×3 copies` }, scene: { entities: { users: hd(), app: gd(), ids: yd(), cache: vd(), ...Cd(), stream: bd(), counts: xd() }, links: { us: q.us, id: q.id, sc: q.sc, ...wd(), ev: q.ev, ag: q.ag }, flows: [...Td(0.9, Ed), ...Dd] } }] };
+        </table>`, `Notice the method more than the answer: requirements → numbers → simplest design → find the bottleneck → fix it → repeat.`], callout: { kind: `next`, text: `Next up: <b>Design a Rate Limiter</b> — how to count requests correctly over many servers.` }, metrics: { redirectMs: 5, dbQps: 400, codeKind: `scrambled · unique`, linksKept: `3 TB · partitioned ×3 copies` }, scene: { entities: { users: hd(), app: gd(), ids: yd(), cache: vd(), ...Cd(), stream: bd(), counts: xd() }, links: { us: q.us, id: q.id, sc: q.sc, ...wd(), ev: q.ev, ag: q.ag }, flows: [...Td(0.9, Ed), ...Dd] } }] };
 var jd = { x0: -4.5, x1: 4.5, y0: -19, y1: -13 };
 var Md = (e2 = `people opening their feed`) => crowdAt(jd, 12, e2);
 var Nd = (e2 = [], t2 = {}) => blockAt(0, -4, { label: [`Feed`, `API`], tags: e2, ...t2 });
@@ -688,7 +688,7 @@ var tf = { id: `design-news-feed`, title: `Design a News Feed`, summary: `Posts 
             <tr><td>Idle users</td><td>No fan-out; rebuild</td><td>Unread feeds cost memory</td></tr>
             <tr><td>Scrolling</td><td>Cursors</td><td>New posts shift pages</td></tr>
           </tbody>
-        </table>`, `A ranked feed adds one more stage — score the candidates before returning them — but the plumbing underneath is the same.`], callout: { kind: `next`, text: `Next up: <b>Design a Chat System</b> — where every message has to arrive, in order, and show up exactly once.` }, metrics: ef, scene: { entities: Jd(), links: Yd(), flows: Xd() } }] };
+        </table>`, `A ranked feed adds one more stage — score the candidates before returning them — but the plumbing underneath is the same.`], callout: { kind: `next`, text: `Next up: <b>Design Instagram</b> — the same feed, now with photos and stories.` }, metrics: ef, scene: { entities: Jd(), links: Yd(), flows: Xd() } }] };
 var nf = (e2, t2, n2, r2 = [], i2 = {}) => y(e2, t2, { form: `phone`, w: 5, d: 5, label: n2, tags: r2, ...i2 });
 var rf = (e2 = []) => nf(-9, -14, `Alice`, e2);
 var af = (e2 = [], t2 = {}) => nf(9, -14, `Bob`, e2, t2);
@@ -719,5 +719,5 @@ var Cf = { id: `design-chat`, title: `Design a Chat System`, summary: `Twenty mi
             <tr><td>Order, duplicates</td><td>Server sequence + device ids</td><td>Clocks and retries lie</td></tr>
             <tr><td>Offline</td><td>Push + sync by cursor</td><td>One path for every gap</td></tr>
           </tbody>
-        </table>`, `End-to-end encryption (<em>Encryption & Secrets</em>) changes what the server can read, not this architecture: it stores and forwards ciphertext.`], callout: { kind: `next`, text: `That’s the course. You have the building blocks and three complete designs — now pick a product you use every day and sketch how you would build it.` }, metrics: Sf, scene: { entities: { alice: rf(), bob: af(), chat: sf(), g1: cf(), g2: lf(), reg: uf(), store: df(), notifier: ff() }, links: pf({ cr: J.cr(), cs: J.cs(), cp: J.cp({ style: `off` }), pb: J.pb({ style: `off` }) }), flows: [gf(), _f(), vf()] } }] };
+        </table>`, `End-to-end encryption (<em>Encryption & Secrets</em>) changes what the server can read, not this architecture: it stores and forwards ciphertext.`], callout: { kind: `next`, text: `Next up: <b>Design Dropbox</b> — how to keep files in sync on each device.` }, metrics: Sf, scene: { entities: { alice: rf(), bob: af(), chat: sf(), g1: cf(), g2: lf(), reg: uf(), store: df(), notifier: ff() }, links: pf({ cr: J.cr(), cs: J.cs(), cp: J.cp({ style: `off` }), pb: J.pb({ style: `off` }) }), flows: [gf(), _f(), vf()] } }] };
 export var coreLessons = { [ce.id]: ce, [he.id]: he,  [He.id]: He, [Ze.id]: Ze, [ct.id]: ct, [_t.id]: _t, [kt.id]: kt, [zt.id]: zt, [en.id]: en,  [Vn.id]: Vn,  [va.id]: va, [Ma.id]: Ma, [Xa.id]: Xa, [fo.id]: fo,  [Io.id]: Io, [Ko.id]: Ko, [ss.id]: ss, [xs.id]: xs, [Ps.id]: Ps,   [Sc.id]: Sc,  [Yc.id]: Yc, [ul.id]: ul, [bl.id]: bl, [jl.id]: jl, [Hl.id]: Hl, [Ql.id]: Ql, [gu.id]: gu, [Ou.id]: Ou, [Wu.id]: Wu,  [Ad.id]: Ad, [tf.id]: tf, [Cf.id]: Cf,  };

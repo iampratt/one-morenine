@@ -10,7 +10,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node scripts/test.mjs"
+    "test": "next build && node scripts/test.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

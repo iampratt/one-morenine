@@ -1,0 +1,107 @@
+// Uses the built site in Chromium. It starts its own server, or uses the address in the first argument.
+import { spawn } from 'node:child_process';
+import assert from 'node:assert';
+import { chromium } from 'playwright';
+
+const port = 4950, own = !process.argv[2], base = process.argv[2] || `http://localhost:${port}`;
+const server = own && spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', port], { stdio: 'ignore' });
+for (let i = 0; i < 100; i++) { if (await fetch(base).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 100)); }
+const browser = await chromium.launch();
+const ready = (page) => page.waitForSelector('html:not(.is-starting) .ent[tabindex]');
+const heading = (page) => page.locator('#guide .guide__content:not(.guide__ghost) h2').innerText();
+const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`sdt:${k}`)), key);
+
+const tests = {
+  async 'status codes'() {
+    const want = { '/caching/3': 200, '/caching': 308, '/caching/99': 404, '/nope/1': 404, '/practice/nope': 404, '/blueprints/saas/99': 404, '/data/caching/1': 200, '/data/nope/1': 404, '/storage-engines/2': 308, '/sitemap.xml': 200, '/preview.png': 200 };
+    await Promise.all(Object.entries(want).map(async ([path, code]) => assert.equal((await fetch(base + path, { redirect: 'manual' })).status, code, path)));
+  },
+  async 'pages work without JavaScript'(page) {
+    for (const path of ['/caching/3', '/practice/db-melting', '/blueprints/saas/2', '/cheatsheets/foundations', '/interview/mocks']) {
+      await page.goto(base + path);
+      assert((await page.locator('main:not([hidden])').innerText()).length > 300, path);
+    }
+    await page.goto(`${base}/caching/3`);
+    await page.click('#next');
+    assert.equal(new URL(page.url()).pathname, '/caching/4');
+    assert.equal(await page.locator('.stage .ent').count(), 4);
+  },
+  async 'steps, back button and keyboard'(page) {
+    await page.goto(`${base}/caching/3`); await ready(page);
+    const before = await heading(page);
+    await page.keyboard.press('ArrowRight'); await page.waitForURL('**/caching/4');
+    assert.notEqual(await heading(page), before);
+    await page.goBack(); await page.waitForFunction((t) => document.querySelector('#guide .guide__content:not(.guide__ghost) h2').innerText === t, before);
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(1600);
+    assert.equal(new URL(page.url()).pathname, '/caching/8');
+    const same = await page.evaluate(() => document.querySelectorAll('.stage .ent').length);
+    await page.reload(); await ready(page);
+    assert.equal(await page.locator('.stage .ent').count(), same, 'fast steps leave the same parts as a new load');
+    await page.locator('.ent[tabindex]').first().focus(); await page.keyboard.press('Enter');
+    await page.waitForSelector('.node-tip');
+  },
+  async 'views and search'(page) {
+    await page.goto(`${base}/caching/3`); await ready(page);
+    await page.click('.nav [data-nav=practice]'); await page.click('[data-ex=s-caching]'); await page.waitForSelector('[data-opt]');
+    assert.equal(await page.locator('[data-opt]').count(), 3);
+    for (const o of await page.locator('[data-opt]').all()) { await o.click(); await page.waitForTimeout(150); }
+    assert.equal((await saved(page, 'practice'))['s-caching'].done, true);
+    await page.click('.nav [data-nav=blueprints]'); await page.click('.bp-tile >> nth=0'); await page.click('#bp-next');
+    await page.click('.nav [data-nav=cheatsheets]'); await page.waitForSelector('.window[data-section=cheatsheets]');
+    await page.click('.nav [data-nav=interview]'); await page.waitForSelector('.window[data-section=interview]');
+    await page.click('.nav [data-nav=learn]'); await page.waitForURL('**/caching/3'); await ready(page);
+    await page.keyboard.press('Control+k'); await page.fill('.sx__input', 'raft'); await page.waitForTimeout(250); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !location.pathname.startsWith('/caching')); await ready(page);
+  },
+  async 'a lesson is complete only after all steps and the right answer'(page) {
+    await page.goto(`${base}/cap/11`); await ready(page);
+    const answer = page.locator('[data-check]');
+    const right = JSON.parse(await page.locator('#page-data').textContent()).lesson.check.answer;
+    await page.click(`[data-check="${right}"]`);
+    assert.deepEqual(await saved(page, 'done') || [], []);
+    for (let i = 1; i < 11; i++) await page.keyboard.press('ArrowLeft');
+    for (let i = 1; i < 11; i++) await page.keyboard.press('ArrowRight');
+    await page.waitForURL('**/cap/11'); await answer.first().waitFor(); await page.click(`[data-check="${right}"]`);
+    assert.deepEqual(await saved(page, 'done'), ['cap']);
+    const file = page.waitForEvent('download');
+    await page.click('.progress__head'); await page.click('#save-progress');
+    assert.equal((await file).suggestedFilename(), 'systemcraft-progress.json');
+  },
+  async 'old links and saved place'(page) {
+    await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
+    await page.goto(base); await page.waitForURL('**/caching/4');
+  },
+  async 'reduced motion, dark theme and full screen'(page) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${base}/caching/3`); await ready(page);
+    const dots = () => page.locator('.stage svg').first().innerHTML();
+    const a = await dots(); await page.waitForTimeout(500); assert.equal(await dots(), a, 'the diagram does not move');
+    await page.click('#theme-btn'); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.reload(); await ready(page); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  },
+  async 'phone, tablet and desktop: no jump and no side scroll'(page) {
+    for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      for (const path of ['/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks']) {
+        await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
+        const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));
+        assert(r.cls <= 0.05, `${width} ${path}: layout shift ${r.cls}`);
+        assert(r.wide <= 0, `${width} ${path}: ${r.wide} px too wide`);
+      }
+    }
+  },
+};
+let failed = 0;
+await Promise.all(Object.entries(tests).map(async ([name, run]) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: !name.includes('without') }), page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+  try { await run(page); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); }
+  await context.close();
+}));
+await browser.close();
+server?.kill();
+process.exitCode = failed ? 1 : 0;

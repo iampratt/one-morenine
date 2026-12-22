@@ -11,8 +11,8 @@ const yn = (id) => G.findIndex((e) => e.id === id), bn = (e) => e.next;
 
 // Keeps the quiz questions that were missed, for the review list. A right answer removes the question.
 function noteAnswer(ex, question, picked) {
-  const key = `${ex}:${question.q.length}:${question.q.slice(0, 40)}`, { [key]: old, ...rest } = K.store.get(`missed`, {});
-  K.store.set(`missed`, picked === question.answer ? rest : { ...rest, [key]: { ex, q: question.q } });
+  const q = question.q.replace(/<[^>]+>/g, ``), key = `${ex}:${q.length}:${q.slice(0, 40)}`, { [key]: old, ...rest } = K.store.get(`missed`, {});
+  K.store.set(`missed`, picked === question.answer ? rest : { ...rest, [key]: { ex, q } });
 }
 
 

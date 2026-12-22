@@ -23,8 +23,10 @@ const { MODULE_TO_PACK, STEP_TIP_TAGS } = await import(
   path.join(root, 'src/content/step-tips/index.js')
 );
 
-const appSrc = fs.readFileSync(path.join(root, 'src/app.js'), 'utf8');
-const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const { coreLessons } = await import(path.join(root, 'src/content/core-lessons.js'));
+const { metrics } = await import(path.join(root, 'src/lib/metrics.js'));
+const { iconShapes } = await import(path.join(root, 'src/lib/icons.js'));
+const { exercises } = await import(path.join(root, 'src/server/pages.js'));
 const mainCss = fs.readFileSync(path.join(root, 'src/styles/main.css'), 'utf8');
 const csViewSrc = fs.readFileSync(path.join(root, 'src/views/cheatsheets.js'), 'utf8');
 const bpViewSrc = fs.readFileSync(path.join(root, 'src/views/blueprints.js'), 'utf8');
@@ -35,69 +37,12 @@ const warnings = [];
 const err = (msg) => errors.push(msg);
 const warn = (msg) => warnings.push(msg);
 
-// Extract built-in metrics from src/app.js
-const dmStart = appSrc.indexOf('Dm={');
-const dmEnd = appSrc.indexOf('...EXTRA_METRICS}', dmStart);
-const builtInMetrics = new Set(
-  [...appSrc.slice(dmStart, dmEnd).matchAll(/([a-zA-Z0-9_]+):\{label:/g)].map((m) => m[1])
-);
-const allMetrics = new Set([...builtInMetrics, ...Object.keys(EXTRA_METRICS)]);
-
-// Extract built-in lesson metadata (id -> step count) from src/app.js
-const builtInLessons = new Map();
-const wfStart = appSrc.indexOf('wf={');
-const wfEnd = appSrc.indexOf('}', wfStart);
-const wfVars = [...appSrc.slice(wfStart, wfEnd + 1).matchAll(/\[([a-zA-Z0-9_$]+)\.id\]/g)].map(
-  (m) => m[1]
-);
-for (const v of wfVars) {
-  const m = appSrc.match(new RegExp(`(?:^|[^a-zA-Z0-9_$])${v.replace('$', '\\$')}=\\{id:\`([^\`]+)\``));
-  if (!m) continue;
-  const bstart = appSrc.indexOf('{', m.index);
-  let depth = 0;
-  let inBt = false;
-  let i = bstart;
-  while (i < appSrc.length) {
-    const ch = appSrc[i];
-    if (ch === '`' && appSrc[i - 1] !== '\\') inBt = !inBt;
-    else if (!inBt) {
-      if (ch === '{') depth++;
-      else if (ch === '}') {
-        depth--;
-        if (depth === 0) break;
-      }
-    }
-    i++;
-  }
-  const obj = appSrc.slice(bstart, i + 1);
-  const id = m[1];
-  const steps = (obj.match(/short:`/g) || []).length;
-  const minMatch = obj.match(/minutes:(\d+)/);
-  const bodies = [...obj.matchAll(/body:\[(.*?)\],(?:callout|changes|metrics)/gs)].map((x) => x[1]);
-  const words = bodies
-    .join(' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[^A-Za-z0-9'\- ]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-  builtInLessons.set(id, { id, steps, minutes: minMatch ? Number(minMatch[1]) : 0, words, source: 'builtin' });
-  const stepsIdx = obj.indexOf('steps:[');
-  if (stepsIdx >= 0) {
-    let sp = bstart + stepsIdx + 6, sd = 0, sInBt = false, sEnd = sp;
-    while (sEnd < appSrc.length) {
-      const ch = appSrc[sEnd];
-      if (ch === '`' && appSrc[sEnd - 1] !== '\\') sInBt = !sInBt;
-      else if (!sInBt) {
-        if (ch === '[') sd++;
-        else if (ch === ']') { sd--; if (sd === 0) break; }
-      }
-      sEnd++;
-    }
-    const shorts = [...appSrc.slice(sp, sEnd + 1).matchAll(/short:`([^`]+)`/g)].map((x) => x[1]);
-    builtInLessons.get(id).shorts = shorts;
-  }
-}
+const allMetrics = new Set(Object.keys(metrics));
+const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').trim();
+const builtInLessons = new Map(Object.values(coreLessons).map((l) => [l.id, {
+  id: l.id, steps: l.steps.length, minutes: l.minutes, source: 'builtin', shorts: l.steps.map((s) => s.short),
+  words: l.steps.reduce((n, s) => n + strip([...(s.body || []), s.callout?.text].join(' ')).split(/\s+/).length, 0),
+}]));
 
 // 1. Validate tracks, modules, and unique lesson IDs
 const seenModIds = new Set();
@@ -115,9 +60,7 @@ const allowedChapters = new Set(['setup', 'problem', 'solution', 'technique', 't
 const allowedCallouts = new Set(['warn', 'tip', 'insight', 'next']);
 const allowedBlockColors = new Set(['orange', 'green', 'blue', 'yellow', 'purple', 'slab', 'store']);
 const allowedCssFolders = new Set([...mainCss.matchAll(/\.folder--([a-z]+)/g)].map((m) => m[1]));
-const nIdx = appSrc.indexOf(',n={book:');
-const nEnd = appSrc.indexOf('},r=e=>', nIdx);
-const allowedIcons = new Set([...appSrc.slice(nIdx, nEnd).matchAll(/([a-zA-Z0-9]+):\[\[/g)].map((m) => m[1]));
+const allowedIcons = new Set(Object.keys(iconShapes));
 const allowedGlyphs = new Set([...allowedIcons, 'balancer']);
 const allowedCharts = new Set(['bars', 'hockey', 'stack', 'curve', 'matrix', 'seq', 'pipeline']);
 const allowedPktTokens = new Set(['req', 'res', ...[...mainCss.matchAll(/\.pkt--([a-z]+)/g)].map((m) => m[1])]);
@@ -356,7 +299,7 @@ checkSeeRefs(MOCK_PROMPTS, 'MOCK_PROMPTS');
 // Validate Interview Readiness layer completeness
 const allPracticeIds = new Set([
   ...EXTRA_PRACTICE.map((p) => p.id),
-  ...[...prViewSrc.matchAll(/id:`([^`]+)`,kind:`(?:incident|spot|drill)`/g)].map((m) => m[1]),
+  ...exercises.map((e) => e.id),
 ]);
 const allMockIds = new Set(MOCK_PROMPTS.map((m) => m.id));
 for (const lid of seenLessonIds) {
@@ -401,7 +344,6 @@ for (const mod of SYLLABUS_MODULES) {
 
 // Check forbidden DSA / time-slogan strings in top-level files & views
 const checkText = [
-  ['index.html', indexHtml],
   ['src/content/cheatsheets.js', JSON.stringify(EXTRA_CHEATSHEET_INDEX) + JSON.stringify(EXTRA_CHEATSHEETS)],
   ['src/content/blueprints.js', JSON.stringify(EXTRA_BLUEPRINT_INDEX) + JSON.stringify(EXTRA_BLUEPRINTS)],
   ['src/content/practice.js', JSON.stringify(EXTRA_PRACTICE)],
@@ -610,6 +552,9 @@ for (const [pk, pv] of [...packVoice.entries()].sort()) {
   if (pr < 65) err(`step-tips/${pk}.js: proof/failure/check-in rate ${pr}% < 65%`);
   if (em > 15) err(`step-tips/${pk}.js: em-dash rate ${em}% > 15%`);
 }
+const quiz = exercises.flatMap((e) => e.questions || []);
+const longest = quiz.filter((q) => q.options.every((o, i) => i === q.answer || o.length < q.options[q.answer].length)).length;
+if (longest > quiz.length * 0.4) err(`practice: the right answer is the longest option in ${longest} of ${quiz.length} questions`);
 console.log(`Voice:    ${voiceSummary.join(' | ')}`);
 console.log(`Errors:   ${errors.length}`);
 console.log(`Warnings: ${warnings.length}`);

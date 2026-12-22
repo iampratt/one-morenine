@@ -129,7 +129,8 @@ function showLesson(lesson, step, first) {
   const next = nextLesson(lesson.id);
   if (next) whenIdle(() => load(`/${next.id}/1`).catch(() => {}));
 }
-const plain = (html) => { const el = document.createElement('i'); el.innerHTML = html; return el.textContent; };
+// DOMParser does not run scripts or load images from the text.
+const plain = (html) => new DOMParser().parseFromString(String(html), 'text/html').body.textContent;
 
 function remember(id, step) {
   const at = { lessonId: id, step };
@@ -212,13 +213,14 @@ function showMetrics(lesson, values) {
   if (chips.length) frame(start);
 }
 
+const stepNames = (left) => (left.length > 3 ? `the ${left.length} steps that you did not open` : `${left.length === 1 ? 'step' : 'steps'} ${left.map((i) => i + 1).join(', ')}`);
 function showCheck() {
   const note = one('#check-note');
   if (!note) return;
   const left = stepsLeft(state.lesson), due = dueReviews().some(([id]) => id === state.lesson.id);
   if (due) note.textContent = 'This lesson is due for review. Answer the question again.';
   else if (state.done.has(state.lesson.id)) note.textContent = 'You completed this lesson.';
-  else if (left.length) note.textContent = `Read ${left.length === 1 ? 'step' : 'steps'} ${left.map((i) => i + 1).join(', ')} and answer this question to complete the lesson.`;
+  else if (left.length) note.textContent = `Read ${stepNames(left)} and answer this question to complete the lesson.`;
 }
 function answerCheck(button) {
   const { lesson } = state, right = +button.dataset.check === lesson.check.answer, note = one('#check-note'), left = stepsLeft(lesson);
@@ -227,7 +229,7 @@ function answerCheck(button) {
   document.querySelectorAll('[data-check]').forEach((b) => { b.disabled = true; });
   scheduleReview(lesson.id, lesson.steps.length - 1);
   if (!left.length) { state.done.add(lesson.id); store.set('done', [...state.done]); showSidebar(); }
-  note.innerHTML = `<b>Right.</b> ${lesson.check.why}${left.length ? ` To complete the lesson, read ${left.length === 1 ? 'step' : 'steps'} ${left.map((i) => i + 1).join(', ')}.` : ' Lesson complete.'}`;
+  note.innerHTML = `<b>Right.</b> ${lesson.check.why}${left.length ? ` To complete the lesson, read ${stepNames(left)}.` : ' Lesson complete.'}`;
 }
 
 // ---- Diagram names and keyboard access ----

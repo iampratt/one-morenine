@@ -20,6 +20,7 @@ export function importProgress(text) {
   const file = JSON.parse(text);
   if (file?.app !== 'systemcraft' || !isObject(file.data)) throw new Error('This is not a SystemCraft progress file.');
   const entries = Object.entries(file.data).filter(([key]) => Object.hasOwn(backup, key));
+  if (/<[a-z!/]/i.test(JSON.stringify(entries))) throw new Error('The file has HTML in it.');
   for (const [key, value] of entries) if (!backup[key](value)) throw new Error(`The file has a bad value for "${key}".`);
   for (const [key, value] of entries) {
     const old = store.get(key, null);

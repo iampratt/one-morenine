@@ -2,7 +2,7 @@ import { EXTRA_LESSONS, LESSON_ID_MIGRATIONS } from '../content/index.js';
 import { coreLessons } from '../content/core-lessons.js';
 import { PRACTICE_CORE } from '../content/practice-core.js';
 import { EXTRA_PRACTICE } from '../content/practice.js';
-import { SCENARIOS } from '../content/scenarios.js';
+import { scenarios } from '../content/scenarios.js';
 import { CHECKS } from '../content/checks.js';
 import { SOURCES } from '../content/sources.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
@@ -24,11 +24,12 @@ addRefs(lessons);
 const sceneAt = (ref) => {
   if (typeof ref !== 'string') return ref;
   const [id, step] = ref.split('/'), { scene } = lessons[id].steps[step - 1];
-  return { ...scene, entities: Object.fromEntries(Object.entries(scene.entities).filter(([, e]) => e.type !== 'panel')) };
+  const parts = Object.entries(scene.entities).filter(([, e]) => e.type !== 'panel');
+  return parts.length ? { ...scene, entities: Object.fromEntries(parts) } : scene; // Some diagrams have only panels.
 };
 const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.scene) }, options: s.options.map((o) => ({ ...o, scene: sceneAt(o.scene) })) });
 
-export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...SCENARIOS];
+export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...scenarios(lessons).map(withScenes)];
 practiceView.exercises.splice(0, Infinity, ...exercises);
 Object.assign(blueprintView.all, blueprints);
 blueprintView.index.splice(0, Infinity, ...blueprintIndex);
