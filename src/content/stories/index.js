@@ -10,8 +10,10 @@ import { CLIENT } from './client.js';
 import { PIPELINES } from './pipelines.js';
 import { MODELS } from './models.js';
 import { AI } from './ai.js';
+import { CUSTOMER } from './customer.js';
+import { CASES } from './cases.js';
 
-const TEXTS = { ...AI, ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
+const TEXTS = { ...CUSTOMER, ...CASES, ...AI, ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
 export const STORIES = { ...TRIAL, ...Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, read(id, text)])) };
 
 const merge = (base, changes) => ({ ...base, ...changes });
