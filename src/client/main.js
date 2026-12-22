@@ -8,6 +8,7 @@ import { freshen } from '../lib/motion.js';
 import { Stage, sceneLabel } from '../lib/stage.js';
 import { attachEntityInspector, createAutoPlay } from '../lib/stage-plus.js';
 import { addRefs, seedRandom } from '../views/env.js';
+import { createBreaker } from './breaker.js';
 import { renderCoach } from './coach.js';
 import { saveCourse, startOffline } from './offline.js';
 import { dueReviews, exportProgress, importProgress, scheduleReview, store } from './store.js';
@@ -28,7 +29,7 @@ const readProgress = () => {
   state.recent = list('recent').map((r) => ({ ...r, lessonId: migrate(r?.lessonId) })).filter((r) => known(r.lessonId));
 };
 
-let stage, stageBox, page, coachContext, inspector, watch, search;
+let stage, stageBox, page, coachContext, inspector, watch, search, breaker;
 
 // ---- Data ----
 const pages = new Map();
@@ -68,6 +69,7 @@ async function route(first = null) {
   const turn = ++state.busy, at = parse(), byWatch = state.byWatch;
   state.byWatch = false;
   inspector.close();
+  breaker.stop({ redraw: false });
   if (wordTip?.matches(':popover-open')) wordTip.hidePopover();
   setDrawer(false);
   try {
@@ -443,9 +445,12 @@ function showPause() {
   button.classList.toggle('is-on', paused);
 }
 const togglePause = () => { watch.stop(); stage.paused = !stage.paused; showPause(); };
-const toggleWatch = () => { if (stage.paused && !reduced()) { stage.paused = false; showPause(); } watch.toggle(); };
+const toggleWatch = () => {
+  breaker.stop();
+  if (stage.paused && !reduced()) { stage.paused = false; showPause(); } watch.toggle(); };
 function replay() {
   if (borrowed) return borrowed.replay?.();
+  breaker.stop({ redraw: false });
   const { lesson, step } = state, before = lesson.steps[step - 1];
   if (before) stage.goTo(before.scene, { instant: true }); else stage.clear();
   stage.goTo(lesson.steps[step].scene);
@@ -530,6 +535,7 @@ function wire() {
   tool('#watch').onclick = toggleWatch;
   tool('#speed').onclick = () => watch.cycleSpeed(1);
   tool('#replay').onclick = replay;
+  tool('#break').onclick = breaker.toggle;
   tool('#pause').onclick = togglePause;
   tool('#expand').onclick = () => setFull(!stageBox.classList.contains('is-full'));
   tool('#fit').onclick = () => stage.fit();
@@ -574,7 +580,7 @@ function onKey(e) {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { if (!one('.sx')) { e.preventDefault(); openSearch(); } return; }
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === '/' && !one('.sx')) { e.preventDefault(); return void openSearch(); }
-  if (e.key === 'Escape') { if (stageBox.classList.contains('is-full')) setFull(false); return setDrawer(false); }
+  if (e.key === 'Escape') { if (breaker.isOn()) return breaker.stop(); if (stageBox.classList.contains('is-full')) setFull(false); return setDrawer(false); }
   const pressable = e.target.closest?.('button, a, summary, [role="button"]');
   if (e.key === 'Enter' || e.key === ' ') {
     if (e.target.matches?.('.ent')) { e.preventDefault(); return void e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
@@ -584,7 +590,7 @@ function onKey(e) {
   const { lesson, step } = state, move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (move) { if (lesson.steps[step + move]) { watch.stop(); goStep(lesson.id, step + move); } return; }
   const actions = {
-    p: toggleWatch, r: replay, '[': () => watch.cycleSpeed(-1), ']': () => watch.cycleSpeed(1), 0: () => stage.fit(), ' ': togglePause, f: () => setFull(!stageBox.classList.contains('is-full')),
+    p: toggleWatch, r: replay, '[': () => watch.cycleSpeed(-1), ']': () => watch.cycleSpeed(1), 0: () => stage.fit(), ' ': togglePause, b: breaker.toggle, f: () => setFull(!stageBox.classList.contains('is-full')),
     i: () => { const open = !store.get('interviewLens', false); store.set('interviewLens', open); if (open) watch.stop(); renderCoach(coachContext, lesson, step); },
   };
   const run = actions[e.key.toLowerCase()];
@@ -606,6 +612,10 @@ export function start() {
   stage.paused = reduced();
   still?.remove();
   inspector = attachEntityInspector(canvas, () => stage.scene, (name) => icon(name, { size: 14, stroke: 2.1 }));
+  breaker = createBreaker({
+    stage, canvas, button: stageBox.querySelector('#break'), getScene: () => state.lesson.steps[state.step].scene,
+    onStart: () => { watch.stop(); inspector.close(); if (stage.paused && !reduced()) togglePause(); },
+  });
   watch = createAutoPlay({
     getLesson: () => state.lesson, getStep: () => state.step, bar: one('#timeline'),
     goTo: (id, step, { fromAuto } = {}) => { state.byWatch = !!fromAuto; goStep(id, step); },

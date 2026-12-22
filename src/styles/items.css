@@ -4,3 +4,10 @@
 .word:hover{text-decoration-style:solid}
 .word-tip{position:fixed;inset:auto;margin:0;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:11px 13px;border:1.4px solid var(--stroke);border-radius:11px;background:var(--paper);color:var(--ink);font-size:13px;line-height:1.5}
 .word-tip b{display:block;margin-bottom:3px}
+
+.window[data-section] .tool--break{display:none}
+#replay span,#pause span{display:none}
+.is-breaking .ent[data-id]:not(.ent--zone,.ent--panel,.ent--ring){cursor:crosshair}
+.break-tip .node-tip__body{margin-top:5px;font-size:12.5px}
+.break-tip__rule{padding-top:6px;border-top:1px solid var(--line-strong)}
+.break-tip__end{margin-top:9px;padding:5px 14px;border:1.3px solid var(--stroke-2);border-radius:8px;font-weight:700;font-size:12px}

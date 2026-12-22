@@ -89,6 +89,16 @@ const tests = {
     await page.keyboard.press('Escape');
     assert(!(await page.locator('.word-tip').isVisible()));
   },
+  async 'break it: a part stops and comes back'(page) {
+    await page.goto(`${base}/design-payments/8`); await ready(page);
+    const parts = await page.locator('.stage .ent').count();
+    await page.click('#break'); await page.waitForSelector('.break-tip');
+    await page.locator('.ent--block[tabindex]').first().focus(); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /^What if/.test(document.querySelector('.break-tip .node-tip__title').textContent));
+    assert.equal(await page.locator('.stage .ent').count(), parts);
+    await page.keyboard.press('ArrowRight'); await page.waitForURL('**/design-payments/9');
+    assert.equal(await page.locator('.break-tip').count(), 0);
+  },
   async 'autoplay shows a countdown and opens the next step'(page) {
     await page.goto(`${base}/caching/1`); await ready(page);
     await page.click('#speed'); await page.click('#speed'); await page.click('#watch');

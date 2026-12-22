@@ -47,6 +47,7 @@ const stageHtml = (parts) => `<section class="card stage">
             <button class="tool tool--fit" id="fit" title="Back to the whole diagram (0)" hidden>${icon(`zoomOut`, { size: 15, stroke: 2 })}<span>Fit</span></button>
             <button class="tool tool--watch" id="watch" title="Autoplay: go to the next step by itself (P)">${icon(`play`, { size: 14, stroke: 2.2 })}<span>Autoplay</span></button>
             <button class="tool tool--speed" id="speed" title="Playback speed ([ / ])"><span>1×</span></button>
+            <button class="tool tool--break" id="break" aria-pressed="false" title="Break it: stop a part and see what happens (B)">${icon(`zap`, { size: 14, stroke: 2.2 })}<span>Break it</span></button>
             <button class="tool" id="replay" title="Replay this step (R)">${icon(`replay`, { size: 15, stroke: 2 })}<span>Replay</span></button>
             <button class="tool" id="pause" title="Pause traffic (Space)">${icon(`pause`, { size: 15, stroke: 2 })}<span>Pause</span></button>
             <button class="tool tool--expand" id="expand" title="Full screen (F)" aria-label="Show the diagram full screen">${icon(`expand`, { size: 15, stroke: 2 })}</button>
@@ -196,7 +197,7 @@ export const guideHtml = (e2, t2) => {
       <a class="btn-ghost" id="back" ${t2 === 0 ? `aria-disabled="true"` : `href="/${e2.id}/${t2}"`}>${icon(`arrowLeft`, { size: 15, stroke: 2.2 })}${tr(`Back`)}</a>
       <a class="btn-pop btn-next${d2.length > 21 ? ` is-long` : ``}" id="next" ${s2 ? l2 ? `href="/${c2.id}/1"` : `aria-disabled="true"` : `href="/${e2.id}/${t2 + 2}"`} title="${s2 && l2 ? tr(`Next lesson: {title}`, { title: f2 }) : ``}"><span class="btn-next__label">${d2}</span>${icon(s2 && !l2 ? `check` : `arrowRight`, { size: 15, stroke: 2.2 })}</a>
     </div>
-    <div class="guide__hint">${icon(`keyboard`, { size: 13, stroke: 1.8 })}<span><kbd>←</kbd><kbd>→</kbd> ${tr(`step`)} · <kbd>P</kbd> autoplay · <kbd>I</kbd> coach · <kbd>R</kbd> ${tr(`replay`)} · <kbd>Space</kbd> ${tr(`pause`)}</span></div>`;
+    <div class="guide__hint">${icon(`keyboard`, { size: 13, stroke: 1.8 })}<span><kbd>←</kbd><kbd>→</kbd> ${tr(`step`)} · <kbd>P</kbd> autoplay · <kbd>I</kbd> coach · <kbd>B</kbd> break · <kbd>R</kbd> ${tr(`replay`)} · <kbd>Space</kbd> ${tr(`pause`)}</span></div>`;
 };
 export const goalsHtml = (e2, step) => `<button type="button" class="goals__head" id="goals-toggle" aria-expanded="false"><span class="eyebrow">${tr(`You’ll learn`)}</span><span class="goals__count" id="goals-count">${e2.goals.filter((e3) => step >= e3.step).length} / ${e2.goals.length} hit</span>${icon(`chevronRight`, { size: 14, stroke: 2.2, cls: `goals__chev` })}</button><div class="goals__body"><div class="goals__clip"><ul>${e2.goals.map((e3) => `<li${step >= e3.step ? ` class="is-hit"` : ``}><span class="check${step >= e3.step ? ` is-on` : ``}">${icon(`check`, { size: 11, stroke: 3 })}</span>${e3.text}</li>`).join(``)}</ul></div></div>`;
 export const hudHtml = (e2, values) => e2.metrics.map((e3) => `<div class="chip" data-k="${e3}" data-level="${metrics[e3].level?.(values[e3]) ?? `none`}">
