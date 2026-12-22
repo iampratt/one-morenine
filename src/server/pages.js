@@ -76,6 +76,8 @@ const sceneAt = (ref) => {
 const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.scene) }, options: s.options.map((o) => ({ ...o, scene: sceneAt(o.scene) })) });
 
 export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...scenarios(lessons).map(withScenes)];
+const practiceRefs = Object.fromEntries(Object.values(exercises).map((x) => [`practice/${x.id}`, { title: x.title }]));
+addRefs(practiceRefs);
 const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14], cache: [-28, -14] }, 'bad-deploy': { lb: [14, -14] }, 'prompt-injection': { tool: [14, 14] }, 'pinned-state': { db: [0, -21] } };
 for (const e of exercises) if (PRACTICE_MOVES[e.id]) for (const o of [e.start, ...(e.options || [])]) if (o?.scene?.entities) o.scene = moveParts(o.scene, PRACTICE_MOVES[e.id]);
 practiceView.exercises.splice(0, Infinity, ...exercises);
@@ -133,7 +135,7 @@ const views = {
   },
   interview(id, sub) {
     const known = !id || (!sub && ['mocks', 'rubrics', 'behavioral'].includes(id)) || (id === 'role' && ROLE_TRACKS.some((r) => r.id === sub)) || (id === 'mock' && MOCK_PROMPTS.some((m) => m.id === sub));
-    return known ? { refs: Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])) } : null;
+    return known ? { refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
   },
 };
 const viewModules = { practice: practiceView, blueprints: blueprintView, interview: interviewView };

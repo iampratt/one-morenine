@@ -229,8 +229,18 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 /* More room for the text. A shadow at the bottom edge shows that more text is below. */
 :root[data-layout=desktop] .window:not([data-section]) .body{grid-template-columns:minmax(0,1fr) 424px}
 :root:not([data-layout=stack]) .guide__content{background:linear-gradient(var(--paper) 40%,transparent) 0 0/100% 40px no-repeat local,linear-gradient(transparent,var(--paper) 60%) 0 100%/100% 40px no-repeat local,linear-gradient(transparent,#0005) 0 100%/100% 16px no-repeat scroll}
-.guide__body :is(p,li,code){overflow-wrap:anywhere}
-.stage__legend:has(span:nth-child(8)){font-size:11.5px}
+.guide__content{overflow-wrap:anywhere}
+:root[data-layout=desktop] .stage__legend:has(span:nth-child(8)){font-size:11.5px;gap:2px 10px;max-width:calc(100% - 460px)}
+@media (min-width:1400px){:root[data-layout=desktop] #head .subtitle{white-space:normal}}
 /* The column has one scroll bar only: the lesson text or the coach text. */
 :root:not([data-layout=stack]) .rail{overflow:hidden}
 @media (max-height:780px){:root:not([data-layout=stack]) .guide__hint,:root:not([data-layout=stack]) .rail:has(.goals.is-open) .guide__content{display:none}}
+/* Ten legend names need three rows. */
+:root[data-layout=desktop] .stage:has(.stage__legend span:nth-child(9)) .stage__canvas{bottom:86px}
+/* Tablet: the name of a step is below its number, and no text is cut. */
+:root[data-layout=tablet] .timeline__steps li a.timeline__link,:root[data-layout=tablet] .timeline__steps:has(li) a{flex-direction:column;gap:2px;height:62px;padding:0 3px}
+:root[data-layout=tablet] .timeline__steps:has(li) .timeline__label{font-size:10.5px;text-align:center;hyphens:auto;overflow-wrap:anywhere}
+:root[data-layout=tablet] #head .subtitle{white-space:normal}
+:root[data-layout=tablet] .stage .stage__legend{flex-wrap:wrap;gap:2px 12px;font-size:12px}
+:root[data-layout=tablet] .stage__canvas{bottom:96px}
+:root .chapter--ink{background:#b5a4ff}

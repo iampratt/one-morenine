@@ -39,6 +39,7 @@ const getProgress = (store) => {
   return { doneLessons, donePractice, doneMocks };
 };
 
+const practiceTitle = (id) => lessonsMap[`practice/${id}`]?.title || id.replace(/^check-/, 'Quiz: ').replace(/-/g, ' ');
 const lessonTitle = (id) => {
   for (const m of modules) {
     const f = m.lessons.find((l) => l.id === id);
@@ -65,7 +66,7 @@ const roleStats = (role, prog) => {
   }
   for (const id of practice) {
     if (!prog.donePractice.has(id) && next.length < 3) {
-      next.push({ kind: 'Practice', title: id.replace(/-/g, ' '), href: `/practice/${id}` });
+      next.push({ kind: 'Practice', title: practiceTitle(id), href: `/practice/${id}` });
     }
   }
   for (const id of mocks) {
@@ -261,7 +262,7 @@ function renderRole(ctx, roleId) {
             const done = prog.donePractice.has(id);
             return `<a class="iv-check${done ? ' is-done' : ''}" href="/practice/${id}">
               <span class="iv-check__box">${icon('check', { size: 11, stroke: 3 })}</span>
-              <span>${esc(id.replace(/^check-/, 'Quiz: ').replace(/-/g, ' '))}</span>
+              <span>${esc(practiceTitle(id))}</span>
               <span class="iv-check__meta">practice</span>
             </a>`;
           })
