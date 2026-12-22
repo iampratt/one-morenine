@@ -650,7 +650,9 @@ export var Stage = class {
       if (t && [`x`, `y`, `x0`, `y0`].some((key) => t.from[key] !== t.to[key])) k = kf((performance.now() - t.start - t.delay) / t.dur);
       else if (Math.hypot(from[0] - to[0], from[1] - to[1]) > 10) k = this.progress;
     }
-    const value = k > 0 && k < 1 ? String(fixed(travelFade(k))) : ``;
+    // The label of a new part appears when the part is almost in its place.
+    const rises = this.anim && !instant && t && !t.remove && (t.from.lift || 0) !== (t.to.lift || 0) ? kf((performance.now() - t.start - t.delay) / t.dur) : 1;
+    const seen = (k > 0 && k < 1 ? travelFade(k) : 1) * kf((rises - 0.6) / 0.4), value = seen < 1 ? String(fixed(seen)) : ``;
     if (ent.overEl.style.opacity !== value) ent.overEl.style.opacity = value;
   }
   // Moves the labels of each part to the free place that the plan found.

@@ -1,10 +1,11 @@
 // Looks for text that overlaps other text in the diagrams, at rest and during the movement.
-// Usage: check-overlap.mjs [address of a running site]. It needs the built site.
+// Usage: check-overlap.mjs [address of a running site] [--moving] [--only=caching,cdn]
 import { chromium } from 'playwright';
 import { allLessons } from '../src/lib/course.js';
 import { lessons } from '../src/server/pages.js';
 
 const base = process.argv[2] || 'http://localhost:3000', moving = process.argv.includes('--moving');
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const sizes = moving ? [[1440, 900]] : [[1440, 900], [1024, 768], [390, 844]];
 const measure = () => {
   const quads = [...document.querySelectorAll('.stage .stage-svg text')].filter((t) => t.textContent.trim() && t.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((t) => {
@@ -26,7 +27,7 @@ const measure = () => {
   };
   const out = [];
   // A label box can also cover the text of another part.
-  for (const r of document.querySelectorAll('.stage .stage-svg rect[stroke-width="1.3"][rx]')) {
+  for (const r of document.querySelectorAll('.stage .stage-svg :is(rect[stroke-width="1.3"], rect[stroke-width="1.4"])[rx="10.5"]')) {
     const b = r.getBBox(), m = r.getScreenCTM(), at = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f], box = [at(b.x, b.y), at(b.x + b.width, b.y), at(b.x + b.width, b.y + b.height), at(b.x, b.y + b.height)];
     const own = r.parentElement, name = own.querySelector('text')?.textContent.trim();
     if (!quads.some((q) => q.group === own || own.contains(q.group))) continue;
@@ -46,9 +47,10 @@ const measure = () => {
 };
 const browser = await chromium.launch(), found = [];
 let steps = 0;
-const jobs = sizes.flatMap((size) => allLessons.map((l) => [size, l.id]));
-await Promise.all(Array.from({ length: 2 }, async () => {
+const jobs = sizes.flatMap((size) => allLessons.filter((l) => !only || only.includes(l.id)).map((l) => [size, l.id]));
+await Promise.all(Array.from({ length: 1 }, async () => {
   const context = await browser.newContext({ reducedMotion: moving ? 'no-preference' : 'reduce' }), page = await context.newPage();
+  if (process.argv.includes('--dark')) await page.addInitScript(() => localStorage.setItem('sdt:theme', '"dark"'));
   for (let job = jobs.pop(); job; job = jobs.pop()) {
     const [[width, height], id] = job;
     await page.setViewportSize({ width, height });

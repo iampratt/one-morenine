@@ -17,7 +17,7 @@ export function textQuads(svg) {
     const m = mul(stack.at(-1), matrixOf(attr(tag, 'transform')));
     if (tag.startsWith('<g')) stack.push(m);
     else if (tag.startsWith('<rect')) {
-      if (attr(tag, 'stroke-width') !== '1.3' || !attr(tag, 'rx')) continue;
+      if (!/^1\.[34]$/.test(attr(tag, 'stroke-width')) || +attr(tag, 'rx') !== 10.5) continue; // 1.3 in the light theme, 1.4 in the dark theme
       const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => +attr(tag, k));
       pills.push(quad(m, x, y, x + w, y + h));
     } else {
