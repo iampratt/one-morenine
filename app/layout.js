@@ -1,0 +1,29 @@
+import '../src/styles/main.css';
+import '../src/styles/items.css';
+import '../src/styles/practice.css';
+import '../src/styles/blueprints.css';
+import '../src/styles/cheatsheets.css';
+import '../src/styles/interview.css';
+import { setup } from './setup.js';
+
+export const metadata = {
+  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+  title: { default: 'SystemCraft — Interactive Engineering Course', template: '%s · SystemCraft' },
+  description: 'An interactive engineering course: each idea is an animated diagram that you step through.',
+  icons: '/favicon.svg',
+  openGraph: { type: 'website', siteName: 'SystemCraft', locale: 'en_US', images: ['/preview.png'] },
+  twitter: { card: 'summary_large_image' },
+};
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#f4ebe0' };
+
+export default function Layout({ children }) {
+  return (
+    <html lang="en" data-layout="stack" suppressHydrationWarning>
+      <head>
+        <link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <script dangerouslySetInnerHTML={{ __html: setup }} />
+      </head>
+      <body suppressHydrationWarning>{children}</body>
+    </html>
+  );
+}

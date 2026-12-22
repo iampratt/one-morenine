@@ -12,17 +12,6 @@ const quiz = (id, title, blurb, module, level, minutes, questions) => ({
   questions,
 });
 
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const fmtNum = (n, decimals = 2) =>
-  new Intl.NumberFormat('en-US', { maximumFractionDigits: decimals }).format(
-    Math.round(n * 10 ** decimals) / 10 ** decimals,
-  );
-const fmtSig = (n) => {
-  if (n === 0) return '0';
-  const mag = 10 ** (Math.floor(Math.log10(Math.abs(n))) - 1);
-  return fmtNum(Math.round(n / mag) * mag);
-};
-
 // ---------------------------------------------------------------------------
 // 1. ai-pr-bug (incident · catching-ai-slop)
 // ---------------------------------------------------------------------------
@@ -1034,111 +1023,6 @@ const offlineConflict = {
 // ---------------------------------------------------------------------------
 // 6. ai-math (drill · llm-inference)
 // ---------------------------------------------------------------------------
-const aiMathSums = [
-  () => {
-    const layers = pick([32, 64, 80]);
-    const kvHeads = 8;
-    const headDim = 128;
-    const bytes = 2; // FP16
-    const ctxK = pick([8, 16, 32]);
-    const streams = pick([1, 4, 8]);
-    const perTokBytes = 2 * layers * kvHeads * headDim * bytes;
-    const perTokKB = perTokBytes / 1024;
-    const answer = (perTokBytes * ctxK * 1024 * streams) / (1024 ** 3);
-    return {
-      text: `An FP16 model has <b>${layers} layers</b>, <b>${kvHeads} GQA KV heads</b>, and <b>head_dim = ${headDim}</b>. How much KV cache VRAM do <b>${streams} concurrent stream${streams === 1 ? '' : 's'}</b> at <b>${ctxK}k tokens</b> need?`,
-      unit: 'GiB',
-      answer,
-      within: 1.25,
-      working: [
-        `per token = 2 (K & V) × ${layers} × ${kvHeads} × ${headDim} × 2 B = ${fmtNum(perTokKB, 0)} KiB`,
-        `per stream = ${fmtNum(perTokKB, 0)} KiB × ${ctxK * 1024} tokens ≈ ${fmtNum(answer / streams, 2)} GiB`,
-        `× ${streams} stream${streams === 1 ? '' : 's'} ≈ ${fmtNum(answer, 2)} GiB`,
-      ],
-      note: 'KV cache scales linearly with batch size and context length — which is why GQA and PagedAttention matter so much.',
-    };
-  },
-  () => {
-    const gpu = pick([
-      { name: 'H100 (3,350 GB/s)', bw: 3350 },
-      { name: 'A100 (2,000 GB/s)', bw: 2000 },
-    ]);
-    const weights = pick([14, 35, 70, 140]);
-    const answer = gpu.bw / weights;
-    return {
-      text: `Your GPU is an <b>${gpu.name}</b> running single-user decode of a model whose weights occupy <b>${weights} GB</b> in VRAM. What is the hard roofline speed cap?`,
-      unit: 'tokens / second',
-      answer,
-      within: 1.25,
-      working: [
-        'decode is memory-bandwidth bound: each token reads the weights once',
-        `${fmtNum(gpu.bw, 0)} GB/s ÷ ${weights} GB ≈ ${fmtSig(answer)} tok/s`,
-      ],
-      note: 'Quantizing FP16 → INT8 halves weight bytes and roughly doubles single-stream speed; batching amortizes the read across many users.',
-    };
-  },
-  () => {
-    const inTok = pick([500, 1000, 2000]);
-    const outTok = pick([200, 500, 1000]);
-    const inPrice = pick([1, 3, 5]);
-    const outPrice = pick([5, 10, 15]);
-    const inCost = inTok * inPrice;
-    const outCost = outTok * outPrice;
-    const answer = inCost + outCost;
-    return {
-      text: `A feature handles <b>1 million requests</b>, averaging <b>${fmtNum(inTok, 0)} input tokens</b> ($${inPrice} / 1M) and <b>${fmtNum(outTok, 0)} output tokens</b> ($${outPrice} / 1M). What is the total token bill?`,
-      unit: '$ / 1M requests',
-      answer,
-      within: 1.25,
-      working: [
-        `input: 1M × ${fmtNum(inTok, 0)} = ${fmtNum(inTok, 0)}M tokens × $${inPrice} = $${fmtNum(inCost, 0)}`,
-        `output: 1M × ${fmtNum(outTok, 0)} = ${fmtNum(outTok, 0)}M tokens × $${outPrice} = $${fmtNum(outCost, 0)}`,
-        `total = $${fmtNum(answer, 0)}`,
-      ],
-      note: 'Output tokens usually cost 3–5× more than input tokens — capping verbosity often beats shaving prompt words.',
-    };
-  },
-  () => {
-    const pPct = pick([80, 85, 90, 95]);
-    const k = pick([3, 5, 8]);
-    const p = pPct / 100;
-    const answer = p ** k * 100;
-    return {
-      text: `An agent succeeds on a single attempt <b>${pPct}%</b> of the time. What is its <b>pass^${k}</b> reliability (all <b>${k}</b> independent runs succeed)?`,
-      unit: '% reliability',
-      answer,
-      within: 1.25,
-      working: [
-        `pass^${k} = (${fmtNum(p, 2)})^${k} ≈ ${fmtNum(p ** k, 3)}`,
-        `as a percentage ≈ ${fmtNum(answer, 1)}%`,
-      ],
-      note: 'pass@k climbs toward 100% with retries, while pass^k decays fast — multi-step agents compound error rates quickly.',
-    };
-  },
-  () => {
-    const docs = pick([2000, 5000, 10000, 20000]);
-    const tokPerDoc = pick([2000, 4000, 6000]);
-    const cfg = pick([
-      { size: 500, overlap: 100 },
-      { size: 1000, overlap: 200 },
-    ]);
-    const stride = cfg.size - cfg.overlap;
-    const perDoc = Math.ceil(tokPerDoc / stride);
-    const answer = docs * perDoc;
-    return {
-      text: `You index <b>${fmtNum(docs, 0)} docs</b> (~<b>${fmtNum(tokPerDoc, 0)} tokens</b> each) with <b>${cfg.size}-token chunks</b> and <b>${cfg.overlap}-token overlap</b>. Roughly how many chunks enter your vector index?`,
-      unit: 'chunks',
-      answer,
-      within: 1.25,
-      working: [
-        `stride = ${cfg.size} − ${cfg.overlap} = ${stride} tokens per step`,
-        `chunks per doc ≈ ${fmtNum(tokPerDoc, 0)} ÷ ${stride} ≈ ${perDoc}`,
-        `${fmtNum(docs, 0)} docs × ${perDoc} = ${fmtNum(answer, 0)} chunks`,
-      ],
-      note: 'At 1,536 FP32 dims (~6 KB each), 100k vectors take ~600 MB raw — plus HNSW graph overhead.',
-    };
-  },
-];
 
 const aiMath = {
   id: 'ai-math',
@@ -1156,7 +1040,6 @@ const aiMath = {
     'pass^k = p^k (reliability compounds down)',
     'chunk stride = chunk_size − overlap',
   ],
-  round: () => aiMathSums.map((fn) => fn()),
   see: 'llm-inference/5',
 };
 

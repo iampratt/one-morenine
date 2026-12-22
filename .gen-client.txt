@@ -1,0 +1,35 @@
+export function Mm(e2, t2) {
+  let n2 = 0;
+  for (let r2 = e2; r2 && r2 !== t2; r2 = r2.offsetParent) n2 += r2.offsetTop;
+  return n2;
+}
+export function Lm(e2, t2) {
+  if (!e2) return;
+  e2.style.fontSize = ``;
+  let n2 = e2.scrollWidth / e2.clientWidth;
+  if (!(n2 > 1.002)) return;
+  let r2 = parseFloat(getComputedStyle(e2).fontSize);
+  e2.style.fontSize = `${(r2 * Math.max(t2, 1 / n2) - 0.05).toFixed(2)}px`;
+}
+export function Zm(e2, t2, n2) {
+  for (let r2 of e2.metrics) {
+    let i2 = metrics[r2], a2 = (t3) => typeof t3 == `string` && e2.t ? e2.t(t3) : i2.fmt(t3), o2 = document.querySelector(`.chip[data-k="${r2}"]`), s2 = o2.querySelector(`.chip__value`), c2 = t2[r2], l2 = Z.metrics[r2];
+    o2.dataset.level = i2.level ? i2.level(c2) : `none`, Z.metrics[r2] = c2;
+    let u2 = l2 !== void 0 && l2 !== c2;
+    u2 && n2 && (o2.classList.remove(`is-changed`), o2.offsetWidth, o2.classList.add(`is-changed`));
+    let d2 = o2.offsetWidth;
+    o2.style.width = ``, s2.textContent = a2(c2);
+    let f2 = o2.offsetWidth, p2 = n2 && typeof l2 == `number` && typeof c2 == `number` && l2 !== c2;
+    if (!n2 || !p2 && d2 === f2) {
+      o2.anim = null;
+      continue;
+    }
+    p2 ? s2.textContent = a2(l2) : u2 && (s2.classList.remove(`is-swap`), s2.offsetWidth, s2.classList.add(`is-swap`)), o2.style.width = `${d2}px`;
+    let m2 = o2.anim = {}, h2 = performance.now(), g2 = p2 ? 900 : 480, _2 = (e3) => {
+      if (o2.anim !== m2) return;
+      let t3 = Math.min(1, (e3 - h2) / g2), n3 = 1 - (1 - t3) ** 3;
+      p2 && (s2.textContent = i2.fmt(l2 + (c2 - l2) * n3)), o2.style.width = `${d2 + (f2 - d2) * n3}px`, t3 < 1 ? requestAnimationFrame(_2) : (o2.style.width = ``, s2.textContent = a2(c2));
+    };
+    requestAnimationFrame(_2);
+  }
+}

@@ -15,7 +15,7 @@ const stepDwellMs = (step, speed) => {
   return Math.round(base / speed);
 };
 
-export function createAutoPlay({ getLesson, getStep, goTo, onState }) {
+export function createAutoPlay({ getLesson, getStep, goTo, onState, bar }) {
   let playing = false;
   let speedIdx = 1; // 1x default
   let timer = null;
@@ -30,13 +30,13 @@ export function createAutoPlay({ getLesson, getStep, goTo, onState }) {
     if (raf) cancelAnimationFrame(raf);
     timer = null;
     raf = null;
-    document.documentElement.style.setProperty('--watch-p', '0');
+    bar.style.setProperty('--watch-p', '0');
   };
 
   const paintProgress = () => {
     if (!playing) return;
     const p = Math.max(0, Math.min(1, (performance.now() - startedAt) / dwell));
-    document.documentElement.style.setProperty('--watch-p', p.toFixed(3));
+    bar.style.setProperty('--watch-p', p.toFixed(3));
     if (p < 1) raf = requestAnimationFrame(paintProgress);
   };
 
@@ -97,6 +97,12 @@ export function createAutoPlay({ getLesson, getStep, goTo, onState }) {
       scheduleCurrent();
     }
   };
+
+  document.addEventListener('visibilitychange', () => {
+    if (!playing) return;
+    if (document.hidden) clearTimers();
+    else scheduleCurrent();
+  });
 
   return {
     toggle,
@@ -193,7 +199,7 @@ export function attachEntityInspector(stageHost, getScene, icons) {
       <p class="node-tip__body">${esc(info.note)}</p>
       ${info.tags.length ? `<div class="node-tip__tags">${info.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
     `;
-    card.querySelector('.node-tip__x').onclick = close;
+    card.querySelector('.node-tip__x').onclick = () => { close(); target.focus?.({ preventScroll: true }); };
     stageHost.closest('.stage')?.appendChild(card);
   };
 

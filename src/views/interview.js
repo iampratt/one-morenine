@@ -1,5 +1,3 @@
-import '../styles/items.css';
-import '../styles/interview.css';
 import {
   ROLE_TRACKS,
   MOCK_PROMPTS,
@@ -7,7 +5,9 @@ import {
   RED_FLAGS,
   BEHAVIORAL_PROMPTS,
 } from '../content/interview.js';
-import { _ as modules, b as icon, r as lessonsMap } from '../app.js';
+import { courseModules as modules } from '../lib/course.js';
+import { icon } from '../lib/icons.js';
+import { env, refs as lessonsMap } from './env.js';
 
 const esc = (s) =>
   String(s ?? '')
@@ -60,18 +60,18 @@ const roleStats = (role, prog) => {
   const next = [];
   for (const id of lessons) {
     if (!prog.doneLessons.has(id) && next.length < 2) {
-      next.push({ kind: 'Lesson', title: lessonTitle(id), href: `#/${id}/1` });
+      next.push({ kind: 'Lesson', title: lessonTitle(id), href: `/${id}/1` });
     }
   }
   for (const id of practice) {
     if (!prog.donePractice.has(id) && next.length < 3) {
-      next.push({ kind: 'Practice', title: id.replace(/-/g, ' '), href: `#/practice/${id}` });
+      next.push({ kind: 'Practice', title: id.replace(/-/g, ' '), href: `/practice/${id}` });
     }
   }
   for (const id of mocks) {
     if (!prog.doneMocks.has(id) && next.length < 3) {
       const m = MOCK_PROMPTS.find((x) => x.id === id);
-      if (m) next.push({ kind: 'Mock', title: m.title, href: `#/interview/mock/${m.id}` });
+      if (m) next.push({ kind: 'Mock', title: m.title, href: `/interview/mock/${m.id}` });
     }
   }
   return { lDone, lTotal: lessons.length, mDone, mTotal: mocks.length, pDone, pTotal: practice.length, done, total, pct, next };
@@ -99,7 +99,7 @@ function renderOverview(ctx) {
         <div class="iv-bar"><span style="width:${st.pct}%"></span></div>
         <p class="muted-copy">${st.lDone}/${st.lTotal} core lessons · ${st.pDone}/${st.pTotal} drills · ${st.mDone}/${st.mTotal} mocks</p>
         <div style="margin-top:4px">
-          <a class="iv-link-chip" href="#/interview/role/${activeRole.id}">Open role checklist ${icon('arrowRight', { size: 12, stroke: 2.3 })}</a>
+          <a class="iv-link-chip" href="/interview/role/${activeRole.id}">Open role checklist ${icon('arrowRight', { size: 12, stroke: 2.3 })}</a>
         </div>
       </div>
       <div>
@@ -128,7 +128,7 @@ function renderOverview(ctx) {
         ${ROLE_TRACKS.map((r) => {
           const rs = roleStats(r, prog);
           const isSel = r.id === activeRole.id;
-          return `<a class="card iv-card${isSel ? ' is-selected' : ''}" href="#/interview/role/${r.id}" data-pick-role="${r.id}" style="${isSel ? 'border-color:var(--stroke-on);box-shadow:2px 3px 0 var(--drop);' : ''}">
+          return `<a class="card iv-card${isSel ? ' is-selected' : ''}" href="/interview/role/${r.id}" data-pick-role="${r.id}" style="${isSel ? 'border-color:var(--stroke-on);box-shadow:2px 3px 0 var(--drop);' : ''}">
             <div class="iv-card__top">
               <span class="iv-pill${isSel ? ' iv-pill--green' : ''}">${icon(r.icon, { size: 12, stroke: 2.2 })} ${esc(r.tag)}</span>
               <span class="muted-copy">${rs.pct}%</span>
@@ -151,19 +151,19 @@ function renderOverview(ctx) {
         <span class="iv-section__sub">Open any room when you feel ready</span>
       </div>
       <div class="iv-grid iv-grid--3">
-        <a class="card iv-card" href="#/interview/mocks">
+        <a class="card iv-card" href="/interview/mocks">
           <div class="iv-card__top"><span class="iv-pill iv-pill--violet">${icon('timer', { size: 12, stroke: 2.2 })} ${MOCK_PROMPTS.length} prompts</span><span class="muted-copy">${prog.doneMocks.size} done</span></div>
           <div class="iv-card__title">Phased Mock Prompts</div>
           <div class="iv-card__desc">HLD, LLD, AI/GenAI, FDE, client, and debugging prompts split into 6 calm think-first phases with an optional timer.</div>
           <div class="iv-card__foot"><span>Start a mock</span>${icon('arrowRight', { size: 14, stroke: 2.2 })}</div>
         </a>
-        <a class="card iv-card" href="#/interview/rubrics">
+        <a class="card iv-card" href="/interview/rubrics">
           <div class="iv-card__top"><span class="iv-pill iv-pill--amber">${icon('scale', { size: 12, stroke: 2.2 })} ${LEVEL_RUBRICS.length} levels</span></div>
           <div class="iv-card__title">Level Rubrics & Red Flags</div>
           <div class="iv-card__desc">See what separates Weak, Strong, and Standout answers across SDE-1 through Staff, AI, and FDE loops.</div>
           <div class="iv-card__foot"><span>Inspect rubrics</span>${icon('arrowRight', { size: 14, stroke: 2.2 })}</div>
         </a>
-        <a class="card iv-card" href="#/interview/behavioral">
+        <a class="card iv-card" href="/interview/behavioral">
           <div class="iv-card__top"><span class="iv-pill iv-pill--green">${icon('message', { size: 12, stroke: 2.2 })} ${BEHAVIORAL_PROMPTS.length} prompts</span></div>
           <div class="iv-card__title">Behavioral & Judgment Bank</div>
           <div class="iv-card__desc">Outages, disagreements, ambiguity, legacy code, and AI-era ownership prompts with STAR cues and traps.</div>
@@ -194,7 +194,7 @@ function renderRole(ctx, roleId) {
   const st = roleStats(role, prog);
 
   return `<div class="pg iv">
-    <a class="pg__back" href="#/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
+    <a class="pg__back" href="/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
     <header class="pg__head">
       <div>
         <div class="pg__crumb">Target Role · ${esc(role.tag)}</div>
@@ -219,7 +219,7 @@ function renderRole(ctx, roleId) {
           .map((id) => {
             const done = prog.doneLessons.has(id);
             const mins = lessonsMap[id]?.minutes || 6;
-            return `<a class="iv-check${done ? ' is-done' : ''}" href="#/${id}/1">
+            return `<a class="iv-check${done ? ' is-done' : ''}" href="/${id}/1">
               <span class="iv-check__box">${icon('check', { size: 11, stroke: 3 })}</span>
               <span>${esc(lessonTitle(id))}</span>
               <span class="iv-check__meta">${mins}m</span>
@@ -240,7 +240,7 @@ function renderRole(ctx, roleId) {
           .map((id) => {
             const done = prog.doneLessons.has(id);
             const mins = lessonsMap[id]?.minutes || 6;
-            return `<a class="iv-check${done ? ' is-done' : ''}" href="#/${id}/1">
+            return `<a class="iv-check${done ? ' is-done' : ''}" href="/${id}/1">
               <span class="iv-check__box">${icon('check', { size: 11, stroke: 3 })}</span>
               <span>${esc(lessonTitle(id))}</span>
               <span class="iv-check__meta">${mins}m</span>
@@ -259,7 +259,7 @@ function renderRole(ctx, roleId) {
         ${role.practiceIds
           .map((id) => {
             const done = prog.donePractice.has(id);
-            return `<a class="iv-check${done ? ' is-done' : ''}" href="#/practice/${id}">
+            return `<a class="iv-check${done ? ' is-done' : ''}" href="/practice/${id}">
               <span class="iv-check__box">${icon('check', { size: 11, stroke: 3 })}</span>
               <span>${esc(id.replace(/^check-/, 'Quiz: ').replace(/-/g, ' '))}</span>
               <span class="iv-check__meta">practice</span>
@@ -280,7 +280,7 @@ function renderRole(ctx, roleId) {
           .filter(Boolean)
           .map((m) => {
             const done = prog.doneMocks.has(m.id);
-            return `<a class="card iv-card" href="#/interview/mock/${m.id}">
+            return `<a class="card iv-card" href="/interview/mock/${m.id}">
               <div class="iv-card__top">
                 <span class="iv-pill">${esc(m.category)}</span>
                 ${done ? `<span class="iv-pill iv-pill--green">${icon('check', { size: 11, stroke: 3 })} Practiced</span>` : `<span class="muted-copy">${m.minutes} min</span>`}
@@ -302,7 +302,7 @@ function renderMocksList(ctx, filter = 'All') {
   const shown = filter === 'All' ? MOCK_PROMPTS : MOCK_PROMPTS.filter((m) => m.category === filter);
 
   return `<div class="pg iv">
-    <a class="pg__back" href="#/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
+    <a class="pg__back" href="/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
     <header class="pg__head">
       <div>
         <div class="pg__crumb">Mock Interviews</div>
@@ -323,7 +323,7 @@ function renderMocksList(ctx, filter = 'All') {
       ${shown
         .map((m) => {
           const done = prog.doneMocks.has(m.id);
-          return `<a class="card iv-card" href="#/interview/mock/${m.id}">
+          return `<a class="card iv-card" href="/interview/mock/${m.id}">
             <div class="iv-card__top">
               <span class="iv-pill">${esc(m.category)} · ${esc(m.level)}</span>
               ${done ? `<span class="iv-pill iv-pill--green">${icon('check', { size: 11, stroke: 3 })} Done</span>` : `<span class="muted-copy">${m.minutes} min</span>`}
@@ -347,7 +347,7 @@ function renderMockDetail(ctx, mockId) {
   const isDone = prog.doneMocks.has(m.id);
 
   return `<div class="pg iv">
-    <a class="pg__back" href="#/interview/mocks">${icon('arrowLeft', { size: 14, stroke: 2.2 })}All mock prompts</a>
+    <a class="pg__back" href="/interview/mocks">${icon('arrowLeft', { size: 14, stroke: 2.2 })}All mock prompts</a>
     <header class="pg__head">
       <div>
         <div class="pg__crumb">${esc(m.category)} · ${esc(m.level)}</div>
@@ -381,7 +381,7 @@ function renderMockDetail(ctx, mockId) {
             </ul>
             ${ph.see?.length
               ? `<div class="iv-phase__links">${ph.see
-                  .map((ref) => `<a class="iv-link-chip" href="#/${ref}">${icon('play', { size: 10, stroke: 2.4 })} ${esc(ref.split('/')[0])} · step ${ref.split('/')[1] || 1}</a>`)
+                  .map((ref) => `<a class="iv-link-chip" href="/${ref}">${icon('play', { size: 10, stroke: 2.4 })} ${esc(ref.split('/')[0])} · step ${ref.split('/')[1] || 1}</a>`)
                   .join('')}</div>`
               : ''}
           </div>
@@ -395,7 +395,7 @@ function renderMockDetail(ctx, mockId) {
         ${icon(isDone ? 'check' : 'circleCheck', { size: 15, stroke: 2.3 })}
         <span>${isDone ? 'Marked as practiced' : 'Mark mock as practiced'}</span>
       </button>
-      <a class="iv-link-chip" href="#/interview/rubrics">${icon('scale', { size: 12, stroke: 2.2 })} Compare against level rubric</a>
+      <a class="iv-link-chip" href="/interview/rubrics">${icon('scale', { size: 12, stroke: 2.2 })} Compare against level rubric</a>
     </div>
   </div>`;
 }
@@ -403,7 +403,7 @@ function renderMockDetail(ctx, mockId) {
 function renderRubrics() {
   const dims = ['Scope & Ambiguity', 'Technical Depth', 'Reliability & Safety', 'Testing / Evals', 'Communication'];
   return `<div class="pg iv">
-    <a class="pg__back" href="#/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
+    <a class="pg__back" href="/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
     <header class="pg__head">
       <div>
         <div class="pg__crumb">Calibration</div>
@@ -461,7 +461,7 @@ function renderBehavioral(filter = 'All') {
   const tags = ['All', ...new Set(BEHAVIORAL_PROMPTS.map((b) => b.tag))];
   const shown = filter === 'All' ? BEHAVIORAL_PROMPTS : BEHAVIORAL_PROMPTS.filter((b) => b.tag === filter);
   return `<div class="pg iv">
-    <a class="pg__back" href="#/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
+    <a class="pg__back" href="/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
     <header class="pg__head">
       <div>
         <div class="pg__crumb">Behavioral & Judgment</div>
@@ -594,7 +594,7 @@ export function show(ctx, id, sub) {
   } else {
     ctx.page.innerHTML = renderOverview(ctx);
   }
-  wireEvents(ctx, id, sub);
+  if (!env.fixed) wireEvents(ctx, id, sub);
   return title;
 }
 

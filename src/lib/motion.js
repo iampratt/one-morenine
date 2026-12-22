@@ -1,1 +1,70 @@
-function e(e,i,a=0,{grow:o=!1}={}){if(!e||e.swapHtml===i)return Promise.resolve();let s=a*(document.documentElement.dir===`rtl`?-1:1),c=e.parentElement,l=e.innerHTML.trim()!==``;c.querySelectorAll(`:scope > .swap-ghost`).forEach(e=>e.remove()),a&&n(c);let u=null,d=e.offsetHeight;if(l){getComputedStyle(c).position===`static`&&(c.style.position=`relative`),u=e.cloneNode(!0),u.removeAttribute(`id`),u.querySelectorAll(`[id]`).forEach(e=>e.removeAttribute(`id`)),u.classList.remove(`swap-in`),u.classList.add(`swap-ghost`),u.setAttribute(`aria-hidden`,`true`),u.style.cssText=`top:${e.offsetTop}px;left:${e.offsetLeft}px;width:${e.offsetWidth}px;height:${d}px;overflow:hidden;--slide:${-s*36}px`;let t=e.scrollTop;c.appendChild(u),u.scrollTop=t,setTimeout(()=>u.remove(),200)}return r(e),e.swapHtml=i,e.innerHTML=i,e.scrollTop=0,e.style.setProperty(`--slide`,`${s*36}px`),e.classList.remove(`swap-in`),e.offsetWidth,e.classList.add(`swap-in`),l||o?t(e,d):Promise.resolve()}function t(e,t){r(e);let n=e.offsetHeight;return Math.abs(n-t)<1||a()?Promise.resolve():new Promise(i=>{e.style.height=`${t}px`,e.style.overflow=`hidden`,e.offsetHeight,e.style.transition=`height 320ms cubic-bezier(0.2, 0.7, 0.2, 1)`,e.style.height=`${n}px`,e.growTimer=setTimeout(()=>{r(e),i()},360)})}function n(e){if(e.clipTimer)clearTimeout(e.clipTimer);else if(getComputedStyle(e).overflowX===`visible`)e.style.overflowX=`clip`;else return;e.clipTimer=setTimeout(()=>{e.clipTimer=null,e.style.overflowX=``},650)}function r(e){clearTimeout(e.growTimer),e.style.height=``,e.style.overflow=``,e.style.transition=``}function i(e){e&&(e.classList.remove(`is-fresh`),e.offsetWidth,e.classList.add(`is-fresh`))}var a=()=>window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;export{t as n,e as r,i as t};
+import { env } from '../views/env.js';
+
+const reduced = () => env.fixed || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const resetSize = (el) => {
+  clearTimeout(el.growTimer);
+  el.style.height = el.style.overflow = el.style.transition = '';
+};
+
+// Animates an element from an old height to its new one.
+export function growFrom(el, oldHeight) {
+  resetSize(el);
+  const height = el.offsetHeight;
+  if (Math.abs(height - oldHeight) < 1 || reduced()) return Promise.resolve();
+  return new Promise((done) => {
+    el.style.height = `${oldHeight}px`;
+    el.style.overflow = 'hidden';
+    el.offsetHeight;
+    el.style.transition = 'height 320ms cubic-bezier(0.2, 0.7, 0.2, 1)';
+    el.style.height = `${height}px`;
+    el.growTimer = setTimeout(() => { resetSize(el); done(); }, 360);
+  });
+}
+
+function clipSides(box) {
+  if (box.clipTimer) clearTimeout(box.clipTimer);
+  else if (getComputedStyle(box).overflowX === 'visible') box.style.overflowX = 'clip';
+  else return;
+  box.clipTimer = setTimeout(() => { box.clipTimer = null; box.style.overflowX = ''; }, 650);
+}
+
+// Replaces the content of an element. The old content slides out and the new content slides in.
+export function swap(el, html, direction = 0, { grow = false } = {}) {
+  if (!el || el.swapHtml === html) return Promise.resolve();
+  if (env.fixed) { el.innerHTML = html; return Promise.resolve(); }
+  const box = el.parentElement, had = el.innerHTML.trim() !== '', height = el.offsetHeight;
+  box.querySelectorAll(':scope > .swap-ghost').forEach((old) => old.remove());
+  if (direction) clipSides(box);
+  if (had && !reduced()) {
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    const ghost = el.cloneNode(true), top = el.scrollTop;
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    ghost.classList.remove('swap-in');
+    ghost.classList.add('swap-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    ghost.style.cssText = `top:${el.offsetTop}px;left:${el.offsetLeft}px;width:${el.offsetWidth}px;height:${height}px;overflow:hidden;--slide:${-direction * 36}px`;
+    box.appendChild(ghost);
+    ghost.scrollTop = top;
+    setTimeout(() => ghost.remove(), 200);
+  }
+  resetSize(el);
+  el.swapHtml = html;
+  el.innerHTML = html;
+  el.scrollTop = 0;
+  el.style.setProperty('--slide', `${direction * 36}px`);
+  el.classList.remove('swap-in');
+  el.offsetWidth;
+  el.classList.add('swap-in');
+  return had || grow ? growFrom(el, height) : Promise.resolve();
+}
+
+// Restarts the short fade-in of an element.
+export function freshen(el) {
+  if (!el || env.fixed) return;
+  el.classList.remove('is-fresh');
+  el.offsetWidth;
+  el.classList.add('is-fresh');
+}
