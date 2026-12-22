@@ -271,9 +271,11 @@ export var Stage = class {
         (!a3 || o4.cost < a3.at.cost) && (a3 = { at: o4, text: n4.text });
       }
       let { rect: o3, side: s3 } = a3.at;
-      p2[e3.id] = { side: s3, label: e3.label, text: a3.text }, f2.push(o3), r2.push(o3), l2([o3[0] - 2, o3[1] - 2, o3[2] + 2, o3[3] + 4]);
+      const off = placed.nudge(o3, f2);
+      o3 = [o3[0] + off[0], o3[1] + off[1], o3[2] + off[0], o3[3] + off[1]];
+      p2[e3.id] = { side: s3, label: e3.label, text: a3.text, off }, f2.push(o3), r2.push(o3), l2([o3[0] - 2, o3[1] - 2, o3[2] + 2, o3[3] + 4]);
     }
-    return c2[0] === 1 / 0 && (c2 = [-100, -60, 100, 60]), { b: c2, boxes: r2, polys: a2, panel: o2, picks: p2, shift: placed.shift };
+    return c2[0] === 1 / 0 && (c2 = [-100, -60, 100, 60]), { b: c2, boxes: r2, polys: a2, panel: o2, picks: p2, shift: placed.shift, placed, linkRects: f2 };
   }
   dockRect(e2, t2) {
     let n2 = this.host.clientWidth, r2 = this.host.clientHeight, i2 = e2[1] === `l` ? If.x : n2 - If.x - t2.w, a2 = e2[0] === `t` ? If.top : r2 - If.bottom - t2.h;
@@ -634,14 +636,28 @@ export var Stage = class {
     for (let t3 of this.links.values()) {
       let r2 = t3.spec;
       if (!r2.label || !t3.pts) continue;
-      let { w: i2, h: a2 } = rp(this.labelText(t3)), o2 = Qf(t3.pts, r2.labelAt ?? 0.5, i2, () => 0, n2[t3.id]?.side ?? 0, a2);
+      let { w: i2, h: a2 } = rp(this.labelText(t3)), o2 = Qf(t3.pts, r2.labelAt ?? 0.5, i2, () => 0, n2[t3.id]?.side ?? 0, a2), off = n2[t3.id]?.off || [0, 0];
+      o2.cx += off[0], o2.cy += off[1];
       t3.lpos = t3.labelFrom && this.anim && !e2 ? [Of(t3.labelFrom[0], o2.cx, this.progress), Of(t3.labelFrom[1], o2.cy, this.progress)] : [o2.cx, o2.cy], t3.label.setAttribute(`transform`, `translate(${fixed(t3.lpos[0])} ${fixed(t3.lpos[1])})`);
+      if (t3.labelFrom && this.anim && !e2 && Math.hypot(t3.labelFrom[0] - o2.cx, t3.labelFrom[1] - o2.cy) > 10) t3.label.style.opacity = fixed(t3.label.style.opacity * travelFade(this.progress));
     }
+  }
+  // A label that travels is not visible in the middle of its way, so it cannot cross other text.
+  fadeMoving(ent, to, instant) {
+    const { tween: t, shiftFrom: from = to } = ent;
+    let k = 1;
+    if (this.anim && !instant && !t?.remove) {
+      if (t && [`x`, `y`, `x0`, `y0`].some((key) => t.from[key] !== t.to[key])) k = kf((performance.now() - t.start - t.delay) / t.dur);
+      else if (Math.hypot(from[0] - to[0], from[1] - to[1]) > 10) k = this.progress;
+    }
+    const value = k > 0 && k < 1 ? String(fixed(travelFade(k))) : ``;
+    if (ent.overEl.style.opacity !== value) ent.overEl.style.opacity = value;
   }
   // Moves the labels of each part to the free place that the plan found.
   updateShifts(instant) {
     const shifts = this.plans.get(this.scene)?.shift || {};
     for (const [id, ent] of this.ents) {
+      this.fadeMoving(ent, shifts[id] || [0, 0], instant);
       const to = shifts[id] || [0, 0], from = ent.shiftFrom, k = from && this.anim && !instant ? this.progress : 1;
       const at = k < 1 ? [Of(from[0], to[0], k), Of(from[1], to[1], k)] : to;
       if (ent.shift && ent.shift[0] === at[0] && ent.shift[1] === at[1]) continue;
@@ -800,6 +816,7 @@ export var Stage = class {
 };
 
 // Draws one step of a lesson as static SVG text, for the server. It uses the same layout code as the live stage.
+const travelFade = (k) => Math.max(0, Math.abs(2 * k - 1) * 4 - 3);
 export function sceneSvg(scenes, index, { width = 828, height = 620 } = {}) {
   const plan = Object.create(Stage.prototype);
   Object.assign(plan, { host: { clientWidth: width, clientHeight: height }, showCards: false, hudScale: 1 });
@@ -817,8 +834,8 @@ export function sceneSvg(scenes, index, { width = 828, height = 620 } = {}) {
     const style = spec.style || `solid`, head = style === `off` ? `url(#arrow-muted)` : `url(#arrow)`, plain = style === `beat` || style === `cut`;
     links += `<path class="link link--${style}" d="${openPath(pts, 9)}"${!plain && spec.heads !== `none` ? ` marker-end="${head}"` : ``}${!plain && spec.heads === `both` ? ` marker-start="${head}"` : ``}/>`;
     if (!spec.label) continue;
-    const pick = at.picks[id], text = pick?.text ?? spec.label, box = rp(text), pos = Qf(pts, spec.labelAt ?? 0.5, box.w, () => 0, pick?.side ?? 0, box.h);
-    labels += `<g class="link-label" transform="translate(${fixed(pos.cx)} ${fixed(pos.cy)})">${pill(0, 0, text, { tone: spec.labelTone || `paper`, size: Hf })}</g>`;
+    const pick = at.picks[id], text = pick?.text ?? spec.label, box = rp(text), pos = Qf(pts, spec.labelAt ?? 0.5, box.w, () => 0, pick?.side ?? 0, box.h), off = pick?.off || [0, 0];
+    labels += `<g class="link-label" transform="translate(${fixed(pos.cx + off[0])} ${fixed(pos.cy + off[1])})">${pill(0, 0, text, { tone: spec.labelTone || `paper`, size: Hf })}</g>`;
   }
   const group = (list) => list.map((e) => `<g class="ent ent--${e.cur.type}">${e.art.body}</g>`).join(``);
   const { x, y, w, h } = at.cam, solid = ents.filter((e) => !up.has(e.cur.type)).sort((a, b) => depthOf(a.cur) - depthOf(b.cur));

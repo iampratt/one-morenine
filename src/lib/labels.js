@@ -46,6 +46,8 @@ export function depth(a, b) {
 }
 export const move = (q, [dx, dy]) => q.map(([x, y]) => [x + dx, y + dy]);
 export const rectQuad = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+// Label boxes need a small gap, and a shadow is below each box.
+const grow = ([a, b, c, d]) => [[a[0] - 3, a[1] - 3], [b[0] + 3, b[1] - 3], [c[0] + 3, c[1] + 4], [d[0] - 3, d[1] + 4]];
 const clash = (list, others) => {
   let sum = 0;
   for (const a of list) for (const b of others) { const d = depth(a, b); if (d > 0.5) sum += 60 + d * 12; }
@@ -69,7 +71,7 @@ export function placeLabels(arts) {
       texts.push(...o.over.texts.map((q) => move(q, o.at)));
       pills.push(...o.over.pills.map((q) => move(q, o.at)));
     }
-    const cost = (at) => clash(it.over.pills.map((q) => move(q, at)), texts) + clash(it.over.texts.map((q) => move(q, at)), pills);
+    const cost = (at) => clash(it.over.pills.map((q) => move(q, at)), texts) + clash(it.over.pills.map((q) => grow(move(q, at))), pills);
     let best = cost(it.at);
     if (!best) continue;
     for (const at of steps) {
@@ -85,5 +87,17 @@ export function placeLabels(arts) {
     texts.push(...it.body.texts, ...it.over.texts.map((q) => move(q, it.at)));
     pills.push(...it.over.pills.map((q) => move(q, it.at)));
   }
-  return { shift, pills, cost: (rect) => { const q = [rectQuad(rect)]; return clash(q, texts) * 4 + clash(q, pills); } };
+  // Moves an arrow label a little when each normal place is taken.
+  const nudge = (rect, links) => {
+    const others = [...pills, ...links.map(rectQuad)], cost = ([dx, dy]) => { const q = [move(rectQuad(rect), [dx, dy])]; return clash(q, texts) * 2 + clash(q.map(grow), others); };
+    let best = cost([0, 0]), off = [0, 0];
+    for (const at of steps) {
+      const far = Math.hypot(...at) * 0.6;
+      if (far >= best) break;
+      const c = cost(at) + far;
+      if (c < best) { best = c; off = at; }
+    }
+    return off;
+  };
+  return { shift, pills, texts, nudge, cost: (rect) => { const q = [rectQuad(rect)]; return clash(q, texts) * 4 + clash(q.map(grow), pills) * 2; } };
 }
