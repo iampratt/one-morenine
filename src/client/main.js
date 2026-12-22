@@ -113,8 +113,6 @@ function showLesson(lesson, step, first) {
     }
     state.metrics = { ...lesson.steps[step].metrics };
     fitHead();
-    one('#goals').classList.toggle('is-open', store.get('goalsOpen', false));
-    one('#goals-toggle').setAttribute('aria-expanded', store.get('goalsOpen', false));
     stage.clear();
     stage.frame(lesson.steps.map((s) => s.scene));
     stage.goTo(lesson.steps[step].scene, { instant: first });
@@ -517,13 +515,12 @@ async function openSearch() {
 function wire() {
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const el = e.target.closest('a[href], .word, [data-check], #goals-toggle, .mod__head, .progress__head');
+    const el = e.target.closest('a[href], .word, [data-check], .mod__head, .progress__head');
     if (!el) return;
     if (el.matches('.word')) return showWord(el);
     if (el.matches('[data-check]')) return answerCheck(el);
     if (el.matches('.mod__head')) { const { mod } = el.dataset; state.open = new Set(state.open.has(mod) ? [] : [mod]); return showSidebar(); }
     if (el.matches('.progress__head')) { state.progressOpen = !state.progressOpen; store.set('progressOpen', state.progressOpen); return showSidebar(); }
-    if (el.id === 'goals-toggle') { const open = !store.get('goalsOpen', false); store.set('goalsOpen', open); one('#goals').classList.toggle('is-open', open); return el.setAttribute('aria-expanded', open); }
     const url = new URL(el.href, location.href);
     if (el.target || el.hasAttribute('download') || url.origin !== location.origin || url.hash) return;
     e.preventDefault();

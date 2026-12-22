@@ -203,14 +203,14 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-layout=stack] .pp__stage .stage{height:clamp(290px,min(86vw,45dvh),460px)}
 :root[data-layout=stack] .pp__stage{top:58px;padding-bottom:10px}
 /* The text column has two tabs: the step and the interview coach. */
-.rail-tabs{display:grid;grid-template-columns:1fr 1.25fr;flex:none;border:var(--bw) solid var(--stroke);border-radius:10px;box-shadow:var(--lift-s);background:var(--card);overflow:hidden;margin-inline-end:4px}
+.rail-tabs{display:grid;grid-template-columns:1fr 1.5fr 1.12fr;flex:none;border:var(--bw) solid var(--stroke);border-radius:10px;box-shadow:var(--lift-s);background:var(--card);overflow:hidden;margin-inline-end:4px}
 .rail-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .rail-tabs button+button{border-inline-start:var(--bw) solid var(--stroke)}
 .rail-tabs button:hover{background:#ffeb9c;color:#000}
 .rail-tabs [aria-pressed=true]{background:var(--sun);color:#000}
 .rail-tabs button:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
-.lens:not(.is-open),.rail.has-lens-open :is(.guide__meta,.guide__content,.guide__hint,.goals){display:none}
-:root .rail.has-lens-open .guide{order:3;flex:none;height:auto;min-height:0;padding:0;border:0;box-shadow:none;background:none}
+.lens:not(.is-open),.rail.has-lens-open :is(.guide__meta,.guide__content,.guide__hint),.rail.has-goals-open :is(.guide__meta,.guide__content,.guide__hint),.rail:not(.has-goals-open) .goals{display:none}
+:root .rail:is(.has-lens-open,.has-goals-open) .guide{order:3;flex:none;height:auto;min-height:0;padding:0;border:0;box-shadow:none;background:none}
 .rail.has-lens-open .guide__nav{margin-top:0}
 :root .rail .lens.is-open{box-shadow:var(--lift);margin-inline-end:4px}
 :root:not([data-layout=stack]) .rail .lens.is-open{order:2;flex:1;min-height:0;display:flex;flex-direction:column}
@@ -234,7 +234,6 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 @media (min-width:1400px){:root[data-layout=desktop] #head .subtitle{white-space:normal}}
 /* The column has one scroll bar only: the lesson text or the coach text. */
 :root:not([data-layout=stack]) .rail{overflow:hidden}
-@media (max-height:780px){:root:not([data-layout=stack]) .guide__hint,:root:not([data-layout=stack]) .rail:has(.goals.is-open) .guide__content{display:none}}
 /* Ten legend names need three rows. */
 :root[data-layout=desktop] .stage:has(.stage__legend span:nth-child(9)) .stage__canvas{bottom:86px}
 /* Tablet: the name of a step is below its number, and no text is cut. */
@@ -244,3 +243,15 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-layout=tablet] .stage .stage__legend{flex-wrap:wrap;gap:2px 12px;font-size:12px}
 :root[data-layout=tablet] .stage__canvas{bottom:96px}
 :root .chapter--ink{background:#b5a4ff}
+/* The tabs replace the coach row, the goals row and the key row, so the text has more height. */
+:root:not([data-layout=stack]) .guide__coach-chip{display:none}
+@media (max-height:1000px){:root:not([data-layout=stack]) .guide__hint{display:none}}
+:root:not([data-layout=stack]) .guide__title{font-size:26px;margin:8px 0 9px}
+:root:not([data-layout=stack]) .guide__body p{font-size:16px;margin-bottom:9px}
+.rail-tabs button{font-size:13.5px;gap:5px;padding:0 4px;white-space:nowrap}
+.rail .goals{padding:4px 16px 14px}.goals__head{padding:10px 0;cursor:default}.goals__head:hover{background:none}.goals__head .eyebrow{font-size:18px}
+.goals li{font-size:16px;padding:7px 0}
+:root:not([data-layout=stack]) .rail.has-goals-open .goals{order:2;flex:0 1 auto;min-height:0;overflow-y:auto;margin-inline-end:4px}
+:root:not([data-layout=stack]) .rail.has-goals-open .guide{margin-top:auto}
+/* An open card takes the place of the legend. */
+.stage:has(.node-tip) .stage__legend{visibility:hidden}

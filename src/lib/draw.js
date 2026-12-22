@@ -164,10 +164,10 @@ export var textWidth = (e2, t2) => {
   return r2 === void 0 && (ti || (ti = document.createElement(`canvas`).getContext(`2d`), ni = getComputedStyle(document.documentElement).getPropertyValue(`--font`).trim() || `sans-serif`), ti.font = `700 ${t2}px ${ni}`, r2 = ti.measureText(e2).width, ei.set(n2, r2)), r2;
 };
 // The name of a part, below it: a large name and a small second line. Returns the drawing and its box.
-function nameBelow(cx, y, name, detail = ``, fade = 1) {
-  const lines = [], add = (text, size, weight) => text && lines.push({ text, size: Math.max(size * 0.74, Math.min(size, size * NAME_MAX / (textWidth(plain(text), size) || 1))), weight });
-  for (const text of [].concat(name || [])) add(text, 14, 800);
-  add(detail, 12, 600);
+function nameBelow(cx, y, name, detail = ``, fade = 1, scale = 1) {
+  const lines = [], add = (text, size, weight) => text && lines.push({ text, size: Math.max(size * 0.74, Math.min(size, size * NAME_MAX * scale / (textWidth(plain(text), size) || 1))), weight });
+  for (const text of [].concat(name || [])) add(text, 14 * scale, 800);
+  add(detail, 12 * scale, 600);
   if (!lines.length) return { svg: ``, box: null };
   let at = y + 4, half = 0, svg = ``;
   for (const { text, size, weight } of lines) at += size, half = Math.max(half, textWidth(plain(text), size) / 2), svg += `<text x="${fixed(cx)}" y="${fixed(at)}" text-anchor="middle" font-size="${fixed(size)}" font-weight="${weight}" fill="${TEXT}">${text}</text>`, at += 1;
@@ -249,7 +249,7 @@ var gi = { server: (e2, t2, n2 = 1) => `
 var _i = { s: 4, h: 36, color: `blue`, glyph: `server`, label: [], sub: ``, heat: 0, dead: 0, dim: 0, opacity: 1, lift: 0, cpu: -1, tags: [], pills: `above` };
 function vi(e2) {
   let t2 = e2.s / 2, n2 = di({ x0: e2.x - t2, x1: e2.x + t2, y0: e2.y - t2, y1: e2.y + t2, h: e2.h, radius: e2.radius ?? 9 }), r2 = e2.lift, i2 = n2.T[0], o2 = n2.ty, sc2 = e2.s / 4, stopped = e2.dead > 0.5;
-  let [name, detail] = nameParts(e2.label, e2.sub), named = nameBelow(i2, n2.Bd[1], name, detail, e2.labelFade ?? 1), size = 34 * sc2;
+  let [name, detail] = nameParts(e2.label, e2.sub), named = nameBelow(i2, n2.Bd[1], name, detail, e2.labelFade ?? 1, e2.ns), size = 34 * sc2;
   let glyph = gi[e2.glyph] ? gi[e2.glyph](0, 0, size / 24) : e2.glyph ? svgIcon(e2.glyph, 0, 0, size, { stroke: 2 }) : ``, faces = facesOf(e2, e2.color), body = `
     <g opacity="${fixed(e2.opacity)}">
       ${mi(n2, e2.h, r2)}
@@ -286,7 +286,7 @@ function wi(e2) {
   let t2 = di({ x0: e2.x0, x1: e2.x1, y0: e2.y0, y1: e2.y1, h: 10, radius: 8 }), n2 = (e2.x0 + e2.x1) / 2, r2 = (e2.y0 + e2.y1) / 2, i2 = (e2.x1 - e2.x0) / 2 - 0.85, a2 = (e2.y1 - e2.y0) / 2 - 0.85, o2 = Math.floor(i2 / xi), s2 = Math.floor(a2 / xi), c2 = [];
   for (let e3 = -o2; e3 <= o2; e3++) for (let t3 = -s2; t3 <= s2; t3++) c2.push({ i: e3, j: t3, key: Math.abs(e3) + Si(e3, t3) * 1.6 });
   c2.sort((e3, t3) => e3.key - t3.key);
-  let l2 = c2.map((t3, n3) => ({ ...t3, a: Yr(e2.count - n3) })).filter((e3) => e3.a > 0.01).sort((e3, t3) => e3.i - e3.j - (t3.i - t3.j)).map((e3) => Ci(n2 + e3.i * xi, r2 + e3.j * xi, 10, e3.a, bi[Math.abs(e3.i * 3 + e3.j * 7) % bi.length])).join(``), u2 = e2.lift, named = nameBelow(t2.Bd[0], t2.Bd[1], e2.label, ``, e2.labelFade ?? 1), d2 = `
+  let l2 = c2.map((t3, n3) => ({ ...t3, a: Yr(e2.count - n3) })).filter((e3) => e3.a > 0.01).sort((e3, t3) => e3.i - e3.j - (t3.i - t3.j)).map((e3) => Ci(n2 + e3.i * xi, r2 + e3.j * xi, 10, e3.a, bi[Math.abs(e3.i * 3 + e3.j * 7) % bi.length])).join(``), u2 = e2.lift, named = nameBelow(t2.Bd[0], t2.Bd[1], e2.label, ``, e2.labelFade ?? 1, e2.ns), d2 = `
     <g opacity="${fixed(e2.opacity)}">
       ${mi(t2, 10, u2)}
       <g transform="translate(0 ${fixed(-u2)})">
@@ -326,7 +326,7 @@ function Ai(e2) {
     <rect x="7" y="14.5" width="${fixed(f2 - 7.2)}" height="12" rx="1.5" fill="url(#screen)"/>
     <rect x="7" y="29.5" width="${fixed((f2 - 7.2) * 0.62)}" height="2.6" rx="1.3" fill="#c9c9c9"/>
     <rect x="7" y="34" width="${fixed((f2 - 7.2) * 0.8)}" height="2.6" rx="1.3" fill="#c9c9c9"/>
-    <rect x="3.4" y="3.4" width="${fixed(f2)}" height="${fixed(p2)}" rx="1.5" fill="url(#screen-glare)"/>`, h2 = e2.lift, named = nameBelow(a2.Bd[0], a2.Bd[1], e2.label, ``, e2.labelFade ?? 1);
+    <rect x="3.4" y="3.4" width="${fixed(f2)}" height="${fixed(p2)}" rx="1.5" fill="url(#screen-glare)"/>`, h2 = e2.lift, named = nameBelow(a2.Bd[0], a2.Bd[1], e2.label, ``, e2.labelFade ?? 1, e2.ns);
   if (e2.form === `phone`) return ji(e2, a2, 16);
   let g2 = `
     <g opacity="${fixed(e2.opacity)}">
@@ -355,7 +355,7 @@ function ji(e2, t2, n2) {
     <rect x="${fixed(2.5 + o2 * 0.32)}" y="29" width="${fixed(o2 * 0.6)}" height="7" rx="3" fill="#ff9dc4"/>
     <rect x="5" y="39" width="${fixed(o2 * 0.5)}" height="7" rx="3" fill="#e8e8e8"/>
     <rect x="5" y="${fixed(a2 - 12)}" width="${fixed(o2 - 5)}" height="5" rx="2.5" fill="#a8d8ff"/>
-    <rect x="2.5" y="2.5" width="${fixed(o2)}" height="${fixed(a2 - 5)}" rx="3.5" fill="url(#screen-glare)"/>`, c2 = e2.lift, named = nameBelow(t2.Bd[0], t2.Bd[1], e2.label, ``, e2.labelFade ?? 1), l2 = `
+    <rect x="2.5" y="2.5" width="${fixed(o2)}" height="${fixed(a2 - 5)}" rx="3.5" fill="url(#screen-glare)"/>`, c2 = e2.lift, named = nameBelow(t2.Bd[0], t2.Bd[1], e2.label, ``, e2.labelFade ?? 1, e2.ns), l2 = `
     <g opacity="${fixed(e2.opacity)}">
       ${mi(t2, n2, c2)}
       <g transform="translate(0 ${fixed(-c2)})">
@@ -377,7 +377,7 @@ function Ni(e2) {
       <path d="${c3}" fill="${a2}" opacity=".92"/>
       ${f2 < 0.995 ? `<path d="${l3}" fill="none" stroke="${o3}" stroke-width="1.6" stroke-linecap="round"/>` : ``}`;
   }
-  let [top, left, right] = facesOf(e2, e2.color || `purple`), named = nameBelow(r2, i2 + n2, e2.label, ``, e2.labelFade ?? 1), arc = `<ellipse cx="${fixed(r2)}" cy="${fixed(c2)}" rx="${fixed(t2)}" ry="${fixed(n2)}"`;
+  let [top, left, right] = facesOf(e2, e2.color || `purple`), named = nameBelow(r2, i2 + n2, e2.label, ``, e2.labelFade ?? 1, e2.ns), arc = `<ellipse cx="${fixed(r2)}" cy="${fixed(c2)}" rx="${fixed(t2)}" ry="${fixed(n2)}"`;
   let m2 = `
     <g opacity="${fixed(e2.opacity)}">
       ${Er(`<path d="M${fixed(r2 - t2)},${fixed(c2)} A${fixed(t2)},${fixed(n2)} 0 0 1 ${fixed(r2 + t2)},${fixed(c2)} V${fixed(s2)} A${fixed(t2)},${fixed(n2)} 0 0 1 ${fixed(r2 - t2)},${fixed(s2)} Z" transform="translate(5 ${fixed(5 + o2)})" fill="${INK}" opacity="${fixed(1 - Math.min(1, o2 / 60))}"/>`)}
@@ -421,7 +421,7 @@ function Li(e2) {
   let far = Math.max(0, e2.n - 1) * e2.gap, ends = [[e2.x, e2.y], [e2.x + e2.dir[0] * far, e2.y + e2.dir[1] * far]], xs = ends.map((p) => p[0]), ys = ends.map((p) => p[1]), edge = 0.85;
   let x0 = Math.min(...xs) - edge, x1 = Math.max(...xs) + edge, y0 = Math.min(...ys) - edge, y1 = Math.max(...ys) + edge;
   let corners = (z) => [iso(x0, y1, z), iso(x1, y1, z), iso(x1, y0, z), iso(x0, y0, z)], top = corners(0), low = corners(-6);
-  let outline = [top[0], top[1], low[1], low[2], low[3], top[3]], shown = fixed(e2.opacity * Math.min(1, e2.n)), named = nameBelow(low[2][0], low[2][1], e2.label);
+  let outline = [top[0], top[1], low[1], low[2], low[3], top[3]], shown = fixed(e2.opacity * Math.min(1, e2.n)), named = nameBelow(low[2][0], low[2][1], e2.label, ``, 1, e2.ns);
   let tray = `<g opacity="${shown}"><path d="${closedPath(outline, 6)}" transform="translate(5 5)" fill="${INK}"/><path d="${closedPath(outline, 6)}" fill="#c9c9c9" stroke="${INK}" stroke-width="2.2"/><path d="${closedPath(top, 6)}" fill="#fff" stroke="${INK}" stroke-width="2.2"/></g>`;
   return { body: `${Er(tray + t2)}<g opacity="${shown}">${named.svg}</g>`, over: ``, solid: outline, name: named.box, poly: withName(outline, named.box), bounds: joinBounds(hi(outline, [8, 10, 12, 12]), named.box) };
 }

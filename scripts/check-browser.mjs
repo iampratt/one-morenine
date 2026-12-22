@@ -45,6 +45,8 @@ const tests = {
     assert.deepEqual(await shown(), [true, false]); assert(await bars() <= 1, 'lesson: one scroll bar');
     await page.click('[data-rail=coach]');
     assert.deepEqual(await shown(), [false, true]); assert(await bars() <= 1, 'coach: one scroll bar');
+    await page.click('[data-rail=goals]'); assert(await page.locator('#goals').isVisible()); assert.deepEqual(await shown(), [false, false]); assert(await bars() <= 1, 'goals: one scroll bar');
+    await page.keyboard.press('i'); assert.deepEqual(await shown(), [false, true]);
     await page.keyboard.press('i'); assert.deepEqual(await shown(), [true, false]);
     await page.keyboard.press('i'); await page.keyboard.press('ArrowRight'); await page.waitForURL('**/net-http-evolution/2');
     assert.deepEqual(await shown(), [true, false], 'a new step starts with the lesson text');

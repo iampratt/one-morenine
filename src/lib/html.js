@@ -106,7 +106,7 @@ export const shellHtml = (view, parts) => `
       </main>
 
       <aside class="rail">
-        <div class="rail-tabs" id="rail-tabs" role="group" aria-label="Text column"><button type="button" data-rail="step" aria-pressed="true">This step</button><button type="button" data-rail="coach" aria-pressed="false">${icon(`target`, { size: 15, stroke: 2.4 })}Interview coach</button></div>
+        <div class="rail-tabs" id="rail-tabs" role="group" aria-label="Text column"><button type="button" data-rail="step" aria-pressed="true">This step</button><button type="button" data-rail="coach" aria-pressed="false">${icon(`target`, { size: 15, stroke: 2.4 })}Interview coach</button><button type="button" data-rail="goals" aria-pressed="false">You’ll learn</button></div>
         <section class="card guide" id="guide">${parts.guide || ``}</section>
         <section class="card goals" id="goals">${parts.goals || ``}</section>
         <section class="card lens" id="lens"></section>
@@ -200,7 +200,7 @@ export const guideHtml = (e2, t2) => {
     </div>
     <div class="guide__hint">${icon(`keyboard`, { size: 13, stroke: 1.8 })}<span><kbd>←</kbd><kbd>→</kbd> ${tr(`step`)} · <kbd>P</kbd> autoplay · <kbd>I</kbd> coach · <kbd>B</kbd> break</span></div>`;
 };
-export const goalsHtml = (e2, step) => `<button type="button" class="goals__head" id="goals-toggle" aria-expanded="false"><span class="eyebrow">${tr(`You’ll learn`)}</span><span class="goals__count" id="goals-count">${e2.goals.filter((e3) => step >= e3.step).length} / ${e2.goals.length} hit</span>${icon(`chevronRight`, { size: 14, stroke: 2.2, cls: `goals__chev` })}</button><div class="goals__body"><div class="goals__clip"><ul>${e2.goals.map((e3) => `<li${step >= e3.step ? ` class="is-hit"` : ``}><span class="check${step >= e3.step ? ` is-on` : ``}">${icon(`check`, { size: 11, stroke: 3 })}</span>${e3.text}</li>`).join(``)}</ul></div></div>`;
+export const goalsHtml = (e2, step) => `<div class="goals__head"><span class="eyebrow">${tr(`You’ll learn`)}</span><span class="goals__count" id="goals-count">${e2.goals.filter((e3) => step >= e3.step).length} / ${e2.goals.length} hit</span></div><ul>${e2.goals.map((e3) => `<li${step >= e3.step ? ` class="is-hit"` : ``}><span class="check${step >= e3.step ? ` is-on` : ``}">${icon(`check`, { size: 11, stroke: 3 })}</span>${e3.text}</li>`).join(``)}</ul>`;
 export const hudHtml = (e2, values) => e2.metrics.map((e3) => `<div class="chip" data-k="${e3}" data-level="${metrics[e3].level?.(values[e3]) ?? `none`}">
         <span class="chip__label">${icon(metrics[e3].icon, { size: 12, stroke: 2 })}${tr(metrics[e3].label)}</span>
         <span class="chip__value">${metrics[e3].fmt(values[e3])}</span>

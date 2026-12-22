@@ -3,10 +3,10 @@ import { chipHtml, escapeHtml } from '../lib/html.js';
 import { icon } from '../lib/icons.js';
 import { store } from './store.js';
 
-// The coach is a tab of the text column. Each new step starts with the lesson text.
-let isOpen = false;
-export const coachOpen = () => isOpen;
-export const setCoach = (open) => { isOpen = open; };
+// The text column has three tabs: step, coach and goals. Each new step starts with the lesson text.
+let pane = `step`;
+export const coachOpen = () => pane === `coach`;
+export const setCoach = (open) => { pane = open ? `coach` : `step`; };
 
 export function renderCoach(ctx, e2, t2) {
   let box = document.querySelector(`#lens`);
@@ -17,11 +17,11 @@ export function renderCoach(ctx, e2, t2) {
     return;
   }
   box.hidden = false;
-  const openCoach = (on) => {
-    isOpen = on, on && ctx.stopWatch(), renderCoach(ctx, e2, t2);
+  const openPane = (name) => {
+    pane = name, name !== `step` && ctx.stopWatch(), renderCoach(ctx, e2, t2);
     if (document.documentElement.dataset.layout === `stack`) document.querySelector(`#rail-tabs`).scrollIntoView({ block: `start` });
   };
-  let open = isOpen, tab = store.get(`interviewLensTab`, `step`), veil = store.get(`coachPracticeMode`, false), rail = box.closest(`.rail`);
+  let open = coachOpen(), tab = store.get(`interviewLensTab`, `step`), veil = store.get(`coachPracticeMode`, false), rail = box.closest(`.rail`);
   let chip = document.querySelector(`#coach-chip`);
   if (chip) {
     let askPreview = tip ? tip.ask : lens?.ask || ``;
@@ -29,14 +29,14 @@ export function renderCoach(ctx, e2, t2) {
       chip.hidden = false;
       chip.innerHTML = chipHtml(e2, t2);
       chip.onclick = () => {
-        store.set(`interviewLensTab`, `step`), openCoach(true);
+        store.set(`interviewLensTab`, `step`), openPane(`coach`);
       };
     } else {
       chip.hidden = true;
     }
   }
   box.classList.toggle(`is-open`, open);
-  rail && rail.classList.toggle(`has-lens-open`, open);
+  rail && (rail.classList.toggle(`has-lens-open`, open), rail.classList.toggle(`has-goals-open`, pane === `goals`));
   let showStep = tab === `step` && !!tip;
   let tagCls = tip ? `lens__tag--` + String(tip.tag || ``).toLowerCase().replace(/[^a-z]+/g, `-`) : ``;
   let sayText = showStep ? tip.say : lens?.sayInstead || ``, whyText = showStep ? tip.why : lens?.why || ``;
@@ -48,8 +48,8 @@ export function renderCoach(ctx, e2, t2) {
   let clip = box.querySelector(`.lens__clip`);
   clip && (clip.scrollTop = 0);
   document.querySelectorAll(`#rail-tabs button`).forEach((btn) => {
-    btn.setAttribute(`aria-pressed`, (btn.dataset.rail === `coach`) === open);
-    btn.onclick = () => openCoach(btn.dataset.rail === `coach`);
+    btn.setAttribute(`aria-pressed`, btn.dataset.rail === pane);
+    btn.onclick = () => openPane(btn.dataset.rail);
   });
   box.querySelectorAll(`[data-tab]`).forEach((btn) => {
     btn.onclick = () => {
