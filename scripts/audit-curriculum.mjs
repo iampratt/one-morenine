@@ -552,6 +552,11 @@ for (const [pk, pv] of [...packVoice.entries()].sort()) {
   if (pr < 65) err(`step-tips/${pk}.js: proof/failure/check-in rate ${pr}% < 65%`);
   if (em > 15) err(`step-tips/${pk}.js: em-dash rate ${em}% > 15%`);
 }
+for (const l of Object.values(lessons)) {
+  const known = new Set(['res', ...l.legend.map((x) => [].concat(x)[0])]);
+  const used = new Set(l.steps.flatMap((s) => (s.scene.flows || []).flatMap((f) => [f.kind || 'req', ...(f.routes || []).map((r) => r.kind).filter(Boolean), ...(f.pattern || [])])));
+  for (const kind of used) if (!known.has(kind)) err(`${l.id}: the legend does not explain the dot "${kind}"`);
+}
 const quiz = exercises.flatMap((e) => e.questions || []);
 const longest = quiz.filter((q) => q.options.every((o, i) => i === q.answer || o.length < q.options[q.answer].length)).length;
 if (longest > quiz.length * 0.4) err(`practice: the right answer is the longest option in ${longest} of ${quiz.length} questions`);
