@@ -172,7 +172,9 @@ const tests = {
   },
   async 'first page: blocks, scroll story and the button'(page) {
     await page.goto(base); await page.waitForSelector('html:not(.is-starting) .ld-btn'); await page.waitForTimeout(1500);
-    await page.mouse.click(700, 460);
+    await page.mouse.click(700, 460); await page.waitForFunction(() => /blocks broken/.test(document.querySelector('#ld-tip').textContent));
+    await page.fill('#ld-word', 'Zoë 42'); await page.waitForTimeout(2600);
+    await page.click('#ld-sound'); assert.equal(await page.locator('#ld-sound').innerText(), 'Sound on'); await page.click('#ld-sound');
     await page.locator('.ld-button').scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
     assert.match(await page.locator('#ld-count').innerText(), /^10,000,000$/);
     await page.click('#ld-kill'); await page.waitForSelector('.ld-down:not([hidden])'); await page.waitForSelector('.ld-why');

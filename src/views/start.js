@@ -1,7 +1,7 @@
 // The first page of the site.
 import { allLessons, courseModules } from '../lib/course.js';
 import { icon } from '../lib/icons.js';
-import { PAINT, createField } from '../lib/blockfield.js';
+import { PAINT, WORDS, createField, wordsOf } from '../lib/blockfield.js';
 import { dueReviews } from '../client/store.js';
 import { nextPlace } from './progress.js';
 import { env } from './env.js';
@@ -33,6 +33,17 @@ const ART = [
 ];
 const letters = (text) => text.split(' ').map((w) => `<span class="ld-word">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join(' ');
 const TAPE = ['Caches fail', 'Queues fill up', 'Disks die', 'Clocks lie', 'Leaders vanish', 'Networks split', 'Retries multiply', 'Tokens cost money'];
+// Short sounds, only after the reader turns them on.
+let audio = null;
+function beep(from, to, seconds, type = 'sine', loud = 0.25) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + seconds);
+}
+const NOTES = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+const NEXT = [['BREAK', 'THINGS'], ['FIVE', 'NINES'], ['SHIP', 'IT'], ['ON', 'CALL'], WORDS];
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stops = [];
 
@@ -47,7 +58,8 @@ export function show(ctx) {
       <div class="ld-hero__go" data-fall><p>${allLessons.length} free lessons with moving diagrams. Stop a server, watch the damage, then learn the fix.</p>
         <a class="ld-btn" href="/${at.lesson.id}/${at.step + 1}">${at.fresh ? 'Start lesson 1' : `Continue: ${at.lesson.title}`}${icon('arrowRight', { size: 20, stroke: 2.6 })}</a>
         ${at.fresh ? '' : `<a class="ld-link" href="/progress">My progress${due ? `, ${due} to review` : ''}</a>`}</div>
-      <p class="ld-up" data-fall aria-hidden="true"><b id="ld-up">100%</b> uptime<span>Hit the blocks. They repair themselves.</span></p>
+      <form class="ld-up" data-fall><p aria-hidden="true"><b id="ld-up">100%</b> uptime<span id="ld-tip">Hit the blocks, or hold and drag.</span></p>
+        <div><input id="ld-word" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type your own word" aria-label="Type your own word for the blocks"><button type="button" id="ld-sound" aria-pressed="false">Sound off</button></div></form>
     </section>
     <div class="ld-tape" aria-hidden="true" data-fall><div>${[0, 1, 2, 3].map(() => TAPE.map((t) => `<span>${t}</span>`).join('')).join('')}</div></div>
     <section class="ld-grow" id="ld-grow" style="--n:${growth.length};--ground:${GROUNDS[0]}"><div class="ld-grow__pin">
@@ -69,7 +81,22 @@ export function show(ctx) {
   stage.goTo(growth[0].scene);
   if (env.fixed) return null;
 
-  const field = createField(env.one('#ld-field'), { still, texts: page.querySelectorAll('.ld-hero > [data-fall]'), onHealth: (up) => { const el = env.one('#ld-up'); el.textContent = `${up}%`; el.parentElement.classList.toggle('is-low', up < 100); } });
+  const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms)), tip = env.one('#ld-tip'), word = env.one('#ld-word');
+  let broken = 0, outages = 0;
+  const field = createField(env.one('#ld-field'), { still, texts: page.querySelectorAll('.ld-hero > [data-fall]'), onHealth: (up) => { const el = env.one('#ld-up'); el.textContent = `${up}%`; el.parentElement.classList.toggle('is-low', up < 100); },
+    onHit: (n) => { broken += n; tip.textContent = `${broken.toLocaleString('en-US')} blocks broken. Go below 45%.`; beep(130 + Math.random() * 50, 38, 0.28, 'triangle', 0.5); },
+    onOutage: () => { tip.textContent = 'Total outage. New blocks arrive.'; beep(420, 30, 1.4, 'sawtooth', 0.22); later(() => { word.value = ''; field.setWords(NEXT[outages++ % NEXT.length]); }, 1500); } });
+  let typed = 0;
+  word.oninput = () => { clearTimeout(typed); typed = setTimeout(() => field.setWords(wordsOf(word.value)), 350); };
+  word.form.onsubmit = (e) => e.preventDefault();
+  stops.push(() => clearTimeout(typed));
+  const sound = env.one('#ld-sound');
+  sound.onclick = () => {
+    if (audio) { audio.close(); audio = null; } else { audio = new AudioContext(); beep(262, 523, 0.25); }
+    sound.setAttribute('aria-pressed', !!audio); sound.textContent = audio ? 'Sound on' : 'Sound off';
+  };
+  stops.push(() => { audio?.close(); audio = null; });
+
   // Each letter of the last line falls when the pointer or a finger touches it, and then comes back.
   const drop = (e) => { const i = e.target.closest('i'); if (i && !still()) { i.style.setProperty('--turn', `${Math.random() * 120 - 60}deg`); i.classList.add('is-hit'); } }, last = env.one('#ld-last');
   last.addEventListener('pointerover', drop); last.addEventListener('pointerdown', drop);
@@ -94,8 +121,25 @@ export function show(ctx) {
   document.addEventListener('scroll', scroll, { capture: true, passive: true });
   stops.push(() => { document.removeEventListener('scroll', scroll, { capture: true }); cancelAnimationFrame(queued); });
 
+  // The page leans with the scroll speed, and the lesson keys rise near the pointer.
+  const all = page.firstElementChild, wall = page.querySelector('.ld-wall'), keys = [...wall.querySelectorAll('a')];
+  let lean = 0, place = null, swing = 0, wave = 0, at2 = null;
+  const settle = () => { lean *= 0.88; if (Math.abs(lean) < 0.02) lean = 0; all.style.setProperty('--lean', lean.toFixed(3)); swing = lean ? requestAnimationFrame(settle) : 0; };
+  const tilt = () => { const top = all.getBoundingClientRect().top; if (place !== null && !still()) { lean = Math.max(-3.2, Math.min(3.2, lean + (place - top) / 160)); swing ||= requestAnimationFrame(settle); } place = top; };
+  document.addEventListener('scroll', tilt, { capture: true, passive: true });
+  const rise = () => {
+    wave = 0;
+    const spots = keys.map((k) => { const r = k.getBoundingClientRect(); return at2 ? Math.hypot(r.left + r.width / 2 - at2.x, (r.top + r.height / 2 - at2.y) * 1.5) : 999; });
+    keys.forEach((k, i) => { k.style.translate = spots[i] < 260 ? `0 ${(-26 * (1 - spots[i] / 260) ** 2).toFixed(1)}px` : ''; });
+  };
+  const over = (e) => { if (e.pointerType === 'touch' || still()) return; at2 = e.type === 'pointerleave' ? null : { x: e.clientX, y: e.clientY }; wave ||= requestAnimationFrame(rise); };
+  wall.addEventListener('pointermove', over); wall.addEventListener('pointerleave', over);
+  wall.addEventListener('pointerover', (e) => { const i = keys.indexOf(e.target.closest('a')); if (i >= 0) beep(NOTES[i % NOTES.length], NOTES[i % NOTES.length], 0.22, 'triangle', 0.12); });
+  stops.push(() => { document.removeEventListener('scroll', tilt, { capture: true }); cancelAnimationFrame(swing); cancelAnimationFrame(wave); });
+
   // The button takes the full page down. A replica then takes over.
-  const kill = env.one('#ld-kill'), down = env.one('#ld-down'), timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const kill = env.one('#ld-kill'), down = env.one('#ld-down');
+  let ruin = null;
   const parts = () => [...page.querySelectorAll('[data-fall]'), document.querySelector('.topbar')];
   const restore = () => { page.classList.remove('is-down'); for (const el of parts()) { el.classList.remove('is-falling'); el.style.removeProperty('--fall'); } };
   kill.onclick = () => {
@@ -109,11 +153,13 @@ export function show(ctx) {
       el.classList.add('is-falling');
     }
     down.hidden = false;
-    down.innerHTML = '<b>503</b><p>You pressed it. The only server is down.</p>';
-    later(() => { down.innerHTML = '<b>…</b><p>A replica takes over.</p>'; }, 2300);
-    later(() => { restore(); down.hidden = true; ctx.toast('Back online. This is failover.', 'check'); kill.firstElementChild.textContent = 'You pressed it'; if (!page.querySelector('.ld-why')) kill.insertAdjacentHTML('afterend', '<a class="ld-link ld-why" href="/redundancy/1">Learn how a system survives this</a>'); }, 3900);
+    down.innerHTML = '<canvas aria-hidden="true"></canvas><p>You pressed it. The only server is down.</p>';
+    ruin = createField(down.firstElementChild, { still, words: ['503'], paints: [PAINT[0]], demo: false, onHit: () => beep(120, 36, 0.28, 'triangle', 0.5) });
+    beep(700, 28, 1.8, 'sawtooth', 0.25);
+    later(() => { ruin.setWords(['FAIL', 'OVER']); down.lastElementChild.textContent = 'A replica takes over.'; beep(196, 784, 0.9, 'square', 0.08); }, 3300);
+    later(() => { ruin.stop(); restore(); down.hidden = true; ctx.toast('Back online. This is failover.', 'check'); kill.firstElementChild.textContent = 'You pressed it'; if (!page.querySelector('.ld-why')) kill.insertAdjacentHTML('afterend', '<a class="ld-link ld-why" href="/redundancy/1">Learn how a system survives this</a>'); }, 6000);
   };
-  stops.push(() => { timers.forEach(clearTimeout); restore(); });
+  stops.push(() => { timers.forEach(clearTimeout); ruin?.stop(); restore(); });
   follow();
   return null;
 }
