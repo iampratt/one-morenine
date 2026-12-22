@@ -76,7 +76,7 @@ const tests = {
     await page.waitForURL('**/cap/11'); await answer.first().waitFor(); await page.click(`[data-check="${right}"]`);
     assert.deepEqual(await saved(page, 'done'), ['cap']);
     const file = page.waitForEvent('download');
-    await page.click('.progress__head'); await page.click('#save-progress');
+    await page.click('#menu-btn'); await page.click('.progress__head'); await page.click('#save-progress');
     assert.equal((await file).suggestedFilename(), 'systemcraft-progress.json');
   },
   async 'hard words show their meaning'(page) {

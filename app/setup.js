@@ -8,7 +8,7 @@ function beforePaint() {
   else if (last && /^[\w-]+$/.test(last.lessonId) && (last.lessonId !== 'request-lifecycle' || last.step > 0)) location.replace(`/${last.lessonId}/${(last.step | 0) + 1}`);
   if (read('theme') === 'dark') root.dataset.theme = 'dark';
   window.setLayout = () => {
-    const w = innerWidth, h = innerHeight, zoom = Math.min(1, w / 1672, h / 920);
+    const w = innerWidth, h = innerHeight, zoom = Math.min(1.2, w / 1440, h / 860);
     root.dataset.layout = w >= 1200 && h >= 560 ? 'desktop' : w >= 960 && h >= 600 ? 'tablet' : 'stack';
     root.style.setProperty('--zoom', zoom);
     root.style.setProperty('--win-w', `${w / zoom}px`);

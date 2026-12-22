@@ -366,7 +366,7 @@ export var Stage = class {
     let i2 = this.plan(t2);
     if (e2) this.goTo(t2, { instant: true });
     else {
-      this.anim ? this.anim.cam.to = i2.cam : this.setCam(i2.cam);
+      (this.view = this.phoneView(t2, i2)) && this.markView(), this.anim ? this.anim.cam.to = i2.cam : this.setCam(i2.cam);
       for (let e3 of this.ents.values()) {
         if (e3.cur.type !== `panel` || !i2.dock) continue;
         let t3 = { sx: i2.dock.x, sy: i2.dock.y, corner: i2.dock.corner };
@@ -382,13 +382,29 @@ export var Stage = class {
     return { k: i2, cx: Math.max(t2.x + a2 / 2, Math.min(t2.x + t2.w - a2 / 2, e2.cx)), cy: Math.max(t2.y + o2 / 2, Math.min(t2.y + t2.h - o2 / 2, e2.cy)) };
   }
   setView(e2, t2 = false) {
-    let n2 = !!this.view, r2 = t2 ? { ...this.displayCam() } : null;
-    this.view = this.clampView(e2), this.blend = t2 ? { from: r2, start: performance.now(), dur: this.motion.matches ? 1 : 360 } : null, this.wake(), this.setCam(this.cam), n2 !== !!this.view && (this.host.classList.toggle(`is-zoomed`, !!this.view), this.onView?.(!!this.view));
+    let r2 = t2 ? { ...this.displayCam() } : null;
+    this.view = this.clampView(e2), this.blend = t2 ? { from: r2, start: performance.now(), dur: this.motion.matches ? 1 : 360 } : null, this.wake(), this.setCam(this.cam), this.markView();
   }
   clearView() {
     if (!this.view && !this.blend) return;
-    let e2 = !!this.view;
-    this.view = null, this.blend = null, e2 && (this.host.classList.remove(`is-zoomed`), this.onView?.(false));
+    this.view = null, this.blend = null, this.markView();
+  }
+  // A view that the reader made. The stage makes "auto" views on a phone: they let the page scroll and a swipe change the step.
+  get held() {
+    return this.view && !this.view.auto;
+  }
+  markView() {
+    this.host.classList.toggle(`is-zoomed`, !!this.held), this.onView?.(!!this.view);
+  }
+  // On a phone, a step opens near its new parts, so that the names are at least 11 px high.
+  phoneView(scene, plan, changed = []) {
+    const { cam } = plan, k = 11 / 14 * cam.w / this.host.clientWidth;
+    if (this.host.clientWidth > 520 || k < 1.08) return null;
+    const { arts } = this.layoutOf(scene), all = Object.keys(arts).filter((id) => arts[id].solid), some = (list) => list.length && list.length < all.length && list;
+    const near = some(all.filter((id) => scene.entities[id].fresh || scene.entities[id].dead)) || some(changed.filter((id) => arts[id]?.solid)) || all.slice(0, 2);
+    const points = near.flatMap((id) => arts[id].solid), middle = (n) => (Math.min(...points.map((p) => p[n])) + Math.max(...points.map((p) => p[n]))) / 2;
+    const w = cam.w / k, h = cam.h / k, inside = (v, low, size, part) => Math.max(low + part / 2, Math.min(low + size - part / 2, v));
+    return { k, auto: true, cx: inside(middle(0), cam.x, cam.w, w), cy: inside(middle(1), cam.y, cam.h, h) };
   }
   zoomAt(e2, t2, n2) {
     let r2 = this.displayCam(), i2 = r2.x + e2 * r2.w, a2 = r2.y + t2 * r2.h, o2 = (this.view ? this.view.k : 1) * n2, s2 = this.cam.w / o2, c2 = this.cam.h / o2;
@@ -435,7 +451,7 @@ export var Stage = class {
       }
       if (i2.mode !== `one`) return;
       let a3 = e3.touches[0];
-      if (Math.hypot(a3.clientX - i2.x0, a3.clientY - i2.y0) > 8 && (i2.moved = true), this.view) {
+      if (Math.hypot(a3.clientX - i2.x0, a3.clientY - i2.y0) > 8 && (i2.moved = true), this.held) {
         e3.preventDefault();
         let n3 = t2();
         this.panBy((a3.clientX - i2.x) / n3.width, (a3.clientY - i2.y) / n3.height);
@@ -452,7 +468,7 @@ export var Stage = class {
       let t3 = performance.now();
       if (i2.mode === `one` && !i2.pinched) {
         let r3 = e3.changedTouches[0], o3 = r3.clientX - i2.x0, s3 = r3.clientY - i2.y0;
-        if (!this.view && t3 - i2.t0 < 700 && Math.abs(o3) > 50 && Math.abs(s3) < Math.abs(o3) * 0.6) this.onSwipe?.(o3 < 0 ? 1 : -1);
+        if (!this.held && t3 - i2.t0 < 700 && Math.abs(o3) > 50 && Math.abs(s3) < Math.abs(o3) * 0.6) this.onSwipe?.(o3 < 0 ? 1 : -1);
         else if (!i2.moved && t3 - i2.t0 < 300) {
           let i3 = Math.hypot(r3.clientX - a2.x, r3.clientY - a2.y) < 40;
           if (t3 - a2.at < 320 && i3) {
@@ -466,7 +482,7 @@ export var Stage = class {
     }), e2.addEventListener(`touchcancel`, () => i2 = null);
     let o2 = null;
     e2.addEventListener(`pointerdown`, (t3) => {
-      t3.pointerType === `mouse` && t3.button === 0 && this.view && (o2 = { x: t3.clientX, y: t3.clientY }, e2.setPointerCapture(t3.pointerId), e2.classList.add(`is-dragging`));
+      t3.pointerType === `mouse` && t3.button === 0 && this.held && (o2 = { x: t3.clientX, y: t3.clientY }, e2.setPointerCapture(t3.pointerId), e2.classList.add(`is-dragging`));
     }), e2.addEventListener(`pointermove`, (e3) => {
       if (!o2) return;
       let n3 = t2();
@@ -484,7 +500,7 @@ export var Stage = class {
         e3.preventDefault();
         let [t3, i3] = n2(e3.clientX, e3.clientY);
         this.zoomAt(t3, i3, Math.exp(-e3.deltaY * r3 * 0.01));
-      } else if (this.view) {
+      } else if (this.held) {
         e3.preventDefault();
         let n3 = t2();
         this.panBy(-e3.deltaX * r3 / n3.width, -e3.deltaY * r3 / n3.height);
@@ -541,7 +557,9 @@ export var Stage = class {
     let m2 = r2.cam, h2 = { ...this.displayCam() };
     this.clearView();
     let g2 = a2.length ? Af.exit * 0.4 : 0;
-    d2 = Math.max(d2, g2 + Af.move), this.anim = { cam: { from: h2, to: m2, delay: g2, dur: Af.move }, start: n2, end: n2 + d2, warmAt: n2 + Math.min(260, d2 * 0.45), warmed: false, flows: e2.flows || [], spot: [...s2, ...o2.filter((e3) => !i2[e3].dead || this.ents.get(e3).cur.dead !== i2[e3].dead)] }, this.applySpotlight(this.anim.spot, i2), t2 && this.finish(), this.wake();
+    d2 = Math.max(d2, g2 + Af.move), this.anim = { cam: { from: h2, to: m2, delay: g2, dur: Af.move }, start: n2, end: n2 + d2, warmAt: n2 + Math.min(260, d2 * 0.45), warmed: false, flows: e2.flows || [], spot: [...s2, ...o2.filter((e3) => !i2[e3].dead || this.ents.get(e3).cur.dead !== i2[e3].dead)] };
+    if (this.view = this.phoneView(e2, r2, this.anim.spot)) this.anim.cam.from = m2, this.blend = { from: h2, start: n2 + g2, dur: t2 ? 1 : Af.move }, this.markView();
+    this.applySpotlight(this.anim.spot, i2), t2 && this.finish(), this.wake();
   }
   finish(e2 = false) {
     if (!this.anim) return;

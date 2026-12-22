@@ -5,6 +5,7 @@ import '../src/styles/practice.css';
 import '../src/styles/blueprints.css';
 import '../src/styles/cheatsheets.css';
 import '../src/styles/interview.css';
+import '../src/styles/theme.css';
 import { setup } from './setup.js';
 
 export const metadata = {
@@ -15,7 +16,7 @@ export const metadata = {
   openGraph: { type: 'website', siteName: 'SystemCraft', locale: 'en_US', images: ['/preview.jpg'] },
   twitter: { card: 'summary_large_image' },
 };
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#f4ebe0' };
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffd84a' };
 
 export default function Layout({ children }) {
   return (

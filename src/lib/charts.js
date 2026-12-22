@@ -15,7 +15,7 @@ export function panelTheme(isDark) {
   return isDark
     ? {
         bg: '#161920',
-        border: '#4f5563',
+        border: '#dcd3bb',
         divider: '#272b35',
         shadow: 'rgba(0,0,0,0.55)',
         title: '#9ea4b2',

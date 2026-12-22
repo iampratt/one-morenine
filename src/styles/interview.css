@@ -156,7 +156,7 @@ a.iv-card:hover {
 
 .iv-ready__label {
   font-size: 11px;
-  text-transform: uppercase;
+  
   letter-spacing: 0.06em;
   color: var(--muted);
   font-weight: 700;
@@ -428,7 +428,7 @@ a.iv-card:hover {
 
 .iv-table th {
   font-size:11px;
-  text-transform: uppercase;
+  
   letter-spacing: 0.05em;
   color: var(--muted);
   background: var(--paper-2);
@@ -453,7 +453,7 @@ a.iv-card:hover {
 .iv-redflag small {
   display: block;
   font-size:11px;
-  text-transform: uppercase;
+  
   letter-spacing: 0.06em;
   font-weight: 800;
   margin-bottom: 4px;
