@@ -6,8 +6,11 @@ import { NETWORK } from './network.js';
 import { DESIGN } from './design.js';
 import { DATA } from './data.js';
 import { OPERATIONS } from './operations.js';
+import { CLIENT } from './client.js';
+import { PIPELINES } from './pipelines.js';
+import { MODELS } from './models.js';
 
-const TEXTS = { ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
+const TEXTS = { ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
 export const STORIES = { ...TRIAL, ...Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, read(id, text)])) };
 
 const merge = (base, changes) => ({ ...base, ...changes });
