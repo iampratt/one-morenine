@@ -583,7 +583,7 @@ export var Stage = class {
   }
   settle(e2) {
     if (!e2.warmed) this.flows = e2.flows.map((e3) => ({ ...e3, acc: 0.75, n: 0, rr: 0 }));
-    for (let t2 of e2.spot) this.spotlight(t2);
+    if (e2.spot.length < this.ents.size) for (let t2 of e2.spot) this.spotlight(t2);
     this.dimTimer = setTimeout(() => this.clearSpotlight(), 1500);
     this.onSettle?.();
   }

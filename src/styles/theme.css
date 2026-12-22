@@ -178,3 +178,14 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 .bp-add{font-weight:500}.bp-add__head b{font-size:15px}
 .opt{font-weight:600}
 .stage.is-full{margin:0!important;border:0;border-radius:0;box-shadow:none}
+/* Corrections after the first look at the real page */
+:root .timeline__steps li .timeline__dot{all:unset!important;font-size:17px!important;font-weight:800!important;color:inherit!important}
+:root[data-layout=stack] .timeline__steps li .timeline__dot{font-size:14px!important}
+:root:not([data-layout=stack]) .guide{flex:1 0 auto;min-height:350px;height:0}
+.guide__title{font-size:28px}
+:root[data-theme=dark] .tag,:root[data-theme=dark] .chapter{border-color:#000;color:#000}
+:root:not([data-layout=desktop]) .stage__canvas{inset:66px 8px 84px}
+:root:not([data-layout=desktop]) .stage .stage__legend,:root:not([data-layout=desktop]) .stage__canvas.is-zoomed~.stage__legend{inset-inline:12px;bottom:54px;margin:0;padding:3px 0;background:var(--card)}
+:root[data-layout=stack] .stage{height:clamp(360px,min(112vw,62dvh),640px)}
+/* On a phone, the introduction shows only on the first step. */
+:root[data-layout=stack] .body:not(:has(.timeline__steps li:first-child.is-current)) #head :is(.subtitle,.tags){display:none}

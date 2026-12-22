@@ -1,7 +1,7 @@
 import { svgIcon } from '../lib/icons.js';
 import { measureChart, panelTheme, renderChart } from '../lib/charts.js';
 
-export var lr = (e2) => e2.toUpperCase();
+export var lr = (e2) => e2;
 var _r = { "#1d1b18": `#f2f3f5`, "#1d1b19": `#eceef2`, "#211e1b": `#eceef2`, "#34302b": `#d3d6dc`, "#1c1a17": `#000000`, "#6b5236": `#000000`, "#5a4123": `#000000`, "#3a2a14": `#000000` };
 var vr = { "#ffffff": `#ffffff`, "#e6ddd0": `#2c2f37` };
 var yr = 225;
@@ -167,11 +167,11 @@ export var textWidth = (e2, t2) => {
 function nameBelow(cx, y, name, detail = ``, fade = 1) {
   const lines = [], add = (text, size, weight) => text && lines.push({ text, size: Math.max(size * 0.74, Math.min(size, size * NAME_MAX / (textWidth(plain(text), size) || 1))), weight });
   for (const text of [].concat(name || [])) add(text, 14, 800);
-  add(detail, 11, 600);
+  add(detail, 12, 600);
   if (!lines.length) return { svg: ``, box: null };
-  let at = y + 5, half = 0, svg = ``;
-  for (const { text, size, weight } of lines) at += size, half = Math.max(half, textWidth(plain(text), size) / 2), svg += `<text x="${fixed(cx)}" y="${fixed(at)}" text-anchor="middle" font-size="${fixed(size)}" font-weight="${weight}" fill="${TEXT}">${text}</text>`, at += 1.5;
-  return { svg: `<g class="name" opacity="${fixed(fade)}">${svg}</g>`, box: [cx - half - 2, y + 4, cx + half + 2, at + 3] };
+  let at = y + 4, half = 0, svg = ``;
+  for (const { text, size, weight } of lines) at += size, half = Math.max(half, textWidth(plain(text), size) / 2), svg += `<text x="${fixed(cx)}" y="${fixed(at)}" text-anchor="middle" font-size="${fixed(size)}" font-weight="${weight}" fill="${TEXT}">${text}</text>`, at += 1;
+  return { svg: `<g class="name" opacity="${fixed(fade)}">${svg}</g>`, box: [cx - half - 2, y + 4, cx + half + 2, at + 2.5] };
 }
 const NAME_MAX = 126, plain = (text) => String(text).replace(/&[a-z#0-9]+;/gi, `M`);
 // A second line that starts with a capital letter is a part of the name.

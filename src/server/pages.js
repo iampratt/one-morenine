@@ -33,7 +33,7 @@ for (const [id, k] of Object.entries(SPREAD)) for (const step of lessons[id].ste
 // Small moves of single parts, in pixels to the right and down, for the same reason.
 const MOVES = {
   pubsub: { inv: [-14, -14] }, 'latency-throughput': { q: [56, 42] }, 'batch-stream': { proc: [-28, 14] }, 'net-tcp-udp': { rq: [28, 0] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
-  'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0] },
+  'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -21] }, 'frontend-architecture': { l: [0, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0] },
   'iac-environments': { b: [0, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] },
 };
 for (const [id, moves] of Object.entries(MOVES)) for (const step of lessons[id].steps) step.scene = moveParts(step.scene, moves);
@@ -69,7 +69,7 @@ const sceneAt = (ref) => {
 const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.scene) }, options: s.options.map((o) => ({ ...o, scene: sceneAt(o.scene) })) });
 
 export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...scenarios(lessons).map(withScenes)];
-const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14] }, 'bad-deploy': { lb: [14, -14] }, 'prompt-injection': { tool: [14, 14] }, 'pinned-state': { db: [0, -14] } };
+const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14], cache: [-28, -14] }, 'bad-deploy': { lb: [14, -14] }, 'prompt-injection': { tool: [14, 14] }, 'pinned-state': { db: [0, -21] } };
 for (const e of exercises) if (PRACTICE_MOVES[e.id]) for (const o of [e.start, ...(e.options || [])]) if (o?.scene?.entities) o.scene = moveParts(o.scene, PRACTICE_MOVES[e.id]);
 practiceView.exercises.splice(0, Infinity, ...exercises);
 Object.assign(blueprintView.all, blueprints);
