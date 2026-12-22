@@ -7,13 +7,13 @@ const FONT = {
   F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
 };
 // Top, left side and right side of each colour.
-const PAINT = [['#ff6a4d', '#c93d22', '#a32b13'], ['#a8d8ff', '#5ea6e0', '#3c82bd'], ['#ff9dc4', '#dd5f93', '#b53f71'], ['#5fe39a', '#2fae68', '#1d8a4e'], ['#ffffff', '#cfcfcf', '#9f9f9f'], ['#b5a4ff', '#7f69e0', '#5e48bd']];
+export const PAINT = [['#ff6a4d', '#c93d22', '#a32b13'], ['#a8d8ff', '#5ea6e0', '#3c82bd'], ['#ff9dc4', '#dd5f93', '#b53f71'], ['#5fe39a', '#2fae68', '#1d8a4e'], ['#ffffff', '#cfcfcf', '#9f9f9f'], ['#b5a4ff', '#7f69e0', '#5e48bd']];
 const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
-const WORDS = ['SYSTEM', 'CRAFT'], TALL = 2.4, PAD = 26;
+const WORDS = ['SYSTEM', 'CRAFT'], TALL = 1.7, PAD = 26;
 
-export function createField(canvas, { still, texts }) {
+export function createField(canvas, { still, texts, onHealth }) {
   const ctx = canvas.getContext('2d'), cells = new Map(), bits = [], runs = [];
-  let w = 0, h = 0, u = 10, ox = 0, oy = 0, order = [], frame = 0, last = 0, seen = true, pointer = null, born = 0;
+  let w = 0, h = 0, u = 10, ox = 0, oy = 0, order = [], frame = 0, last = 0, seen = true, pointer = null, touched = false, health = 100;
   const key = (c, r) => c * 1000 + r;
   WORDS.forEach((word, line) => [...word].forEach((ch, i) => FONT[ch].forEach((row, y) => [...row].forEach((on, x) => {
     if (on === '1') cells.set(key(i * 6 + x + line * 3, y + line * 9), { paint: PAINT[(i + line * 2) % PAINT.length], base: TALL });
@@ -22,6 +22,7 @@ export function createField(canvas, { still, texts }) {
     const cell = cells.get(key(c, r)) || { paint: FLOOR, base: 0 };
     cells.set(key(c, r), Object.assign(cell, { c, r, z: cell.base, v: 0, fall: 0, down: 0 }));
   }
+  const solid = [...cells.values()].filter((k) => k.base);
   const px = (c, r) => ox + (c + r) * u, py = (c, r) => oy + (r - c) * u * 0.5;
 
   function size() {
@@ -78,6 +79,8 @@ export function createField(canvas, { still, texts }) {
       if (t.at > 62) runs.splice(i, 1);
     }
     for (let i = bits.length; i--;) { const b = bits[i]; b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.y > h + 60) bits.splice(i, 1); }
+    const up = Math.round((solid.filter((k) => !k.down).length / solid.length) * 1000) / 10;
+    if (up !== health) onHealth(health = up);
     draw();
     wake();
   }
@@ -95,11 +98,13 @@ export function createField(canvas, { still, texts }) {
     }
     wake();
   }
-  const move = (e) => { if (e.pointerType !== 'touch') pointer = cellAt(e); }, leave = () => { pointer = null; }, press = (e) => { if (!still()) hit(cellAt(e)); };
+  const move = (e) => { if (e.pointerType !== 'touch') pointer = cellAt(e); }, leave = () => { pointer = null; }, press = (e) => { touched = true; if (!still()) hit(cellAt(e)); };
+  // One hit without the reader shows what the field can do.
+  const demo = setTimeout(() => { if (!touched && seen && !still()) hit({ c: 24, r: 8 }); }, 3600);
   canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerleave', leave); canvas.addEventListener('pointerdown', press);
   document.addEventListener('visibilitychange', wake);
   const sizes = new ResizeObserver(size), sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); });
-  if (!still()) { born = performance.now(); for (const k of cells.values()) if (k.base) k.wait = born + 100 + k.c * 26 + k.r * 18 + Math.random() * 120; }
+  if (!still()) { const born = performance.now(); for (const k of solid) k.wait = born + 100 + k.c * 26 + k.r * 18 + Math.random() * 120; }
   sizes.observe(canvas); sight.observe(canvas); size(); wake();
-  return { stop() { cancelAnimationFrame(frame); frame = -1; sizes.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', wake); } };
+  return { stop() { clearTimeout(demo); cancelAnimationFrame(frame); frame = -1; sizes.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', wake); } };
 }

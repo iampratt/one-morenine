@@ -24,7 +24,7 @@ export function buildOf(lesson) {
     const [label, glyph, color] = EXTRA[(key + n) % EXTRA.length];
     let best = null;
     for (let x = Math.min(...xs) - 14; x <= Math.max(...xs) + 14; x += 1.5) for (let y = Math.min(...ys) - 14; y <= Math.max(...ys) + 14; y += 1.5) {
-      const near = Math.min(...spots.map(([a, b, wide]) => Math.max(Math.abs(a - x - b + y) / 11, Math.abs(a - x + b - y) / 17) / wide));
+      const near = Math.min(...spots.map(([a, b, wide]) => Math.max(Math.abs(a - x + b - y) / 11, Math.abs(a - x - b + y) / 21) / wide));
       // Distances as the reader sees them: across and down. The nearest free place keeps the picture small.
       const cost = near + Math.hypot(x - mean[0], y - mean[1]) / 40;
       if (near >= 1 && (!best || cost < best.cost)) best = { x, y, cost };
