@@ -2,6 +2,8 @@
 import { allLessons } from '../lib/course.js';
 
 const workers = navigator.serviceWorker;
+// The first page possibly has no code and no special letters, but other pages need these fonts.
+const FONTS = ['jetbrains-mono-latin-wght-normal-B9CIFXIH', 'bricolage-grotesque-latin-ext'].map((name) => `${location.origin}/fonts/${name}.woff2`);
 
 export async function startOffline() {
   if (!workers || process.env.NODE_ENV !== 'production') return;
@@ -9,7 +11,7 @@ export async function startOffline() {
   await workers.register('/sw.js');
   if (!first) return;
   const { active } = await workers.ready;
-  active.postMessage({ page: location.href, files: performance.getEntriesByType('resource').map((r) => r.name) });
+  active.postMessage({ page: location.href, files: [...performance.getEntriesByType('resource').map((r) => r.name), ...FONTS] });
 }
 
 // Each file goes through the service worker, and the worker keeps a copy.

@@ -24,8 +24,10 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24, cache: npm }
       - run: npm ci
+      # No time limit here: a stopped system install keeps its lock, and then each new try fails.
+      - run: npx playwright install-deps ${{ matrix.browser }}
       # The download sometimes hangs. Without a limit, it blocks the release.
-      - run: for i in 1 2 3; do timeout 150 npx playwright install --with-deps ${{ matrix.browser }} && exit 0; done; exit 1
+      - run: for i in 1 2 3; do timeout 150 npx playwright install ${{ matrix.browser }} && exit 0; done; exit 1
       - run: ${{ matrix.run }}
   # Vercel waits for this job before a release goes live. It must fail, not skip, when a test fails.
   gate:
