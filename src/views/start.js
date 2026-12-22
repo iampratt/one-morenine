@@ -84,10 +84,10 @@ export function show(ctx) {
   const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms)), tip = env.one('#ld-tip'), word = env.one('#ld-word');
   let broken = 0, outages = 0;
   const field = createField(env.one('#ld-field'), { still, texts: page.querySelectorAll('.ld-hero > [data-fall]'), onHealth: (up) => { const el = env.one('#ld-up'); el.textContent = `${up}%`; el.parentElement.classList.toggle('is-low', up < 100); },
-    onHit: (n) => { broken += n; tip.textContent = `${broken.toLocaleString('en-US')} blocks broken. Go below 45%.`; beep(130 + Math.random() * 50, 38, 0.28, 'triangle', 0.5); },
-    onOutage: () => { tip.textContent = 'Total outage. New blocks arrive.'; beep(420, 30, 1.4, 'sawtooth', 0.22); later(() => { word.value = ''; field.setWords(NEXT[outages++ % NEXT.length]); }, 1500); } });
+    onHit: (n) => { broken += n; tip.textContent = `${broken.toLocaleString('en-US')} blocks broken. Below 45%, all goes down.`; beep(130 + Math.random() * 50, 38, 0.28, 'triangle', 0.5); },
+    onOutage: () => { tip.textContent = 'Total outage. New blocks arrive.'; beep(420, 30, 1.4, 'sawtooth', 0.22); later(() => { word.value = ''; field.setWords(NEXT[outages++ % NEXT.length]); tip.textContent = `Outages: ${outages}. Do it again.`; }, 1500); } });
   let typed = 0;
-  word.oninput = () => { clearTimeout(typed); typed = setTimeout(() => field.setWords(wordsOf(word.value)), 350); };
+  word.oninput = () => { clearTimeout(typed); typed = setTimeout(() => { field.setWords(wordsOf(word.value)); tip.textContent = 'Your word is live. Now break it.'; }, 350); };
   word.form.onsubmit = (e) => e.preventDefault();
   stops.push(() => clearTimeout(typed));
   const sound = env.one('#ld-sound');
@@ -154,7 +154,7 @@ export function show(ctx) {
     }
     down.hidden = false;
     down.innerHTML = '<canvas aria-hidden="true"></canvas><p>You pressed it. The only server is down.</p>';
-    ruin = createField(down.firstElementChild, { still, words: ['503'], paints: [PAINT[0]], demo: false, onHit: () => beep(120, 36, 0.28, 'triangle', 0.5) });
+    ruin = createField(down.firstElementChild, { still, words: ['503'], paints: [PAINT[0]], demo: false, fit: true, onHit: () => beep(120, 36, 0.28, 'triangle', 0.5) });
     beep(700, 28, 1.8, 'sawtooth', 0.25);
     later(() => { ruin.setWords(['FAIL', 'OVER']); down.lastElementChild.textContent = 'A replica takes over.'; beep(196, 784, 0.9, 'square', 0.08); }, 3300);
     later(() => { ruin.stop(); restore(); down.hidden = true; ctx.toast('Back online. This is failover.', 'check'); kill.firstElementChild.textContent = 'You pressed it'; if (!page.querySelector('.ld-why')) kill.insertAdjacentHTML('afterend', '<a class="ld-link ld-why" href="/redundancy/1">Learn how a system survives this</a>'); }, 6000);
