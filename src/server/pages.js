@@ -95,7 +95,7 @@ const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14], cache: [-28, -14] }, 'bad
 for (const e of exercises) if (PRACTICE_MOVES[e.id]) for (const o of [e.start, ...(e.options || [])]) if (o?.scene?.entities) o.scene = moveParts(o.scene, PRACTICE_MOVES[e.id]);
 practiceView.exercises.splice(0, Infinity, ...exercises);
 // Without this, the Workers block hides the name of the storage.
-for (const stage of blueprints.saas.stages) stage.scene = moveParts(stage.scene, { w: [4, -4], q: [4, -4] });
+for (const stage of blueprints.saas.stages) stage.scene = moveParts(stage.scene, { w: [0, 56], q: [0, 56] });
 Object.assign(blueprintView.all, blueprints);
 blueprintView.index.splice(0, Infinity, ...blueprintIndex);
 

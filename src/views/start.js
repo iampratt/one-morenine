@@ -26,7 +26,7 @@ function art(blocks) {
 }
 const ring = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2 - Math.PI * 0.75; return [2.7 * Math.cos(a), 2.7 * Math.sin(a), 0, 0.7, i < 8 ? SUN : WHITE, 'is-tick', i + 1]; });
 const ART = [
-  art([[0, 0, 0, 2.2, SKY], [2, 0, 0, 2.2, DARK], [4, 0, 0, 2.2, SKY], [2, 0, 2.3, 0.7, RED, 'is-flame', 1], [1.75, 0.2, 3.1, 0.45, SUN, 'is-flame', 2], [2.3, -0.1, 3.7, 0.3, RED, 'is-flame', 3], [0, 2, 0, 0.6, WHITE], [2, 2, 0, 0.6, RED], [4, 2, 0, 0.6, WHITE]]),
+  art([[0, 0, 0, 2.2, SKY], [2, 0, 0, 2.2, DARK], [4, 0, 0, 2.2, SKY], [2, 0, 2.6, 0.9, SUN, 'is-flame', 1], [2, 0, 4.2, 0.6, WHITE, 'is-flame', 2], [2, 0, 5.4, 0.35, SUN, 'is-flame', 3], [0, 2, 0, 0.6, WHITE], [2, 2, 0, 0.6, RED], [4, 2, 0, 0.6, WHITE]]),
   art([[0, 0, 0, 1, VIOLET], [1, 0, 0, 1, VIOLET], [2, 0, 0, 1, VIOLET], [0, 1, 0, 1, WHITE], [1, 1, 0, 1, WHITE], [0, 2, 0, 1, SUN], [0, 0, 1, 1, SUN], [1, 0, 1, 1, SUN], [0, 0, 2, 1, ROSE], [2.2, 1.2, 1.5, 1, RED, 'is-float', 1], [4, 2, 0, 1, SKY], [2, 4, 0, 1, ROSE]]),
   art([...ring, [0, 0, 0, 0.7, RED, 'is-tick', 13]]),
   art([0.4, 0.9, 1.5, 2.3, 3.3, 4.6].map((h, i) => [i * 1.12, -i * 0.25, 0, h, [WHITE, SKY, GREEN, SUN, VIOLET, RED][i], 'is-bar', i + 1])),
@@ -63,6 +63,8 @@ export function show(ctx) {
     <div class="ld-down" id="ld-down" role="status" hidden></div>
   </div>`;
   const stage = ctx.borrowStage(env.one('#bp-stage'), { replay() {} });
+  // On a phone, this page shows the complete diagram and not a part of it.
+  stage.phoneView = () => null;
   stage.frame(growth.map((g) => g.scene));
   stage.goTo(growth[0].scene);
   if (env.fixed) return null;
@@ -72,7 +74,7 @@ export function show(ctx) {
   const drop = (e) => { const i = e.target.closest('i'); if (i && !still()) { i.style.setProperty('--turn', `${Math.random() * 120 - 60}deg`); i.classList.add('is-hit'); } }, last = env.one('#ld-last');
   last.addEventListener('pointerover', drop); last.addEventListener('pointerdown', drop);
   last.addEventListener('animationend', (e) => e.target.classList.remove('is-hit'));
-  stops.push(field.stop, () => ctx.returnStage());
+  stops.push(field.stop, () => { delete stage.phoneView; ctx.returnStage(); });
 
   // The scroll place selects the size of the system.
   const box = env.one('#ld-grow'), items = [...box.querySelectorAll('li')], count = env.one('#ld-count'), sizes = growth.map((g) => g.count);
