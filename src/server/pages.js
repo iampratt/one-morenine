@@ -5,7 +5,7 @@ import { EXTRA_PRACTICE } from '../content/practice.js';
 import { scenarios } from '../content/scenarios.js';
 import { CHECKS } from '../content/checks.js';
 import { QUEUE_NAMES } from '../content/queue-names.js';
-import { tellStories } from '../content/stories.js';
+import { tellStories } from '../content/stories/index.js';
 import { LEGEND_NAMES } from '../content/legend-names.js';
 import { SOURCES } from '../content/sources.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
@@ -33,7 +33,10 @@ function addTrays(data) {
   for (const q of parts) if (q.type === 'queue') q.tray = !parts.some((z) => inside(q, z));
 }
 [lessons, PRACTICE_CORE, EXTRA_PRACTICE, blueprints].forEach(addTrays);
-for (const lesson of Object.values(lessons)) lesson.legend = [...(lesson.legend || []), ...Object.entries(LEGEND_NAMES[lesson.id] || {})];
+for (const lesson of Object.values(lessons)) {
+  const used = JSON.stringify(lesson.steps.map((s) => s.scene.flows));
+  lesson.legend = [...(lesson.legend || []), ...Object.entries(LEGEND_NAMES[lesson.id] || {})].filter((x) => { const kind = [].concat(x)[0]; return kind === 'res' || used.includes(`"${kind}"`) || (kind === 'req' && /\{(?![^{}]*"kind")/.test(used)); });
+}
 for (const { id, steps } of Object.values(lessons)) steps.forEach(({ scene }, i) => {
   for (const [key, q] of Object.entries(scene.entities)) if (q.tray) q.label ||= QUEUE_NAMES[`${id}/${i + 1}:${key}`] || QUEUE_NAMES[`${id}:${key}`];
 });

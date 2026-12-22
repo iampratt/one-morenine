@@ -1,5 +1,6 @@
 // Legend text for dot kinds that the lesson data uses but does not explain. Key: lesson, then kind.
 export const LEGEND_NAMES = {
+  'os-virtual-memory': { req: 'memory access' },
   'latency-throughput': { heavy: 'batch of rows' }, consensus: { req: 'request' }, files: { kill: 'delete', poison: 'unwanted access' },
   'timeouts-retries': { slow: 'slow call' }, microservices: { slow: 'slow call', msg: 'event' }, 'service-discovery': { write: 'config push' },
   sagas: { msg: 'event', slow: 'repeated or unknown call' }, 'batch-stream': { slow: 'late event', poison: 'very late event' },
