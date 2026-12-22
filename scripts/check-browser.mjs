@@ -128,7 +128,7 @@ const tests = {
     if (process.env.BROWSER && process.env.BROWSER !== 'chromium') return; // Playwright can cut the network of a service worker only in Chromium.
     await page.goto(`${base}/caching/3`); await ready(page);
     await page.waitForFunction(async () => navigator.serviceWorker.controller && (await caches.match('/offline-shell')));
-    await page.click('.progress__head'); await page.click('#save-offline');
+    await page.click('#menu-btn'); await page.click('.progress__head'); await page.click('#save-offline');
     await page.waitForFunction(() => document.querySelector('#save-offline').textContent === 'Saved for offline', null, { timeout: 60000 });
     await context.setOffline(true);
     await page.goto(`${base}/sharding/2`); await ready(page);

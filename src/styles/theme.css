@@ -177,3 +177,4 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root:not([data-layout=stack]) .pp__body,:root:not([data-layout=stack]) .bp__body{gap:22px}
 .bp-add{font-weight:500}.bp-add__head b{font-size:15px}
 .opt{font-weight:600}
+.stage.is-full{margin:0!important;border:0;border-radius:0;box-shadow:none}
