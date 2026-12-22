@@ -1491,7 +1491,7 @@ const piiGovernance = {
       chapter: 'technique',
       title: 'Immutable audit logs & automated retention TTLs',
       body: [
-        'SOC 2 and HIPAA require knowing who unmasked customer #42, when, and why in under 60 seconds. Pipe every vault read to an append-only <b>WORM audit log</b>, and automate retention TTLs (90 d logs, 7 y ledgers) — data purged can never leak.',
+        'SOC 2 and HIPAA audits expect a record of who unmasked customer #42, when, and why. Pipe every vault read to an append-only <b>WORM audit log</b>, and automate retention TTLs (90 d logs, 7 y ledgers) — data purged can never leak.',
       ],
       metrics: { piiRisk: 'none', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
@@ -1771,7 +1771,7 @@ const realtimeAnalytics = {
       chapter: 'technique',
       title: 'HyperLogLog counts unique users in 12 KB',
       body: [
-        'Exact <code>COUNT(DISTINCT user_id)</code> across 10B events holds every seen ID in RAM (tens of GBs). <span class="term">HyperLogLog</span> (<code>uniq()</code>) estimates uniques within <b>±1% using 12 KB</b> — and sketches merge cheaply across hours and days.',
+        'Exact <code>COUNT(DISTINCT user_id)</code> across 10B events holds every seen ID in RAM (tens of GBs). <span class="term">HyperLogLog</span> (Redis <code>PFCOUNT</code>, ClickHouse <code>uniqCombined()</code>) estimates uniques within <b>±1% using 12 KB</b> — and sketches merge cheaply across hours and days.',
       ],
       callout: {
         kind: 'tip',

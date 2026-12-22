@@ -442,7 +442,7 @@ const dbBtreeLsm = L(
 const dbQueryPlanner = L(
   'db-query-planner',
   'EXPLAIN & Query Planning',
-  'EXPLAIN ANALYZE, Seq/Index/Bitmap scans, Nested Loop/Hash/Merge joins, cardinality misestimates, composite equality-before-range, covering & partial indexes.',
+  'EXPLAIN ANALYZE, Seq/Index/Bitmap scans, Nested Loop/Hash/Merge joins, cardinality misestimates, composite equality-sort-range order, covering & partial indexes.',
   6,
   'intermediate',
   ['p95', 'scanCost', 'dbLoad', 'errors'],
@@ -453,7 +453,7 @@ const dbQueryPlanner = L(
     ['heavy', 'join / hash spill'],
   ],
   [
-    { text: 'Composite index rule: Equality first, Range second, Sort last', step: 0 },
+    { text: 'Composite index rule: Equality first, Sort second, Range last', step: 0 },
     { text: 'Covering indexes (INCLUDE) enable Index-Only Scans', step: 1 },
     { text: 'Read EXPLAIN (ANALYZE, BUFFERS) cost & row mismatches', step: 2 },
     { text: 'Pick Nested Loop vs Hash Join vs Merge Join', step: 6 },
@@ -662,7 +662,7 @@ const dbQueryPlanner = L(
       title: 'Hash Join runs O(N+M) — watch work_mem for disk spills',
       body: [
         'Large unsorted equality joins (<code>a.org_id = b.org_id</code>) hash the smaller input in RAM and stream-probe the larger in <b>O(N + M)</b>.',
-        'When the hash exceeds <b><code>work_mem</code></b> (often 4 MB default), Postgres partitions into <code>Batches: 16</code> and spills temp files to disk — spiking latency 10×.',
+        'When the hash exceeds <b><code>work_mem × 2</code></b> (8 MB by default), Postgres partitions into <code>Batches: 16</code> and spills temp files to disk — spiking latency 10×.',
       ],
       callout: {
         kind: 'tip',
@@ -714,11 +714,11 @@ const dbQueryPlanner = L(
       },
     },
     {
-      short: 'E-R-S rule',
+      short: 'E-S-R rule',
       chapter: 'insight',
-      title: 'Master E-R-S: Equality → Range → Sort + Partial Indexes',
+      title: 'Master E-S-R: Equality → Sort → Range + Partial Indexes',
       body: [
-        'Order composite B-Tree keys strictly: <b>Equality (<code>=</code>) → Range (<code>&gt;, BETWEEN</code>) → Sort (<code>ORDER BY</code>)</b>. Left-prefix rule: <code>(a, b, c)</code> serves <code>(a)</code> and <code>(a, b)</code>, never <code>(b, c)</code>.',
+        'Order composite B-Tree keys strictly: <b>Equality (<code>=</code>) → Sort (<code>ORDER BY</code>) → Range (<code>&gt;, BETWEEN</code>)</b>, because a range before the sort column breaks its order. Left-prefix rule: <code>(a, b, c)</code> serves <code>(a)</code> and <code>(a, b)</code>, rarely <code>(b, c)</code>.',
         'A <b>partial index</b> (<code>ON jobs(run_at) WHERE status = \'pending\'</code>) indexes only the 1% live rows — staying tiny in RAM and fast to vacuum.',
       ],
       metrics: { p95: 3, scanCost: '8 KB partial', dbLoad: 10, errors: 0 },
@@ -772,7 +772,7 @@ const dbQueryPlanner = L(
       body: [
         '<ul class="takeaways">' +
         '<li><b>EXPLAIN (ANALYZE, BUFFERS)</b>: spot large Seq Scans, row-estimate gaps, and disk spills.</li>' +
-        '<li><b>E-R-S + Covering + Partial</b>: Equality → Range → Sort, <code>INCLUDE</code> payload, narrow <code>WHERE</code>.</li>' +
+        '<li><b>E-S-R + Covering + Partial</b>: Equality → Sort → Range, <code>INCLUDE</code> payload, narrow <code>WHERE</code>.</li>' +
         '<li><b>Joins</b>: Nested Loop (tiny × indexed), Hash (<code>Batches: 1</code>), Merge (pre-sorted).</li>' +
         '<li>Kill <b>N+1 loops</b> and non-SARGable function filters.</li>' +
         '</ul>',
@@ -781,7 +781,7 @@ const dbQueryPlanner = L(
       scene: {
         entities: {
           q: device(-14, 0, { label: 'fast query' }),
-          idx: db(-2, 0, { r: 2.0, h: 42, glyph: 'zap', label: 'E-R-S + INC', tags: [{ text: '2–3 ms ✓', tone: 'green' }] }),
+          idx: db(-2, 0, { r: 2.0, h: 42, glyph: 'zap', label: 'E-S-R + INC', tags: [{ text: '2–3 ms ✓', tone: 'green' }] }),
           card: panel({ x: 9, y: 0, z: 0, dx: -15, dy: -62 }, 'EXPLAIN Triage', [
             '= Check actual vs est rows',
             '= Check Buffers hit vs read',
@@ -1046,7 +1046,7 @@ const dbMvccIsolation = L(
     {
       short: 'Repeatable',
       chapter: 'solution',
-      title: 'Repeatable Read freezes ONE snapshot at transaction start',
+      title: 'Repeatable Read freezes ONE snapshot at the first statement',
       body: [
         '<b>Repeatable Read (Snapshot Isolation)</b> pins one snapshot on the first statement — blocking non-repeatable and phantom reads.',
         'Concurrent writes to the <b>same row</b> trigger <i>first-committer-wins</i> (<code>ERROR 40001</code> — retry in app code).',
@@ -1475,7 +1475,7 @@ const dbLocksVacuum = L(
       title: 'TXID wraparound: freeze old rows or Postgres stops ALL writes',
       body: [
         'Postgres TXIDs are <b>32-bit integers</b> (~2.1B past, ~2.1B future). If old rows aren’t frozen in time, their <code>xmin</code> wraps around and makes live rows vanish into the “future.”',
-        'Approaching 2B age, Postgres fires emergency anti-wraparound vacuum and enters <b>read-only shutdown</b> (~3M left). Alert on <code>max(age(datfrozenxid))</code> early and kill stuck replication slots.',
+        'At 200M age, Postgres forces an anti-wraparound vacuum. Near 2B, it <b>refuses all new writes</b> (~3M left). Alert on <code>max(age(datfrozenxid))</code> early and kill stuck replication slots.',
       ],
       metrics: { dbLoad: 96, storage: 'freeze storm', p95: 980, errors: 100 },
       scene: {

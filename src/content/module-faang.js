@@ -592,7 +592,7 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Stories: 24-hour TTL partitions & seen rings",
         body: [
-          "Active Stories vanish after <b>24 hours</b>. Store them in Cassandra/DynamoDB partitioned by <b><code>(author_id, date_bucket)</code></b> so engines drop whole expired SSTable buckets with zero <code>DELETE</code> storms.",
+          "Active Stories vanish after <b>24 hours</b>. Store them in Cassandra/DynamoDB partitioned by <b><code>(author_id, date_bucket)</code></b> with a TTL and time-window compaction, so Cassandra drops whole expired files with zero <code>DELETE</code> storms.",
           "Track seen/unseen rings in compact per-user Redis sets/bitsets holding recent <code>story_id</code>s with 24 h TTL.",
           "Keep live author viewer lists bounded and paginated; viral Stories draw millions of views where exact real-time ordering is unnecessary.",
         ],
@@ -1507,7 +1507,7 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Back-of-the-envelope: pages/sec, storage, and Bloom Filter RAM",
         body: [
-          "<b>1B pages/month</b> (~50 KB gzipped) = <b>50 TB/month</b> (~400 avg / 1.6K peak pages/s per shard; 24K+/s across clusters).",
+          "<b>1B pages/month</b> (~50 KB gzipped) = <b>50 TB/month</b> (~400 pages/s on average). A fleet that fetches 24K pages/s can read all 1B again in ~12 hours.",
           "A 10B-URL <b>Bloom Filter</b> at 1% FP needs only <b>~12 GB RAM</b> (10 bits/URL) — vs hundreds of GB for exact hash sets.",
           "Compute Bloom Filter size cleanly: <code>m = -n ln(p) / (ln 2)^2</code> ≈ 9.6 bits/key for 1% false positives.",
         ],
@@ -1556,7 +1556,7 @@ export const FAANG_LESSONS = {
         title: "Three bottlenecks: DNS stalls, duplicate pages, and bad politeness",
         body: [
           "Three bottlenecks: slow blocking <b>DNS</b> (50–300 ms), <b>URL/mirror duplicates</b> (<code>?utm=1</code>), and unbounded <b>spider traps</b> wasting crawl budget.",
-          "Ignore <code>rel=\"nofollow\"</code> or untrusted user-generated spam rings so low-value link farms don’t starve important pages.",
+          "Skip <code>rel=\"nofollow\"</code> links and user-generated spam rings so low-value link farms don’t starve important pages.",
         ],
         metrics: {"throughput":2400,"dedupe":"42% dupes","p95":1400,"errors":9},
         scene: {
@@ -1887,7 +1887,7 @@ export const FAANG_LESSONS = {
         chapter: "solution",
         title: "Weighted Trie (Prefix Tree) shares every prefix",
         body: [
-          "A <span class=\"term\">Weighted Trie</span> shares prefix paths (<code>a→p→p→{le:90, apps:75, apply:40}</code>) and attaches frequency weights to leaf terms.",
+          "A <span class=\"term\">Weighted Trie</span> shares prefix paths (<code>a→p→p→{le:90, s:75, ly:40}</code>) and attaches frequency weights to leaf terms.",
           "Reads walk strictly <b>L chars</b> instead of scanning rows.",
         ],
         callout: {"kind":"insight","text":"Cap indexed prefix length (e.g., 50 chars) so malicious 5 KB strings never blow up Trie depth or memory."},
@@ -2111,7 +2111,7 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Multilingual Unicode normalization & typo fallback",
         body: [
-          "Apply <b>Unicode NFC + lowercasing</b> (<code>\"Cafe\" = \"café\"</code>) and CJK tokenization. If exact lookup finds &lt; 5 terms, fall back to bounded <b>edit-distance-1 / phonetic aliases</b>.",
+          "Apply <b>Unicode NFC, lowercasing, and accent folding</b> (<code>\"Cafe\" = \"café\"</code>) and CJK tokenization. If exact lookup finds &lt; 5 terms, fall back to bounded <b>edit-distance-1 / phonetic aliases</b>.",
         ],
         changes: ["+ Unicode NFC normalizer","+ Bounded typo fallback"],
         metrics: {"p95":18,"cacheHit":92,"memBytes":"9 GB / shard","complexity":"O(L)"},

@@ -444,7 +444,7 @@ const llmInference = lesson(
       ],
       callout: {
         kind: 'warn',
-        text: 'Naive decode stalls exponentially: token 1,000 takes ~1,000× the attention work of token 1.',
+        text: 'Naive decode gets slower with each token: token 1,000 repeats the work of the 999 tokens before it.',
       },
       metrics: { ttft: 350, tps: 9, gpuUtil: 92, vram: '4 GB' },
       scene: {
@@ -595,7 +595,7 @@ const llmInference = lesson(
       title: 'H100 roofline math explains the hard single-user speed cap',
       body: [
         'An H100 delivers ~989 TFLOPS FP16 and <b>3.35 TB/s</b> HBM bandwidth — a ridge point near 295 FLOPs/byte. Single-user decode sits far below that ridge at ~1–2 FLOPs/byte.',
-        'At 140 GB for FP16 70B weights, dividing <code>3,350 / 140</code> caps one stream around <b>~24 tokens/s</b> — pure memory physics.',
+        'If one such chip could hold the 140 GB of FP16 70B weights, dividing <code>3,350 / 140</code> caps one stream around <b>~24 tokens/s</b> — pure memory physics.',
       ],
       metrics: { ttft: 280, tps: 24, gpuUtil: 12, vram: '140 GB' },
       scene: {
@@ -1208,7 +1208,7 @@ const aiRoutingEconomics = lesson(
       title: 'Cascade rules → small model → frontier fallback',
       body: [
         '<span class="term">Model routing</span> runs a fast classifier, heuristic, or regex first. Trivial intents hit a cheap small model; only low-confidence or high-complexity tasks escalate to the frontier tier.',
-        'Routing 75% of requests down a tier cuts spend <b>60–80%</b> while preserving flagship quality on hard cases.',
+        'Routing 75% of requests down a tier cuts spend <b>60–70%</b> while preserving flagship quality on hard cases.',
       ],
       changes: ['+ Classifier / confidence router', '+ Small default, frontier fallback'],
       metrics: { tokCost: '$0.03', costPer1k: '$2.40', ttft: 240, cacheHit: 0 },

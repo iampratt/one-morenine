@@ -76,7 +76,7 @@ export const SYSTEMS_LESSONS = {
         chapter: "solution",
         title: "Geohash vs H3 Hex Grid: constant neighbor distance",
         body: [
-          "Encode <code>(lat, lng)</code> into a <span class=\"term\">spatial cell ID</span>. <b>Geohash</b> grids use squares (8 neighbors — corners sit <b>√2× farther</b> than edges). Uber’s <b>H3 hex grid</b> gives <b>6 equidistant neighbors</b>, eliminating boundary skew.",
+          "Encode <code>(lat, lng)</code> into a <span class=\"term\">spatial cell ID</span>. <b>Geohash</b> grids use rectangles (8 neighbors — corners sit <b>much farther</b> than edges). Uber’s <b>H3 hex grid</b> gives <b>6 equidistant neighbors</b>, eliminating boundary skew.",
           "“Drivers within 2 km” becomes <b>7 O(1) Redis RAM lookups</b> (center + 6 hex neighbors) with a 15 s TTL so offline cars auto-expire.",
           "Compare the two: Geohash strings share prefix hierarchy nicely for SQL LIKE queries, while H3 hexes keep every neighbor cell at identical center-to-center distance — zero diagonal corner distortion at airport or city boundaries.",
         ],
@@ -528,7 +528,7 @@ export const SYSTEMS_LESSONS = {
         chapter: "technique",
         title: "Adaptive bitrate keeps playback buffer-free",
         body: [
-          "Generate an <span class=\"term\">HLS / DASH manifest</span> (<code>.m3u8</code>) listing every resolution’s 4-s chunks. Players measure throughput and switch 360p ↔ 1080p seamlessly.",
+          "Generate an <span class=\"term\">manifest</span> (HLS <code>.m3u8</code> or DASH <code>.mpd</code>) listing every resolution’s 4-s chunks. Players measure throughput and switch 360p ↔ 1080p seamlessly.",
           "Short 2 s chunks switch quality faster on spotty mobile; 6 s chunks cache more efficiently on CDNs — 4 s is the common sweet spot.",
         ],
         changes: ["+ .m3u8 manifest generator","+ Client ABR controller"],
@@ -1249,7 +1249,7 @@ export const SYSTEMS_LESSONS = {
         chapter: "solution",
         title: "CRDTs vs OT: immutable IDs merge in any order",
         body: [
-          "<b>CRDTs</b> (Figma, Linear, Notion) assign every character an immutable ID <code>(clock, client_id)</code> instead of a mutable array index. Ops merge commutatively — even out-of-order after a 4-hour flight.",
+          "<b>CRDTs</b> (Yjs, Automerge) assign every character an immutable ID <code>(clock, client_id)</code> instead of a mutable array index. Ops merge commutatively — even out-of-order after a 4-hour flight.",
           "<b>OT</b> uses less metadata with one authoritative server; <b>CRDTs</b> enable peer-to-peer and local-first offline editing cleanly.",
           "Memory trade-off: CRDT metadata adds overhead per character, so modern engines pack runs of typed chars (RGA / Yjs blocks) to shrink RAM dramatically.",
         ],
@@ -1778,7 +1778,7 @@ export const SYSTEMS_LESSONS = {
         title: "Breaking news push to 50M followers safely",
         body: [
           "Never load 50M device tokens synchronously. Read 1k-token ranges, enqueue chunked jobs, and batch HTTP/2 calls to APNs/FCM.",
-          "Prune unregistered APNs/FCM tokens immediately on <code>NotRegistered</code> responses to slash wasted fanout work.",
+          "Prune unregistered APNs/FCM tokens immediately on <code>UNREGISTERED</code> responses to slash wasted fanout work.",
         ],
         changes: ["+ 1k-token sharded fanout","+ Async bulk push workers"],
         metrics: {"deliveryRate":99.5,"dedupe":"0","p95":22,"errors":0.2},

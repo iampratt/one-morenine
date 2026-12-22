@@ -812,7 +812,7 @@ export const FDE_LESSONS = {
           "Retry only transient errors (<code>429/502/503</code>), cap at 2–3 attempts, and add <b>exponential backoff + random jitter</b> so 500 clients never stampede together.",
           "Emit a retry counter metric; climbing retries warn you of upstream brownouts before hard 5xx alerts fire.",
         ],
-        callout: {"kind":"warn","text":"3 retries × 3 nested layers = <b>27× traffic</b> during outages. Budget retries at one layer."},
+        callout: {"kind":"warn","text":"3 retries × 3 nested layers = <b>4³ = 64× traffic</b> during outages. Budget retries at one layer."},
         metrics: {"avail":99.5,"mttr":"20 min","errors":0.9,"secReview":"pending"},
         scene: {
           entities: {

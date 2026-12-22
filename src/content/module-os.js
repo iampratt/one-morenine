@@ -277,7 +277,7 @@ const osProcessesThreads = makeLesson(
       short: 'Thread pool', chapter: 'solution', title: 'Bound concurrency with a sized thread pool',
       body: [
         'Feed tasks through a bounded queue into a fixed pool. For <b>CPU-bound</b> work, size to <code>num_cores</code> (+1) to avoid context switches.',
-        'For blocking <b>I/O</b>, Little’s Law guides sizing: <code>cores × (1 + wait/compute)</code>. Bounded queues shed load instead of OOMing.',
+        'For blocking <b>I/O</b>, this rule guides sizing: <code>cores × (1 + wait/compute)</code>. Bounded queues shed load instead of OOMing.',
       ],
       changes: ['+ Fixed pool ≈ num_cores (CPU work)', '+ Bounded queue applies backpressure'],
       metrics: { p95: 14, isolation: 'scoped', throughput: 24000, errors: 0 },
@@ -492,7 +492,7 @@ const osLocksDeadlocks = makeLesson(
     {
       short: 'Granularity', chapter: 'technique', title: 'Coarse lock vs fine lock vs lock striping',
       body: [
-        'One global lock serializes every core; per-key locks bloat RAM. <b>Lock striping</b> (e.g., <code>ConcurrentHashMap</code>) hashes keys across 16–64 locks — cutting contention 16–64× cheaply.',
+        'One global lock serializes every core; per-key locks bloat RAM. <b>Lock striping</b> (e.g., Guava’s <code>Striped</code>) hashes keys across 16–64 locks — cutting contention 16–64× cheaply.',
       ],
       changes: ['+ 16–64 striped bucket locks', '~ Throughput scales across CPU cores'],
       metrics: { lockWait: 1, errors: 0, throughput: 36000, p95: 5 },
@@ -746,7 +746,7 @@ const osEventLoopAsync = makeLesson(
     {
       short: 'epoll loop', chapter: 'solution', title: 'epoll / kqueue watch 50,000 sockets in O(1)',
       body: [
-        '<b>epoll</b> (Linux) and <b>kqueue</b> (BSD/macOS) register sockets once in a kernel red-black tree. When the NIC fires an interrupt, the kernel appends ready sockets to a small linked list.',
+        '<b>epoll</b> (Linux) and <b>kqueue</b> (BSD/macOS) register sockets once in a kernel interest list. When the NIC fires an interrupt, the kernel appends ready sockets to a small linked list.',
         '<code>epoll_wait()</code> sleeps at 0% CPU and returns <b>only active sockets in O(1)</b> — powering 50k–1M connections per box.',
       ],
       changes: ['+ Kernel ready list (O(1) wake)', '− Full 50k FD array copy removed'],
@@ -1225,7 +1225,7 @@ const osVirtualMemory = makeLesson(
     {
       short: 'mmap files', chapter: 'technique', title: 'mmap: map disk files directly into virtual memory',
       body: [
-        '<code>mmap()</code> maps files directly into virtual memory (Kafka index, LMDB, SQLite WAL) for zero <code>read()</code> copies via the page cache.',
+        '<code>mmap()</code> maps files directly into virtual memory (Kafka index, LMDB) for zero <code>read()</code> copies via the page cache.',
         'Trade-off: cold touches cause blocking <b>major page faults</b> inside your thread.',
       ],
       metrics: { p95: 12, hitRate: 92, storage: 'mmap cache', errors: 0 },

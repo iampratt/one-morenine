@@ -440,7 +440,7 @@ const netHttpEvolution = makeLesson(
       title: 'Multiplex streams — then fix TCP blocking with QUIC',
       body: [
         '<b>HTTP/2</b> broke the single-lane limit by multiplexing concurrent binary streams over one TCP socket with HPACK header compression.',
-        '<b>HTTP/3 (QUIC)</b> runs over <b>UDP</b> instead: losing one packet pauses only <i>that single stream</i>, and TCP + TLS 1.3 merge into a <b>1-RTT handshake</b> (<b>0-RTT</b> warm resume).',
+        '<b>HTTP/3 (QUIC)</b> runs over <b>UDP</b> instead: losing one packet pauses only <i>that single stream</i>, and the transport + TLS 1.3 handshakes merge into a <b>1-RTT handshake</b> (<b>0-RTT</b> warm resume).',
       ],
       changes: ['+ Binary multiplexing (H2)', '+ Per-stream QUIC recovery over UDP (H3)'],
       metrics: { p95: 88, connect: 15, errors: 0, throughput: 18500 },
@@ -716,10 +716,10 @@ const netHttpEvolution = makeLesson(
     {
       short: 'Conn migration',
       chapter: 'insight',
-      title: '64-bit Connection IDs survive Wi-Fi → 5G handoffs',
+      title: 'QUIC Connection IDs survive Wi-Fi → 5G handoffs',
       body: [
         'Switching Wi-Fi → 5G changes your IP, breaking TCP’s 4-tuple socket.',
-        'QUIC tracks connections with an immutable <b>64-bit Connection ID (CID)</b>, migrating seamlessly with zero dropped streams.',
+        'QUIC tracks connections with <b>Connection IDs (CIDs)</b> in place of addresses, migrating seamlessly with zero dropped streams.',
       ],
       metrics: { p95: 84, connect: 0, errors: 0, throughput: 20500 },
       scene: {
@@ -1059,7 +1059,7 @@ const netDnsTls = makeLesson(
       chapter: 'insight',
       title: 'OCSP stapling, 0-RTT tickets & mutual TLS (mTLS)',
       body: [
-        '<b>OCSP stapling</b> lets servers attach signed CA revocation proof directly inside the handshake instead of making browsers phone the CA. Returning clients reuse encrypted <b>PSK session tickets</b> for <b>0-RTT</b> early data (allow only for idempotent <code>GET</code>s to prevent replay).',
+        '<b>OCSP stapling</b> lets servers attach signed CA revocation proof directly inside the handshake instead of making browsers phone the CA. (Let’s Encrypt ended OCSP in 2025: it uses CRLs and short-lived certificates.) Returning clients reuse encrypted <b>PSK session tickets</b> for <b>0-RTT</b> early data (allow only for idempotent <code>GET</code>s to prevent replay).',
         'Inside service meshes (Envoy / SPIFFE), <b>mTLS</b> verifies <i>both</i> client and server X.509 certificates — giving cryptographic east-west workload identity on zero-trust networks.',
       ],
       metrics: { dns: 0, connect: 12, inTransit: 'yes (resumed)', errors: 0 },
@@ -1090,7 +1090,7 @@ const netDnsTls = makeLesson(
         + '<tr><td>TLS 1.3</td><td>1 RTT (30 ms)</td><td>0 RTT (ticket)</td><td>Expired cert / missing intermediate</td></tr>'
         + '<tr><td>HTTP/3 QUIC</td><td>1 RTT combined</td><td>0 RTT combined</td><td>UDP :443 blocked on strict corp nets</td></tr>'
         + '</tbody></table>',
-        '<b>Checklist:</b> Auto-renew certs (alert &lt;30 d), TTL 60–300 s, OCSP stapling, DNSSEC, TLS 1.3 + HSTS, and <b>mTLS</b> east-west.',
+        '<b>Checklist:</b> Auto-renew certs (alert &lt;30 d), TTL 60–300 s, short-lived certs, DNSSEC, TLS 1.3 + HSTS, and <b>mTLS</b> east-west.',
       ],
       metrics: { dns: 2, connect: 15, inTransit: 'yes (TLS 1.3)', errors: 0 },
       scene: {
@@ -1718,7 +1718,7 @@ const netL4L7Bgp = makeLesson(
       chapter: 'solution',
       title: 'One IP address living in 300+ cities at once',
       body: [
-        'With <b>Anycast BGP</b>, Cloudflare, Google, and Fastly announce the exact same IP prefix (<code>/24</code> IPv4, <code>/48</code> IPv6) across 300+ edge cities. Internet routers steer each user to the shortest AS-hop PoP — terminating TCP/TLS in <b>~10 ms</b> before riding warm private backbone tunnels to origin.',
+        'With <b>Anycast BGP</b>, networks like Cloudflare announce the exact same IP prefix (<code>/24</code> IPv4, <code>/48</code> IPv6) across 300+ edge cities. Internet routers steer each user to the shortest AS-hop PoP — terminating TCP/TLS in <b>~10 ms</b> before riding warm private backbone tunnels to origin.',
       ],
       changes: ['~ Single unicast DC → 300+ Anycast BGP edge PoPs'],
       metrics: { p95: 18, throughput: 5000000, avail: 99.99, errors: 0 },

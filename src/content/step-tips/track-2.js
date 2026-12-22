@@ -178,9 +178,9 @@ export default {
     {
       s: 'Define out',
       tag: 'Design',
-      tip: 'Eliminate edge-case branches in the contract itself: return [] instead of null, make unset(key) idempotent, and clamp benign out-of-range inputs where safe.',
+      tip: 'Eliminate edge-case branches in the contract itself: return [] instead of null, make remove(key) idempotent, and clamp benign out-of-range inputs where safe.',
       ask: 'How can you design errors out of existence instead of throwing more exceptions?',
-      say: '"I\'d design benign errors out of existence before adding exceptions, because each thrown branch risks untested paths. Returning empty lists over null, idempotent unset(key), and safe range clamping shrink caller code sharply. The catch is never masking real corruption like negative transfers. I\'d assert both safe absorption and loud invariant errors in tests."',
+      say: '"I\'d design benign errors out of existence before adding exceptions, because each thrown branch risks untested paths. Returning empty lists over null, idempotent remove(key), and safe range clamping shrink caller code sharply. The catch is never masking real corruption like negative transfers. I\'d assert both safe absorption and loud invariant errors in tests."',
       avoid: '"I\'d throw explicit checked exceptions for missing keys, empty searches, and extra whitespace so callers handle every edge case visibly."',
       why: 'Reduces error-handling branches safely while keeping real invariant failures loud.',
       twist: 'When would designing an error out of existence actually be dangerous?',
@@ -1162,9 +1162,9 @@ export default {
     {
       s: 'LFU & TinyLFU',
       tag: 'Scale',
-      tip: 'Explain exact O(1) LFU (key→Node, freq→DLL, minFreq) cleanly, then name Caffeine’s TinyLFU (Count-Min Sketch + Doorkeeper) as the real-world upgrade.',
+      tip: 'Explain exact O(1) LFU (key→Node, freq→DLL, minFreq) cleanly, then name Caffeine’s TinyLFU (a Count-Min Sketch) as the real-world upgrade.',
       ask: 'How does exact LFU stay O(1), and why do libraries like Caffeine add TinyLFU?',
-      say: '"Exact O(1) LFU keeps key-to-Node, freq-to-DLL, and minFreq, paying higher pointer overhead. To drop stale viral spikes and shrink memory, Caffeine uses TinyLFU: a Count-Min Sketch plus Doorkeeper that decays counters periodically and admits items hotter than victims. I\'d validate sketch decay on shifted traffic traces."',
+      say: '"Exact O(1) LFU keeps key-to-Node, freq-to-DLL, and minFreq, paying higher pointer overhead. To drop stale viral spikes and shrink memory, Caffeine uses TinyLFU: a Count-Min Sketch that decays counters periodically and admits items hotter than victims. I\'d validate sketch decay on shifted traffic traces."',
       avoid: '"I\'d keep entry hit counts in a min-heap keyed by frequency so finding and incrementing the coldest key stays straightforward."',
       why: 'Explains exact O(1) LFU mechanics and Caffeine-style TinyLFU aging accurately.',
       twist: 'A key racked up 10,000 hits during last week’s viral event, then went cold forever. How does LFU avoid pinning it?',

@@ -615,7 +615,7 @@ const cloudFinops = lesson(
       title: 'Blend Savings Plans for baselines and Spot for bursts',
       body: [
         'Use <b>Reserved Instances / Savings Plans</b> to discount steady 24/7 baseline compute 30–60%—never commit 100%, or you pay for empty headroom when architectures shrink.',
-        'Run fault-tolerant batch, CI, and stateless workers on <b>Spot / Preemptible</b> nodes (up to 70% off), draining gracefully on 2-minute interruption notices.',
+        'Run fault-tolerant batch, CI, and stateless workers on <b>Spot / Preemptible</b> nodes (up to 90% off), draining gracefully on 2-minute interruption notices.',
       ],
       metrics: { unitCost: '−61%', cost: 72000, p95: 58, errors: 0.2 },
       scene: {
@@ -1330,7 +1330,7 @@ const supplyChainSecurity = lesson(
       title: 'SLSA provenance proves how and where code was built',
       body: [
         '<span class="term">SLSA</span> (Supply-chain Levels for Software Artifacts) guards against tampered build pipelines. Level 1 documents the build; Level 2 adds hosted, signed provenance; Level 3 hardens isolated runners against cross-build tampering.',
-        'Level 4 (community target) adds hermetic, reproducible builds with two-party code review.',
+        'An older draft had a Level 4 (hermetic, reproducible builds with two-party review). Version 1.0 left it out.',
       ],
       metrics: { exposure: 'minimal', privilege: 'least privilege', secrets: 'CI vault', secReview: 'in review' },
       scene: {

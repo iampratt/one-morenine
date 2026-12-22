@@ -320,7 +320,7 @@ export default {
     {
       s: 'Group RBAC',
       tag: 'Signal',
-      tip: 'Drop the classic Entra ID gotcha: tokens silently omit group claims once a user exceeds 150 groups, making SCIM group sync mandatory.',
+      tip: 'Drop the classic Entra ID gotcha: tokens silently omit group claims once a user exceeds 150 (SAML) or 200 (JWT) groups, making SCIM group sync mandatory.',
       ask: 'How do you manage roles for a 4,000-person enterprise customer without forcing IT to click checkboxes in your UI?',
       say: '"I\'d map Okta or Entra security groups straight to internal RBAC roles via SCIM instead of reading group claims out of login tokens. Token claims silently break past 150 Entra ID groups, revoking access unexpectedly with zero warnings. Syncing via SCIM adds light directory traffic, yet keeps permissions deterministic and auditable in real admin dashboards."',
       avoid: '"Parsing the groups claim straight from every SAML or OIDC login token avoids extra directory sync code."',
@@ -884,9 +884,9 @@ export default {
     {
       s: 'Jittered retry',
       tag: 'Trap',
-      tip: 'Drop the killer math: 3 retries x 3 nested layers = 27x amplification storm during an outage — budget retries at one layer only.',
+      tip: 'Drop the killer math: 3 retries x 3 nested layers = 4³ = 64x amplification storm during an outage — budget retries at one layer only.',
       ask: 'Why can adding "3 helpful retries" in the client, API gateway, and worker actually destroy a recovering service?',
-      say: '"I\'d cap retries at 2 to 3 attempts in strictly one layer using exponential backoff plus jitter on 429, 502, and 503 only. Nesting 3 retries across client, gateway, and worker explodes into 27x load during recovery, turning blips into outages. Adding a retry-rate metric exposes storm risk before downstream services tip over."',
+      say: '"I\'d cap retries at 2 to 3 attempts in strictly one layer using exponential backoff plus jitter on 429, 502, and 503 only. Nesting 3 retries across client, gateway, and worker explodes into 64x load during recovery, turning blips into outages. Adding a retry-rate metric exposes storm risk before downstream services tip over."',
       avoid: '"Setting 3 automatic retries inside each client SDK and worker consumer makes transient dips invisible."',
       why: 'Spots multiplicative retry amplification across layers and tracks it explicitly.',
       twist: 'Should your retry loop ever retry HTTP 400 or 401 errors?',
@@ -1113,9 +1113,9 @@ export default {
     {
       s: 'Hidden calls',
       tag: 'Trap',
-      tip: 'Call out the sneaky NTP clock-drift killer (6 min skew breaks JWTs and TLS) alongside CDNs, Google Fonts, Sentry, GeoIP, and OCSP checks.',
+      tip: 'Call out the sneaky NTP clock-drift killer (6 min skew breaks JWTs and Kerberos) alongside CDNs, Google Fonts, Sentry, GeoIP, and OCSP checks.',
       ask: 'Your Docker containers load fine offline, yet the web UI hangs and TLS fails. What hidden culprits cause that?',
-      say: '"I\'d hunt hidden browser and runtime calls right after containers load offline: Google Fonts, CDNs, Sentry, GeoIP, OCSP checks, hardcoded S3 URLs, and even 6-minute NTP skew breaking JWTs and TLS. Bundling assets locally adds minor build size, yet eliminates blank hanging UIs, caught cleanly in egress-blocked end-to-end tests."',
+      say: '"I\'d hunt hidden browser and runtime calls right after containers load offline: Google Fonts, CDNs, Sentry, GeoIP, OCSP checks, hardcoded S3 URLs, and even 6-minute NTP skew breaking JWTs and Kerberos. Bundling assets locally adds minor build size, yet eliminates blank hanging UIs, caught cleanly in egress-blocked end-to-end tests."',
       avoid: '"Confirming backend /health returns 200 validates that the deployed web application works offline."',
       why: 'Spots sneaky frontend and clock-skew failures that backend health probes miss completely.',
       twist: 'A customer enclave runs without public NTP pools — how do you handle clock drift safely?',
@@ -1151,7 +1151,7 @@ export default {
     {
       s: 'Local models',
       tag: 'Design',
-      tip: 'Keep the LLM client OpenAI-compatible switched purely by endpoint URL, serving GGUF/AWQ/FP8 via vLLM, TGI, or Ollama — benchmarked on their exact GPU SKU.',
+      tip: 'Keep the LLM client OpenAI-compatible switched purely by endpoint URL, serving GGUF/AWQ/FP8 via vLLM, SGLang, or Ollama — benchmarked on their exact GPU SKU.',
       ask: 'How do you deliver AI features inside an air-gapped enclave with zero access to cloud LLM APIs?',
       say: '"I\'d keep one OpenAI-compatible client behind a configurable base URL, swapping cloud APIs for pinned quantized weights (GGUF, AWQ, FP8) served via vLLM or Ollama inside customer GPUs. Benchmarking VRAM, KV limits, and tok/s on their exact GPU SKU catches memory cliffs early without maintaining separate AI codebases."',
       avoid: '"Maintaining a separate PyTorch inference pipeline for air-gapped accounts isolates cloud releases."',

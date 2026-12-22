@@ -694,7 +694,7 @@ export default {
       tag: 'Trap',
       tip: 'Apply the lethal-trifecta rule aloud: never let one autonomous step read untrusted input, hold private data, and mutate external systems without human confirmation.',
       ask: 'Our copilot can write Jira tickets and run generated Python. How do you contain a hijacked tool call?',
-      say: '"I\'d run generated Python and untrusted connectors inside ephemeral Firecracker or gVisor microVMs with zero ambient creds and strict egress rules. Binding tools to the caller\'s delegated OAuth token, validating JSON schemas, and requiring human confirmation cards on state changes trades minor UX friction for tight blast-radius containment."',
+      say: '"I\'d run generated Python and untrusted connectors inside ephemeral Firecracker or gVisor sandboxes with zero ambient creds and strict egress rules. Binding tools to the caller\'s delegated OAuth token, validating JSON schemas, and requiring human confirmation cards on state changes trades minor UX friction for tight blast-radius containment."',
       avoid: '"Running generated code inside the main API container under a shared service key trims boot latency."',
       why: 'Combines kernel sandboxing, delegated identity, and HITL approvals on mutations.',
       twist: 'A malicious Confluence page hides an indirect prompt injection telling the copilot to email its contents externally. What blocks it?',

@@ -276,7 +276,7 @@ export const CAPSTONES_LESSONS = {
         chapter: "technique",
         title: "MicroVM tool sandbox & human write approval",
         body: [
-          "Execute generated code or untrusted connectors inside ephemeral <b>microVM sandboxes</b> (Firecracker/gVisor) with no ambient creds and strict egress.",
+          "Execute generated code or untrusted connectors inside ephemeral <b>sandboxes</b> (Firecracker microVM or gVisor) with no ambient creds and strict egress.",
           "Bind tool calls to the user’s <b>delegated OAuth token</b>, validate JSON schemas, and gate state-changing writes (Jira, email) behind a human confirm card.",
         ],
         callout: {"kind":"warn","text":"Never let one autonomous step read untrusted input, access private data, <b>and</b> send externally without confirmation."},
@@ -488,7 +488,7 @@ export const CAPSTONES_LESSONS = {
         title: "Pre-compute sliding windows in Redis via Flink",
         body: [
           "Stream every swipe through <b>Kafka → Flink</b>, pushing rolling velocity counters (card, device, IP) into <b>Redis</b>.",
-          "At checkout, fetch features in 2 ms and run rules (1 ms) + ML (18 ms) in parallel.",
+          "At checkout, fetch features in 2 ms and run the rules (1 ms), then ML (18 ms).",
         ],
         callout: {"kind":"tip","text":"Decouple <b>feature computation</b> (continuous background stream) from <b>decision serving</b> (tiny O(1) Redis read + in-memory scoring)."},
         changes: ["+ Kafka + Flink velocity windows","+ 2 ms Redis feature store","+ Parallel rules + ML"],

@@ -1023,7 +1023,7 @@ export const INTEGRATIONS_LESSONS = {
           "Enterprise IT won’t toggle checkboxes for 4,000 users in your UI. Map Okta/Entra groups (<code>Acme-Finance-Admins</code>) directly to your internal <span class=\"term\">RBAC</span> roles.",
           "SCIM group updates grant or strip workspace privileges automatically on the next request.",
         ],
-        callout: {"kind":"tip","text":"Entra ID drops group lists past <b>150 groups</b> in tokens — always sync group memberships via SCIM."},
+        callout: {"kind":"tip","text":"Entra ID drops group lists past <b>150 groups</b> (SAML) or <b>200</b> (JWT) in tokens — always sync group memberships via SCIM."},
         changes: ["+ Group → Role mapping","+ SCIM group sync"],
         metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.05,"p95":165},
         scene: {

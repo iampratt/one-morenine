@@ -421,9 +421,9 @@ export default {
     {
       s: 'Shuffle shard',
       tag: 'Scale',
-      tip: 'Write C(n, k) on the whiteboard with the small example first (C(8,2) = 28 -> 3.5% overlap) before dropping C(100,5) = 75M.',
+      tip: 'Write C(n, k) on the whiteboard with the small example first (C(8,2) = 28 -> 3.6% overlap) before dropping C(100,5) = 75M.',
       ask: 'Giving every tenant dedicated servers is too expensive. How do you isolate tenants across just 8 shared workers?',
-      say: '"If dedicated servers per tenant cost too much, I\'d use shuffle sharding. Assigning each tenant a random pair of k=2 out of 8 workers gives C(8,2) = 28 virtual shards on the same hardware, cutting Bob\'s odds of sharing Alice\'s poisoned pair from 100% to 1/28, or 3.5%. It complicates routing state slightly, so I\'d enforce subsets at the router and monitor skew."',
+      say: '"If dedicated servers per tenant cost too much, I\'d use shuffle sharding. Assigning each tenant a random pair of k=2 out of 8 workers gives C(8,2) = 28 virtual shards on the same hardware, cutting Bob\'s odds of sharing Alice\'s poisoned pair from 100% to 1/28, or 3.6%. It complicates routing state slightly, so I\'d enforce subsets at the router and monitor skew."',
       avoid: '"I\'d split the 8 workers into 2 fixed pools of 4 and hash tenants between them, cutting the tenant overlap blast radius straight in half."',
       why: 'Applies combinatorial isolation math to slash noisy-neighbor overlap without extra hardware.',
       twist: 'What breaks if a tenant’s client retries against a third worker outside its assigned 2-worker shuffle shard?',
@@ -1269,9 +1269,9 @@ export default {
     {
       s: 'Policy & secrets',
       tag: 'Verify',
-      tip: 'Layer automated PR guardrails (Checkov/tfsec/OPA blocking *:* IAM & 0.0.0.0/0 SGs), CODEOWNERS on IAM/net, and runtime secret injection.',
+      tip: 'Layer automated PR guardrails (Checkov/Trivy/OPA blocking *:* IAM & 0.0.0.0/0 SGs), CODEOWNERS on IAM/net, and runtime secret injection.',
       ask: 'How do you keep a rushed PR from accidentally exposing 0.0.0.0/0 or committing DB creds in .tfvars?',
-      say: '"I\'d layer automated PR guardrails instead of hoping reviewers spot one public SG inside 400-line plans. Run Checkov, tfsec, or OPA/Conftest to block unencrypted buckets, wildcard *:* IAM, and 0.0.0.0/0 SGs automatically, enforce CODEOWNERS on IAM and net, and pull runtime creds via Vault, Secrets Manager, or workload identity. Check exemptions expire on time."',
+      say: '"I\'d layer automated PR guardrails instead of hoping reviewers spot one public SG inside 400-line plans. Run Checkov, Trivy, or OPA/Conftest to block unencrypted buckets, wildcard *:* IAM, and 0.0.0.0/0 SGs automatically, enforce CODEOWNERS on IAM and net, and pull runtime creds via Vault, Secrets Manager, or workload identity. Check exemptions expire on time."',
       avoid: '"I\'d require two senior engineers to review every terraform plan output on IAM and networking PRs and keep encrypted .tfvars files in the repo."',
       why: 'Replaces fallible human plan reading with policy-as-code gates and secret-free workload identity.',
       twist: 'An app team needs a temporary exception to one OPA policy during a migration. Handle it cleanly?',

@@ -92,7 +92,7 @@ c<>e res 5
 e>s res 3
 11
 c #g ticket: 0 RTT
-i #g fresh proof, stapled
+i #g short-lived certs
 s #a mTLS: both prove
 c<>e res 3
 e<>i ping 0.5
@@ -204,7 +204,7 @@ h<>s1 res 2
 link m<>h
 c = phone on Wi-Fi|gone
 c #r new IP address
-m #g same connection ID
+m #g same connection
 h #g 0 drops
 m<>h res 4
 h<>s3 res 2

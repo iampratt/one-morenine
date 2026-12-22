@@ -982,7 +982,7 @@ const mobileSystems = lesson(
       ],
       callout: {
         kind: 'warn',
-        text: 'One “harmless” JSON field rename breaks checkout on 14% of active phones—and fixing it waits 48 hours for app-store review.',
+        text: 'One “harmless” JSON field rename breaks checkout on 14% of active phones—and a fix inside the app waits for store review.',
       },
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 185, errors: 0.4 },
       scene: {
@@ -1342,7 +1342,7 @@ const localFirstSync = lesson(
       title: 'Subtopic: CRDTs (LWW-Element-Set, Counters & RGA)',
       body: [
         'In Martin Kleppmann’s talks, <span class="term">CRDTs</span> guarantee peers converge identically with zero central lock whenever merges are <b>commutative, associative, and idempotent</b>.',
-        'Pick per structure: <b>PN-Counters</b> sum per-actor increments; <b>LWW-Element-Set</b> tracks add/remove tags; <b>RGA</b> orders concurrent characters in collaborative text without clobbering.',
+        'Pick per structure: <b>PN-Counters</b> sum per-actor increments; <b>LWW-Element-Set</b> keeps the latest add or remove by time; <b>RGA</b> orders concurrent characters in collaborative text without clobbering.',
       ],
       changes: ['+ Lock-free mathematical convergence', '+ Structure-matched CRDT types'],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 65, p95: 8 },

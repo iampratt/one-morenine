@@ -390,7 +390,7 @@ export default {
     {
       s: 'Model router',
       tag: 'Design',
-      tip: 'Draw a 3-rung cascade funnel: deterministic rules/regex -> cheap small model -> frontier fallback on low confidence, citing 60–80% spend savings at 75% deflection.',
+      tip: 'Draw a 3-rung cascade funnel: deterministic rules/regex -> cheap small model -> frontier fallback on low confidence, citing 60–70% spend savings at 75% deflection.',
       ask: 'How do you cut LLM inference cost 70% without lowering accuracy on hard customer tickets?',
       say: '"I\'d build a tiered router in front of the models: deterministic rules handle trivial cases, a fast classifier sends roughly 75% of routine work to a small model, and low-confidence cases escalate to the frontier tier. The trade-off is maintaining routing thresholds, so I monitor escalation rate and misroute regressions on a live sample."',
       avoid: '"Have the frontier model classify query difficulty first before forwarding easy items down a tier."',
@@ -1400,7 +1400,7 @@ export default {
       tag: 'Design',
       tip: 'Point to Firecracker / gVisor specs: ~125 ms boot, ephemeral per-session filesystem, strict CPU/RAM/TTL caps, zero prod credentials, restricted egress.',
       ask: 'A coding agent executes LLM-generated shell commands from untrusted PRs. How do you sandbox it safely?',
-      say: '"I\'d sandbox LLM-generated shell or code execution inside ephemeral Firecracker or gVisor microVMs booting in ~125 ms. Running untrusted PR commands in a shared API container risks full host or secret compromise. Enforcing CPU/RAM/TTL caps, zero prod credentials, and deny-by-default egress costs modest infra overhead and destroys state right after exit."',
+      say: '"I\'d sandbox LLM-generated shell or code execution inside ephemeral sandboxes: Firecracker microVMs (~125 ms boot) or gVisor. Running untrusted PR commands in a shared API container risks full host or secret compromise. Enforcing CPU/RAM/TTL caps, zero prod credentials, and deny-by-default egress costs modest infra overhead and destroys state right after exit."',
       avoid: '"Running generated scripts as a non-root user inside the existing API container stays safe enough."',
       why: 'Draws a real kernel isolation boundary for hostile code rather than relying on user flags.',
       twist: 'Why are plain Docker containers usually insufficient for hostile LLM-generated code?',

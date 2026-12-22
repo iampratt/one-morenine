@@ -214,7 +214,7 @@ export const EXTRA_CHEATSHEETS = {
         cards: [
           card('SQL vs Doc vs KV', [{ table: { head: ['Store', 'Strength', 'Fit'], rows: [['<b>Relational</b>', 'Joins + ACID TX', 'Orders, ledgers, default'], ['<b>Document</b>', 'Flexible whole blob', 'Catalogs, CMS'], ['<b>Key-Value</b>', '1 ms point lookup', 'Sessions, flags, carts']] } }, { warn: 'Picking NoSQL without real write-scale need rebuilds joins & TX by hand.' }], ['sql-nosql/6', 'sql-nosql/7']),
           card('B+Tree vs LSM-Tree', [{ table: { head: ['', 'B+Tree', 'LSM-Tree'], rows: [['Write', 'In-place page + WAL', 'Seq WAL + Skip List Mem'], ['Read', '3–4 page hops (8–16 KB)', 'SSTables + Bloom/Cuckoo'], ['Keys', 'Use UUID v7 (no splits)', 'High write ingest'], ['Engines', 'Postgres, MySQL', 'RocksDB, Cassandra']] } }], ['db-btree-lsm/2', 'db-btree-lsm/4', 'db-btree-lsm/6', 'db-btree-lsm/8']),
-          card('Indexes & EXPLAIN Rules', [{ list: ['Composite order: <b>Equality → Range → Sort (E-R-S)</b>.', 'Add <code>INCLUDE(...)</code> for Index-Only covering scans.', '<code>LIKE \'%x\'</code>, column funcs, stale stats kill seeks.', 'Joins: <b>Nested Loop</b> (small), <b>Hash Join</b> (unsorted), <b>Merge Join</b> (pre-sorted).'] }], ['indexes/6', 'db-query-planner/2', 'db-query-planner/10', 'db-query-planner/11']),
+          card('Indexes & EXPLAIN Rules', [{ list: ['Composite order: <b>Equality → Sort → Range (E-S-R)</b>.', 'Add <code>INCLUDE(...)</code> for Index-Only covering scans.', '<code>LIKE \'%x\'</code>, column funcs, stale stats kill seeks.', 'Joins: <b>Nested Loop</b> (small), <b>Hash Join</b> (unsorted), <b>Merge Join</b> (pre-sorted).'] }], ['indexes/6', 'db-query-planner/2', 'db-query-planner/10', 'db-query-planner/11']),
         ],
       },
       {

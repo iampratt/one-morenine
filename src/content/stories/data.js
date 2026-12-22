@@ -162,8 +162,8 @@ j #g little RAM
 p>j>u res 3
 p>x>h res 2
 10
-x := Index|tenant, date, sort
-x #g = then range then sort
+x := Index|tenant, sort, date
+x #g = then sort then range
 q>p>x>h res 2.6
 11 -j -u
 q = ORM Loop|101 queries

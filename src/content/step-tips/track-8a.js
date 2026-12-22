@@ -259,7 +259,7 @@ export default {
     {
       s: 'Weighted Trie',
       tag: 'Design',
-      tip: 'Draw a tiny shared prefix path (a→p→p→{le:90, apps:75, apply:40}) and add the depth guardrail: cap indexed prefix length (~50 chars) against 5 KB junk.',
+      tip: 'Draw a tiny shared prefix path (a→p→p→{le:90, s:75, ly:40}) and add the depth guardrail: cap indexed prefix length (~50 chars) against 5 KB junk.',
       ask: 'How does a Weighted Trie fix prefix lookups, and what bounds its worst-case depth and RAM?',
       say: '"I\'d use a Weighted Trie so shared prefixes like apple, apps, and apply collapse along a-p-p and lookups walk only L characters instead of scanning rows. Capping indexed prefixes around 50 characters sacrifices absurdly long pasted sentences, yet stops hostile 5 KB strings from bloating memory, verified via index RAM checks per build."',
       avoid: '"Indexing full unclipped search strings ensures obscure multi-sentence queries still autocomplete."',
@@ -337,9 +337,9 @@ export default {
     {
       s: 'Unicode & typos',
       tag: 'Design',
-      tip: 'Cover global inputs crisply: Unicode NFC + lowercasing (\'Cafe\' = \'café\'), CJK tokenization, and bounded edit-distance-1 fallback only when exact yields < 5.',
+      tip: 'Cover global inputs crisply: Unicode NFC + lowercasing + accent folding (\'Cafe\' = \'café\'), CJK tokenization, and bounded edit-distance-1 fallback only when exact yields < 5.',
       ask: 'How do you handle accented characters, CJK scripts, and minor typos without blowing the 100 ms SLA?',
-      say: '"I\'d normalize logs and live prefixes identically with Unicode NFC plus lowercasing so Cafe matches café, and tokenize CJK explicitly. Keeping the primary path exact O(L) preserves tight SLAs; I invoke bounded edit-distance-1 or phonetic fallbacks strictly when fewer than five matches return. I track fallback trigger rates to keep CPU spikes bounded."',
+      say: '"I\'d normalize logs and live prefixes identically with Unicode NFC, lowercasing and accent folding so Cafe matches café, and tokenize CJK explicitly. Keeping the primary path exact O(L) preserves tight SLAs; I invoke bounded edit-distance-1 or phonetic fallbacks strictly when fewer than five matches return. I track fallback trigger rates to keep CPU spikes bounded."',
       avoid: '"Running fuzzy edit-distance traversal across the whole Trie catches typos uniformly on every key."',
       why: 'Protects fast-path p99 while handling global scripts and typos gracefully on misses.',
     },
@@ -551,9 +551,9 @@ export default {
     {
       s: 'Fanout storm',
       tag: 'Scale',
-      tip: 'Never load 50M tokens into one worker. Chunk 1k-token ranges into async jobs, batch HTTP/2 calls to APNs/FCM, and prune NotRegistered tokens immediately.',
+      tip: 'Never load 50M tokens into one worker. Chunk 1k-token ranges into async jobs, batch HTTP/2 calls to APNs/FCM, and prune UNREGISTERED tokens immediately.',
       ask: 'Breaking news must push to 50M followers immediately. How do you avoid OOMing your push service?',
-      say: '"I\'d never pull 50M device tokens into memory at once during breaking news. Paginating 1k-token chunks into fan-out workers sending batched HTTP/2 calls to APNs and FCM keeps RAM flat and smooth. Pruning NotRegistered tokens immediately trims future load and costs zero downtime, monitored via push fan-out completion lag."',
+      say: '"I\'d never pull 50M device tokens into memory at once during breaking news. Paginating 1k-token chunks into fan-out workers sending batched HTTP/2 calls to APNs and FCM keeps RAM flat and smooth. Pruning UNREGISTERED tokens immediately trims future load and costs zero downtime, monitored via push fan-out completion lag."',
       avoid: '"Loading active topic device tokens into one streaming cursor simplifies ordered alert delivery."',
       why: 'Prevents OOM crashes during spikes while actively shrinking dead-token waste.',
     },

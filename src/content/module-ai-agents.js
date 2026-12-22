@@ -717,7 +717,7 @@ const mcpMultiAgent = lesson(
       chapter: 'solution',
       title: 'Execute code inside ephemeral Firecracker microVMs',
       body: [
-        'Coding and browser agents run untrusted code generated seconds ago. Spawn a throwaway <span class="term">microVM sandbox</span> (Firecracker or gVisor) per session — boots in ~125 ms, enforces strict CPU/RAM/TTL caps, holds <b>zero prod credentials</b>, and restricts network egress.',
+        'Coding and browser agents run untrusted code generated seconds ago. Spawn a throwaway <span class="term">sandbox</span> (a Firecracker microVM or gVisor) per session — boots in ~125 ms, enforces strict CPU/RAM/TTL caps, holds <b>zero prod credentials</b>, and restricts network egress.',
         'If anything escapes or crashes, destroy the snapshot cleanly.',
       ],
       changes: ['+ Ephemeral Firecracker microVM pool'],

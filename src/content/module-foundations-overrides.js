@@ -251,7 +251,7 @@ const hardwareNumbers = lesson(
       chapter: 'problem',
       title: 'Speed of light in fiber sets an unbreakable RTT floor',
       body: [
-        'Light travels ~200,000 km/s in glass fiber — roughly <b>5 ms per 1,000 km</b> one way. Round-trip minimums are physics, not bugs: NYC ↔ London ~70 ms, SF ↔ Tokyo ~110 ms, same-AZ < 0.5 ms.',
+        'Light travels ~200,000 km/s in glass fiber — roughly <b>5 ms per 1,000 km</b> one way. The floor is physics, not a bug. Typical round trips: NYC ↔ London ~70 ms, SF ↔ Tokyo ~110 ms, same-AZ < 0.5 ms.',
         'Ten sequential RPCs across oceans burn <b>over a full second</b> with zero compute.',
       ],
       callout: {
@@ -704,7 +704,7 @@ const napkinMath = lesson(
       chapter: 'tradeoff',
       title: 'Storage capacity is cheap; random IOPS are the ceiling',
       body: [
-        'A single cloud volume holds 16 TB easily yet caps at 3,000–16,000 provisioned IOPS. At <b>3,000 random QPS</b> with 5 unindexed joins, you hit 15,000 IOPS and stall while disk space sits 90% empty.',
+        'A single cloud volume holds 16 TB easily yet starts at only 3,000 IOPS, and you pay for each one above that. At <b>3,000 random QPS</b> with 5 unindexed joins, you need 15,000 IOPS and stall while disk space sits 90% empty.',
         'Always check <b>both TB needed AND random IOPS/s</b> before declaring one DB enough.',
       ],
       metrics: { dau: '10M', avg: '1,000/s', peak: '15k IOPS', servers: 'NVMe tier', storage: '12 TB/yr' },
@@ -1089,7 +1089,7 @@ const hldLld = lesson(
       chapter: 'solution',
       title: 'Worked split: URL shortener in HLD vs LLD',
       body: [
-        '<b>HLD view</b>: CDN/edge → stateless API → Redis cache → sharded KV store + Snowflake range allocator → async click stream.',
+        '<b>HLD view</b>: CDN/edge → stateless API → Redis cache → sharded KV store + ID-range allocator → async click stream.',
         '<b>LLD view</b>: <code>Base62Codec</code>, <code>UrlRepository</code> interface, <code>ShortenService</code> with custom-alias collision check, cache-aside wrapper, and <code>302 vs 301</code> redirect policy.',
       ],
       metrics: { zoom: 'both', unit: 'TinyURL', output: 'full spec', coupling: 'isolated' },
@@ -1345,7 +1345,7 @@ const sharding = lesson(
       title: 'Missing the shard key triggers scatter-gather tail latency',
       body: [
         'Query <code>WHERE email = \'a@b.com\'</code> on a table sharded by <code>user_id</code> and the router must broadcast to <b>all 64 shards</b>.',
-        'Total latency equals the <b>slowest shard</b> (p99⁶⁴ tail amplification!). Fix it with a small secondary lookup index (<code>email → user_id</code>) or async search index.',
+        'Total latency equals the <b>slowest shard</b> (47% of queries hit at least one shard’s p99!). Fix it with a small secondary lookup index (<code>email → user_id</code>) or async search index.',
       ],
       metrics: { shards: '64 shards', perShard: 1900, hottest: 45, p95: 760 },
       scene: {
@@ -2094,7 +2094,7 @@ const observability = lesson(
       chapter: 'insight',
       title: 'Four Golden Signals & HDR histograms for real p99s',
       body: [
-        'Google SRE’s <b>Four Golden Signals</b> track Latency, Traffic, Errors, and Saturation. Crucial trap: <b>never average percentiles</b> across pods (averaging ten 500 ms p99s hides a single pod stalling at 10 s!).',
+        'Google SRE’s <b>Four Golden Signals</b> track Latency, Traffic, Errors, and Saturation. Crucial trap: <b>never average percentiles</b> across pods (the average of ten p99s can hide one pod that stalls at 10 s!).',
         'Ship <b>HDR / exponential histograms</b> so backends sum buckets and compute true fleet p99.',
       ],
       metrics: { detect: '1 min', locate: '4 min', p99: 210, cardinality: 'bounded' },
@@ -2496,11 +2496,11 @@ const redundancy = lesson(
       title: 'Shuffle Sharding: combinatorial isolation without buying 28× hardware',
       body: [
         'From the Amazon Builders’ Library: give each tenant a unique random subset of <b>k = 2 workers</b> out of <b>n = 8</b>. That creates <b>C(8, 2) = 28 virtual shards</b> on the exact same 8 servers.',
-        'If Alice sends a poison request killing both of her workers, Bob’s chance of sharing <i>both</i> is just <b>1 in 28 (3.5%)</b> — and with k = 5 from n = 100, C(100, 5) = <b>75 million</b>!',
+        'If Alice sends a poison request killing both of her workers, Bob’s chance of sharing <i>both</i> is just <b>1 in 28 (3.6%)</b> — and with k = 5 from n = 100, C(100, 5) = <b>75 million</b>!',
       ],
       callout: {
         kind: 'insight',
-        text: 'Even with just 8 nodes, Shuffle Sharding slashes total-outage overlap from 100% down to 3.5% (1/28) — zero extra servers.',
+        text: 'Even with just 8 nodes, Shuffle Sharding slashes total-outage overlap from 100% down to 3.6% (1/28) — zero extra servers.',
       },
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '1%', rto: 'instant' },
       scene: {

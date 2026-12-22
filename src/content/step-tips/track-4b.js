@@ -171,9 +171,9 @@ export default {
     {
       s: 'Burn windows',
       tag: 'Scale',
-      tip: 'Cite the classic Google SRE multi-window pair: 14.4× burn across BOTH 1 h and 5 m (2% monthly budget in 1 h) to page; 3× over 3 d to ticket.',
+      tip: 'Cite the classic Google SRE multi-window pair: 14.4× burn across BOTH 1 h and 5 m (2% monthly budget in 1 h) to page; 1× over 3 d to ticket.',
       ask: 'How do you stop a 60-second traffic blip from paging while still catching real outages within minutes?',
-      say: '"I\'d wire Google SRE multi-window burn-rate alerts instead of a single threshold or blind 30-minute delay. Page only when 14.4x burn breaches both a 1-hour long window and a 5-minute short window, catching 2% monthly budget loss fast and clearing promptly once recovered. Route 3x over 3 days to daytime tickets. Maintaining paired windows adds rule tuning, so I\'d replay past outages to verify."',
+      say: '"I\'d wire Google SRE multi-window burn-rate alerts instead of a single threshold or blind 30-minute delay. Page only when 14.4x burn breaches both a 1-hour long window and a 5-minute short window, catching 2% monthly budget loss fast and clearing promptly once recovered. Route 1x over 3 days to daytime tickets. Maintaining paired windows adds rule tuning, so I\'d replay past outages to verify."',
       avoid: '"I\'d configure a single 30-minute sustained error-rate window so transient spikes self-heal before waking anyone up."',
       why: 'Uses dual 1h/5m windows for fast detection and fast reset, tuned against historical outages.',
       twist: 'Why is the 5-minute short window still required when the 1-hour window already smooths out noise?',
@@ -435,9 +435,9 @@ export default {
     {
       s: 'Commit vs Spot',
       tag: 'Trade-off',
-      tip: 'Never commit 100%—cover steady baseline with 30–60%-off Savings Plans, burst stateless/CI/batch on Spot (up to 70% off) with 2-minute drain hooks.',
+      tip: 'Never commit 100%—cover steady baseline with 30–60%-off Savings Plans, burst stateless/CI/batch on Spot (up to 90% off) with 2-minute drain hooks.',
       ask: 'How do you combine On-Demand, Savings Plans, and Spot instances for a spiky web-and-batch platform?',
-      say: '"I\'d blend pricing by workload shape instead of committing 100% of peak. Cover the steady 24/7 floor with Savings Plans or RIs at 30% to 60% off, leaving slack so architecture shifts don\'t strand paid headroom. Burst stateless workers, CI, and checkpointed batch onto Spot up to 70% off with 2-minute drain hooks. Spot can vanish regionally, so I\'d diversify families and monitor fallback rate."',
+      say: '"I\'d blend pricing by workload shape instead of committing 100% of peak. Cover the steady 24/7 floor with Savings Plans or RIs at 30% to 60% off, leaving slack so architecture shifts don\'t strand paid headroom. Burst stateless workers, CI, and checkpointed batch onto Spot up to 90% off with 2-minute drain hooks. Spot can vanish regionally, so I\'d diversify families and monitor fallback rate."',
       avoid: '"I\'d put 100% of baseline and typical daytime traffic on 3-year Reserved Instances to lock in the deepest unit discount."',
       why: 'Matches commitment tiers to workload predictability while hedging Spot eviction risk.',
       twist: 'Spot capacity evaporates simultaneously in your primary AZ during a regional surge. How does your batch queue stay healthy?',

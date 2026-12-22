@@ -181,7 +181,7 @@ m>b>d res 1
 m>e res 1
 6
 c #g no try/catch
-m = unset(key)|always works
+m = remove(key)|always works
 m #g no error to handle
 b = Missing Key|is fine
 c>m req 2

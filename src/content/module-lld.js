@@ -192,7 +192,7 @@ const deepModules = lesson(
       chapter: 'insight',
       title: 'Design errors out of existence at the contract level',
       body: [
-        'Every exception adds a branch callers forget to test. Often you can redefine the operation so no error exists: Java’s <code>unset(key)</code> succeeds cleanly when a key is already absent, Tcl’s <code>substring</code> clamps out-of-range bounds, and <code>findUsers()</code> returns <code>[]</code> instead of <code>null</code>.',
+        'Every exception adds a branch callers forget to test. Often you can redefine the operation so no error exists: Java’s <code>map.remove(key)</code> succeeds cleanly when a key is already absent, Python’s slicing clamps out-of-range bounds, and <code>findUsers()</code> returns <code>[]</code> instead of <code>null</code>.',
         'Reserve exceptions for conditions the module truly cannot fulfill.',
       ],
       metrics: { cognitiveLoad: 'low', coupling: 'loose', rework: 'low', quality: 'verified' },
@@ -2368,7 +2368,7 @@ const lldParkingLot = lesson(
       title: 'Prevent two gates grabbing the last spot atomically',
       body: [
         'Two cars hitting Gate 1 and Gate 2 one millisecond apart both see <code>F1-04 = FREE</code> if peek and occupy are separate. A single global mutex fixes it yet serializes every floor.',
-        'Better: <b>per-floor lock</b> in memory, or optimistic CAS in SQL (<code>UPDATE spots SET status="OCCUPIED" WHERE id=? AND status="FREE"</code>) / Redis <code>SET spot:id ticket NX</code>.',
+        'Better: <b>per-floor lock</b> in memory, or optimistic CAS in SQL (<code>UPDATE spots SET status=\'OCCUPIED\' WHERE id=? AND status=\'FREE\'</code>) / Redis <code>SET spot:id ticket NX</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -3022,7 +3022,7 @@ const lldLruCache = lesson(
       title: 'LFU uses freq-bucket lists; TinyLFU filters admissions',
       body: [
         'Exact <b>LFU</b> stays <code>O(1)</code> with two maps: <code>key→Node</code> and <code>freq→DLL</code> plus a <code>minFreq</code> pointer (tie-break by LRU inside each bucket).',
-        'Modern caches (like Caffeine) add <b>TinyLFU</b>: a tiny Count-Min Sketch + Doorkeeper admits a new item only if its estimated frequency beats the victim — crushing one-hit wonders.',
+        'Modern caches (like Caffeine) add <b>TinyLFU</b>: a tiny Count-Min Sketch admits a new item only if its estimated frequency beats the victim — crushing one-hit wonders.',
       ],
       changes: ['+ freq→DLL buckets + minFreq'],
       metrics: { complexity: 'O(1)', p95: 2, memBytes: 'MB', quality: 'verified' },
@@ -3056,7 +3056,7 @@ const lldLruCache = lesson(
       chapter: 'tradeoff',
       title: 'RWLock fails on get(); shard stripes to slash contention',
       body: [
-        'Senior catch: a <code>ReadWriteLock</code> does <b>not</b> parallelize LRU <code>get()</code> because every hit mutates DLL pointers — <code>get()</code> is a write! One global mutex tops out around ~100k QPS.',
+        'Senior catch: a <code>ReadWriteLock</code> does <b>not</b> parallelize LRU <code>get()</code> because every hit mutates DLL pointers — <code>get()</code> is a write! With one global mutex, more cores add no speed: they all wait in one line.',
         'Fix: partition into <b>16 or 32 sharded stripes</b> keyed by <code>hash(k) % N</code> (each with its own small mutex), or use approximate CLOCK.',
       ],
       callout: {

@@ -248,7 +248,7 @@ const contextEngineering = lesson(
       title: 'Structured outputs compile JSON Schema into token masks',
       body: [
         '<span class="term">Constrained decoding</span> converts your JSON Schema or grammar into a finite-state machine (FSM) or CFG. At every decode step, illegal tokens get logit <code>−∞</code> before sampling.',
-        'The engine guarantees <b>100% syntactically valid schema compliance</b> — zero missing keys, zero markdown wrappers, zero bad enums.',
+        'Unless the model refuses or hits the token limit, the output <b>always matches the schema</b> — zero missing keys, zero markdown wrappers, zero bad enums.',
       ],
       callout: {
         kind: 'tip',
@@ -793,7 +793,7 @@ const ragHybridRerank = lesson(
       chapter: 'solution',
       title: 'Merge dense vectors and sparse BM25 with Reciprocal Rank Fusion',
       body: [
-        'Cosine scores live in <code>[0,1]</code> while BM25 scores are unbounded — averaging raw numbers breaks badly. <span class="term">Reciprocal Rank Fusion (RRF)</span> sums <code>1 / (60 + rank)</code> across each list, needing zero score calibration.',
+        'Cosine scores live in <code>[-1,1]</code> while BM25 scores are unbounded — averaging raw numbers breaks badly. <span class="term">Reciprocal Rank Fusion (RRF)</span> sums <code>1 / (60 + rank)</code> across each list, needing zero score calibration.',
         'Docs ranked near the top by both signals leap straight to #1.',
       ],
       metrics: { recall: 88, grounding: 89, p95: 430, costPer1k: '$5.10' },

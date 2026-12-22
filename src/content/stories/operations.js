@@ -432,7 +432,7 @@ u>p>s poison 2
 b>f empty 1
 5
 a #g long + short window
-r = 14×: page|3×: ticket
+r = 14×: page|1×: ticket
 u>p>s poison 1.6
 s>a>r ping 1.6
 6

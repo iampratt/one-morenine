@@ -632,7 +632,7 @@ export default {
       tag: 'Design',
       tip: 'Propose lock striping (16-64 hashed bucket locks) right after rejecting a single global mutex and RAM-heavy per-key locks.',
       ask: 'One global lock on an in-memory map kills scaling, yet per-key locks blow up RAM. What is the middle ground?',
-      say: '"I\'d land in the middle with lock striping, just like ConcurrentHashMap: hash keys across 16 to 64 fixed bucket locks. That cuts multi-core contention 16x to 64x without paying the RAM tax of millions of per-key mutex structs. The downside is multi-key snapshots need ordered bucket locks, so I\'d benchmark stripe counts against contention latency."',
+      say: '"I\'d land in the middle with lock striping, like Guava’s Striped locks: hash keys across 16 to 64 fixed bucket locks. That cuts multi-core contention 16x to 64x without paying the RAM tax of millions of per-key mutex structs. The downside is multi-key snapshots need ordered bucket locks, so I\'d benchmark stripe counts against contention latency."',
       avoid: '"I\'d keep one global mutex until CPU profiling forces per-key mutexes across every map entry."',
       why: 'Balances lock contention against per-key RAM overhead and handles multi-key locking honestly.',
     },
@@ -916,7 +916,7 @@ export default {
     {
       s: 'mmap files',
       tag: 'Design',
-      tip: 'Praise zero-copy simplicity (Kafka index, LMDB, SQLite WAL) AND flag the catch: cold mmap reads trigger blocking major faults on your thread.',
+      tip: 'Praise zero-copy simplicity (Kafka index, LMDB) AND flag the catch: cold mmap reads trigger blocking major faults on your thread.',
       ask: 'What is the biggest performance pitfall of using mmap() instead of explicit read()/pread()?',
       say: '"mmap skips read() copies via the page cache, which fits Kafka indexes and LMDB nicely. The downside is losing control: touching a cold page silently triggers a blocking major fault inside your thread, stalling event loops, and I/O errors can raise SIGBUS. For huge datasets I\'d pivot to O_DIRECT plus io_uring and trace major-fault latency."',
       avoid: '"I\'d replace explicit pread() calls with mmap() everywhere to make disk reads non-blocking and zero-copy."',
@@ -1421,11 +1421,11 @@ export default {
     {
       s: 'Conn migration',
       tag: 'Whiteboard',
-      tip: 'Contrast TCP\'s rigid 4-tuple (IP+port) with QUIC\'s immutable 64-bit Connection ID — draw a phone leaving Wi-Fi onto 5G mid-stream.',
+      tip: 'Contrast TCP\'s rigid 4-tuple (IP+port) with QUIC\'s Connection IDs — draw a phone leaving Wi-Fi onto 5G mid-stream.',
       ask: 'Why do active downloads survive switching from Wi-Fi to 5G on HTTP/3 but drop on HTTP/2?',
-      say: '"Downloads survive moving from Wi-Fi to 5G on HTTP/3 because TCP breaks when an IP change invalidates its 4-tuple, whereas QUIC identifies sessions with an immutable 64-bit Connection ID (CID). Active streams migrate cleanly without re-handshaking. The downside is load balancers must route by CID, so I\'d verify CID consistency in mobile tests."',
+      say: '"Downloads survive moving from Wi-Fi to 5G on HTTP/3 because TCP breaks when an IP change invalidates its 4-tuple, whereas QUIC identifies sessions with Connection IDs (CIDs). Active streams migrate cleanly without re-handshaking. The downside is load balancers must route by CID, so I\'d verify CID consistency in mobile tests."',
       avoid: '"I\'d rely on carrier NAT tables preserving my client IP address while roaming between Wi-Fi and 5G."',
-      why: 'Contrasts TCP 4-tuple vs QUIC 64-bit CID and catches the L4 CID-routing requirement.',
+      why: 'Contrasts TCP 4-tuple vs QUIC CIDs and catches the L4 CID-routing requirement.',
     },
     {
       s: 'Recap',

@@ -1667,7 +1667,7 @@ export const MOCK_PROMPTS = [
         time: '16–25 min',
         ask: 'Replace external LLM and embedding APIs cleanly inside fixed on-prem GPU budgets.',
         points: [
-          'Run open-weight LLMs and local embedding/reranker models via vLLM/TGI inside the site boundary.',
+          'Run open-weight LLMs and local embedding/reranker models via vLLM/SGLang inside the site boundary.',
           'Right-size quantization and KV-cache limits to fit customer GPUs while meeting TTFT targets and keeping eval quality.',
           'Validate model artifacts (MBOM + SHA-256 digests + safe safetensors format, never unsafe pickles).',
         ],

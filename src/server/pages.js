@@ -35,7 +35,7 @@ for (const [id, k] of Object.entries(SPREAD)) for (const step of lessons[id].ste
 const MOVES = {
   pubsub: { inv: [-14, -14] }, 'latency-throughput': { q: [56, 42], srv: [0, -14] }, 'batch-stream': { proc: [-28, 14] }, 'net-tcp-udp': { rq: [42, 0], r: [-28, -14] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
   'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -21] }, 'frontend-architecture': { l: [0, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0] },
-  'iac-environments': { b: [-14, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14], g2: [-14, 0] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] },
+  'iac-environments': { b: [-14, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14], g2: [-14, 0] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] }, 'design-google-maps': { q: [30, 0] },
 };
 for (const [id, moves] of Object.entries(MOVES)) for (const step of lessons[id].steps) step.scene = moveParts(step.scene, moves);
 

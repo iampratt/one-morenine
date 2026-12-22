@@ -1355,7 +1355,7 @@ export const EXTRA_PRACTICE = [
           '(status, created_at, tenant_id)',
         ],
         answer: 1,
-        why: 'Equality-Range-Sort (E-R-S): put equality columns first so the range column slices inside one contiguous subtree.',
+        why: 'Equality-Sort-Range (E-S-R): put equality columns first so the range column slices inside one contiguous subtree.',
         see: 'db-query-planner/10',
       },
       {

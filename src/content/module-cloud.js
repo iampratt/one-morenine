@@ -231,7 +231,7 @@ export const CLOUD_LESSONS = {
         title: "Stable virtual IPs & cluster DNS for ephemeral pods",
         body: [
           "Pods die and change IPs constantly — never hardcode pod IPs.",
-          "A <b>ClusterIP Service</b> gives a stable virtual IP and DNS name (<code>api.prod.svc.cluster.local</code>). <code>kube-proxy</code> (iptables/IPVS or eBPF) load-balances healthy endpoints.",
+          "A <b>ClusterIP Service</b> gives a stable virtual IP and DNS name (<code>api.prod.svc.cluster.local</code>). <code>kube-proxy</code> (iptables or nftables), or an eBPF replacement, load-balances healthy endpoints.",
         ],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":45,"errors":0},
         scene: {
@@ -622,7 +622,7 @@ export const CLOUD_LESSONS = {
         body: [
           "Without endpoints, S3, KMS, and ECR calls traverse NAT Gateways — adding hops and <b>~$0.045/GB</b> fees.",
           "<b>Gateway Endpoints</b> (free for S3/DynamoDB) and <b>Interface Endpoints</b> keep cloud API calls on private backbone with bucket-level policies.",
-          "Restrict Interface Endpoint policies to approved account ARNs so even a compromised pod cannot copy data into an attacker’s external S3 bucket.",
+          "Restrict endpoint policies to buckets in your own accounts, so even a compromised pod cannot copy data into an attacker’s external S3 bucket.",
         ],
         changes: ["+ S3 Gateway Endpoint ($0/GB)","+ Interface Endpoints"],
         metrics: {"exposure":"private","p95":26,"errors":0,"secReview":"approved"},
@@ -707,7 +707,7 @@ export const CLOUD_LESSONS = {
           "<b>VPC Flow Logs</b> pinpoint whether timeouts hit a Security Group/NACL <code>REJECT</code> or a missing route.",
           "Stream flow and DNS logs to your SIEM for forensics and SOC 2 / ISO 27001 segmentation evidence.",
         ],
-        callout: {"kind":"tip","text":"Sample Flow Logs at 1-min intervals and store them in compressed S3 Parquet to keep cloud observability spend predictable."},
+        callout: {"kind":"tip","text":"Keep the default 10-minute interval for Flow Logs and store them in compressed S3 Parquet to keep cloud observability spend predictable."},
         metrics: {"exposure":"zero","p95":34,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -882,7 +882,7 @@ export const CLOUD_LESSONS = {
         title: "Remote state locking stops concurrent corruption",
         body: [
           "Two engineers running <code>apply</code> simultaneously corrupt state and orphan live resources.",
-          "Enable remote locking (S3 native lockfile / DynamoDB or GCS) so concurrent runs queue cleanly.",
+          "Enable remote locking (S3 native lockfile / DynamoDB or GCS) so a second run waits (<code>-lock-timeout</code>) or stops, and corrupts nothing.",
           "If a CI runner dies mid-run leaving a stale lock, inspect active pipelines carefully before using <code>force-unlock</code>.",
         ],
         metrics: {"drift":"0%","deployTime":"5 min","rework":"low","errors":0},
@@ -993,7 +993,7 @@ export const CLOUD_LESSONS = {
         chapter: "technique",
         title: "Block unsafe infra automatically in PR checks",
         body: [
-          "Gate PR plans with <b>Checkov, tfsec, or OPA/Conftest</b> to block unencrypted buckets, <code>*:*</code> IAM, and <code>0.0.0.0/0</code> SGs automatically.",
+          "Gate PR plans with <b>Checkov, Trivy, or OPA/Conftest</b> to block unencrypted buckets, <code>*:*</code> IAM, and <code>0.0.0.0/0</code> SGs automatically.",
           "Inject runtime secrets via Vault, Secrets Manager, or workload identity — never <code>.tfvars</code>.",
           "Combine static plan checks with mandatory CODEOWNERS review on IAM and networking directories.",
         ],
@@ -1174,7 +1174,7 @@ export const CLOUD_LESSONS = {
         title: "The silent SaaS calls that break air-gapped UIs",
         body: [
           "Hidden callers ambush offline UIs: CDNs, Google Fonts, Sentry SDKs, GeoIP, OCSP checks, and hardcoded <code>s3.amazonaws.com</code> URLs.",
-          "Watch <b>NTP clock drift</b> too — a 6-min skew silently breaks JWTs and TLS handshakes.",
+          "Watch <b>NTP clock drift</b> too — a 6-min skew silently breaks JWTs and Kerberos logins.",
           "Audit builds inside a clean egress-blocked sandbox and bundle fonts, icons, GeoIP DBs, and license assets locally.",
         ],
         metrics: {"exposure":"zero","deployTime":"hours","secReview":"blocked","mttr":"hours"},
@@ -1207,7 +1207,7 @@ export const CLOUD_LESSONS = {
         title: "Rewrite image refs & pin SHA-256 digests",
         body: [
           "Parameterize Helm <code>global.imageRegistry</code> so pods pull from <code>registry.customer.local/acme/api@sha256:…</code>.",
-          "Ban <code>:latest</code>. Digest pinning guarantees identical verified bits and matching CPU arch (<code>amd64</code> / <code>arm64</code>).",
+          "Ban <code>:latest</code>. Digest pinning guarantees identical bits; the digest of a multi-arch index also picks the right CPU (<code>amd64</code> / <code>arm64</code>).",
           "Keep one manifest list per image tag so ARM Graviton staging and x86 defense racks pull matching digests seamlessly.",
         ],
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"ready","mttr":"15 min"},
@@ -1289,7 +1289,7 @@ export const CLOUD_LESSONS = {
         title: "Run quantized local LLMs behind the same API",
         body: [
           "Abstract LLM calls behind an <b>OpenAI-compatible client</b> configured by endpoint URL.",
-          "Air-gapped enclaves serve pinned quantized weights (GGUF/AWQ/FP8) locally via <b>vLLM, TGI, or Ollama</b> on GPU nodes — zero egress.",
+          "Air-gapped enclaves serve pinned quantized weights (GGUF/AWQ/FP8) locally via <b>vLLM, SGLang, or Ollama</b> on GPU nodes — zero egress.",
           "Benchmark VRAM headroom, KV-cache limits, and tokens/sec on the customer’s exact GPU SKU before committing to SLA numbers.",
         ],
         changes: ["+ Local OpenAI-compat gateway","+ Quantized local weights"],
@@ -1571,7 +1571,7 @@ export const CLOUD_LESSONS = {
         title: "Multi-window burn-rate alerts eliminate flapping",
         body: [
           "Stop 1-min spikes from waking teams using <b>multi-window burn-rate</b> alerts.",
-          "<b>Page</b> on <code>14.4×</code> burn over both 1 h and 5 m (2% monthly budget lost in 1 h). <b>Ticket</b> slow leaks (<code>3×</code> over 3 d).",
+          "<b>Page</b> on <code>14.4×</code> burn over both 1 h and 5 m (2% monthly budget lost in 1 h). <b>Ticket</b> slow leaks (<code>1×</code> over 3 d).",
           "Multi-window rules prevent alert flap: both 1 h and 5 m windows must breach simultaneously, and recovery clears fast once users heal.",
         ],
         metrics: {"errorBudget":"88% healthy","mttr":"7 min","avail":99.96,"errors":0.04},
