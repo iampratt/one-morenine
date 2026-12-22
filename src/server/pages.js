@@ -7,6 +7,7 @@ import { CHECKS } from '../content/checks.js';
 import { QUEUE_NAMES } from '../content/queue-names.js';
 import { tellStories } from '../content/stories/index.js';
 import { LEGEND_NAMES } from '../content/legend-names.js';
+import { marker } from '../content/words.js';
 import { SOURCES } from '../content/sources.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
 import { LESSON_INTERVIEW_LENS, MOCK_PROMPTS, ROLE_TRACKS } from '../content/interview.js';
@@ -70,12 +71,17 @@ function refsOf(data) {
   return out;
 }
 
+const withWords = (id) => (s) => {
+  const texts = [...s.body, s.callout?.text || ''], mark = marker(id, texts);
+  return { ...s, body: s.body.map(mark), callout: s.callout && { ...s.callout, text: mark(s.callout.text) } };
+};
+
 async function lessonPage(id, step) {
   const base = lessons[id], at = base.steps[step];
   const tips = (await loadPackForModule(lessonMeta(id).module.id))?.[id] || null;
   const mock = MOCK_PROMPTS.find((m) => m.lesson === id);
   const coach = { lens: LESSON_INTERVIEW_LENS[id], tips, mock: mock && { id: mock.id, title: mock.title } };
-  const lesson = { ...base, check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], coach };
+  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], coach };
   return { view: 'learn', id, step, lesson, title: `${plain(at.title)} · ${plain(base.title)}`, description: plain(at.body[0]).slice(0, 200) };
 }
 

@@ -79,6 +79,16 @@ const tests = {
     await page.click('.progress__head'); await page.click('#save-progress');
     assert.equal((await file).suggestedFilename(), 'systemcraft-progress.json');
   },
+  async 'hard words show their meaning'(page) {
+    await page.goto(`${base}/latency-throughput/1`); await ready(page);
+    let word = page.locator('#guide .word').first();
+    for (let i = 0; i < 8 && !(await word.count()); i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); }
+    const meaning = await word.getAttribute('title');
+    await word.click();
+    assert((await page.locator('.word-tip').innerText()).includes(meaning));
+    await page.keyboard.press('Escape');
+    assert(!(await page.locator('.word-tip').isVisible()));
+  },
   async 'autoplay shows a countdown and opens the next step'(page) {
     await page.goto(`${base}/caching/1`); await ready(page);
     await page.click('#speed'); await page.click('#speed'); await page.click('#watch');

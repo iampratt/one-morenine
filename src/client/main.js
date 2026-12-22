@@ -68,6 +68,7 @@ async function route(first = null) {
   const turn = ++state.busy, at = parse(), byWatch = state.byWatch;
   state.byWatch = false;
   inspector.close();
+  if (wordTip?.matches(':popover-open')) wordTip.hidePopover();
   setDrawer(false);
   try {
     if (at.view === 'learn') {
@@ -232,6 +233,24 @@ function answerCheck(button) {
   scheduleReview(lesson.id, lesson.steps.length - 1);
   if (!left.length) { state.done.add(lesson.id); store.set('done', [...state.done]); showSidebar(); }
   note.innerHTML = `<b>Right.</b> ${lesson.check.why}${left.length ? ` To complete the lesson, read ${stepNames(left)}.` : ' Lesson complete.'}`;
+}
+
+// ---- Meanings of hard words ----
+let wordTip;
+function showWord(word) {
+  if (!wordTip) {
+    wordTip = Object.assign(document.createElement('div'), { className: 'word-tip' });
+    wordTip.setAttribute('role', 'status');
+    wordTip.setAttribute('popover', 'auto');
+    document.body.append(wordTip);
+  }
+  const name = document.createElement('b'), box = word.getBoundingClientRect();
+  name.textContent = word.textContent;
+  wordTip.replaceChildren(name, word.title);
+  wordTip.showPopover?.();
+  const { offsetWidth: w, offsetHeight: h } = wordTip, below = box.bottom + 8 + h < innerHeight;
+  wordTip.style.left = `${Math.max(8, Math.min(box.left, innerWidth - w - 8))}px`;
+  wordTip.style.top = `${below ? box.bottom + 8 : box.top - h - 8}px`;
 }
 
 // ---- Diagram names and keyboard access ----
@@ -492,8 +511,9 @@ async function openSearch() {
 function wire() {
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const el = e.target.closest('a[href], [data-check], #goals-toggle, .mod__head, .progress__head');
+    const el = e.target.closest('a[href], .word, [data-check], #goals-toggle, .mod__head, .progress__head');
     if (!el) return;
+    if (el.matches('.word')) return showWord(el);
     if (el.matches('[data-check]')) return answerCheck(el);
     if (el.matches('.mod__head')) { const { mod } = el.dataset; state.open = new Set(state.open.has(mod) ? [] : [mod]); return showSidebar(); }
     if (el.matches('.progress__head')) { state.progressOpen = !state.progressOpen; store.set('progressOpen', state.progressOpen); return showSidebar(); }
