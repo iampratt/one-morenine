@@ -1,5 +1,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import { pageData, pageHtml } from '../../src/server/pages.js';
+import { pageData, pageHtml, plain } from '../../src/server/pages.js';
+import { lessonMeta } from '../../src/lib/course.js';
+import { siteUrl } from '../site-url.js';
 import { Boot } from './boot.js';
 
 // Each page is rendered on the server at its first request and then served from the cache.
@@ -20,13 +22,20 @@ export async function generateMetadata({ params }) {
   return { title: page.title, description: page.description, alternates: { canonical: path }, openGraph: { title: page.title, description: page.description, url: path, siteName: 'SystemCraft', images: ['/preview.jpg'] } };
 }
 
+// Facts about a lesson for search engines (schema.org).
+function facts({ id, step, lesson }) {
+  const { module } = lessonMeta(id), course = { '@type': 'Course', name: 'SystemCraft', url: siteUrl, description: 'An interactive engineering course with animated diagrams.', provider: { '@type': 'Organization', name: 'SystemCraft', url: siteUrl } };
+  return { '@context': 'https://schema.org', '@type': 'LearningResource', name: plain(lesson.title), description: plain(lesson.summary), url: `${siteUrl}/${id}/${step + 1}`, learningResourceType: 'Interactive lesson', educationalLevel: lesson.level, timeRequired: `PT${lesson.minutes}M`, teaches: lesson.goals.map((g) => plain(g.text)), articleSection: module.title, inLanguage: 'en', isAccessibleForFree: true, isPartOf: course };
+}
+const safeJson = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
+
 export default async function Page({ params }) {
   const page = await find(params);
-  const json = JSON.stringify(page).replace(/</g, '\\u003c');
   return (
     <>
       <div id="app" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: pageHtml(page) }} />
-      <script id="page-data" type="application/json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: json }} />
+      <script id="page-data" type="application/json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: safeJson(page) }} />
+      {page.view === 'learn' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(facts(page)) }} />}
       <Boot />
     </>
   );

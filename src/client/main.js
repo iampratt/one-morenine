@@ -394,7 +394,7 @@ function fitTimeline() {
 }
 function onResize() {
   window.setLayout();
-  if (root.dataset.layout === 'desktop') { setDrawer(false); setFull(false); }
+  if (root.dataset.layout === 'desktop') setDrawer(false);
   fitTimeline();
   fitHead();
   fitNumbers();
@@ -412,7 +412,7 @@ function setFull(full) {
   root.classList.toggle('has-full', full);
   const button = stageBox.querySelector('#expand');
   button.innerHTML = icon(full ? 'collapse' : 'expand', { size: 15, stroke: 2 });
-  button.title = full ? 'Exit full screen' : 'Full screen';
+  button.title = full ? 'Exit full screen (F)' : 'Full screen (F)';
   button.setAttribute('aria-label', full ? 'Exit full screen' : 'Show the diagram full screen');
 }
 function showPause() {
@@ -543,7 +543,7 @@ function onKey(e) {
   const { lesson, step } = state, move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (move) { if (lesson.steps[step + move]) { watch.stop(); goStep(lesson.id, step + move); } return; }
   const actions = {
-    p: toggleWatch, r: replay, '[': () => watch.cycleSpeed(-1), ']': () => watch.cycleSpeed(1), 0: () => stage.fit(), ' ': togglePause,
+    p: toggleWatch, r: replay, '[': () => watch.cycleSpeed(-1), ']': () => watch.cycleSpeed(1), 0: () => stage.fit(), ' ': togglePause, f: () => setFull(!stageBox.classList.contains('is-full')),
     i: () => { const open = !store.get('interviewLens', false); store.set('interviewLens', open); if (open) watch.stop(); renderCoach(coachContext, lesson, step); },
   };
   const run = actions[e.key.toLowerCase()];

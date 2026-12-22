@@ -58,7 +58,7 @@ blueprintView.index.splice(0, Infinity, ...blueprintIndex);
 const quizFor = {};
 for (const e of EXTRA_PRACTICE) for (const q of e.questions || []) quizFor[String(q.see).split('/')[0]] ||= q;
 
-const plain = (html) => String(html).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+export const plain = (html) => String(html).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 // Collects the titles of each lesson step that some data links to.
 function refsOf(data) {

@@ -99,6 +99,9 @@ const tests = {
     const a = await dots(); await page.waitForTimeout(500); assert.equal(await dots(), a, 'the diagram does not move');
     await page.click('#theme-btn'); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await page.reload(); await ready(page); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.keyboard.press('f');
+    const box = await page.locator('.stage').boundingBox(); assert(box.width >= 1438 && box.height >= 898, `full screen is ${box.width} x ${box.height}`);
+    await page.keyboard.press('Escape'); assert((await page.locator('.stage').boundingBox()).width < 1200);
   },
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {

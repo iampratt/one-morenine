@@ -566,7 +566,7 @@ export var Stage = class {
   settle(e2) {
     if (!e2.warmed) this.flows = e2.flows.map((e3) => ({ ...e3, acc: 0.75, n: 0, rr: 0 }));
     for (let t2 of e2.spot) this.spotlight(t2);
-    this.dimTimer = setTimeout(() => this.clearSpotlight(), 950);
+    this.dimTimer = setTimeout(() => this.clearSpotlight(), 1500);
     this.onSettle?.();
   }
   retheme() {
@@ -602,7 +602,7 @@ export var Stage = class {
     let t2 = this.ents.get(e2);
     if (!t2 || [`panel`, `queue`, `zone`, `ring`].includes(t2.cur.type)) return;
     let [n2, r2, i2, a2] = footprint(t2.cur), o2 = 0.6, s2 = Ef(`path`, { class: `spot`, d: closedPath([iso(n2 - o2, i2 - o2), iso(n2 - o2, a2 + o2), iso(r2 + o2, a2 + o2), iso(r2 + o2, i2 - o2)], 7) });
-    this.L.floor.appendChild(s2), this.expire(s2, 1600);
+    this.L.floor.appendChild(s2), this.expire(s2, 2500);
   }
   addLink(e2, t2) {
     let n2 = Ef(`path`, { class: `link` });

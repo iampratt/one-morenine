@@ -49,7 +49,7 @@ const stageHtml = (parts) => `<section class="card stage">
             <button class="tool tool--speed" id="speed" title="Playback speed ([ / ])"><span>1×</span></button>
             <button class="tool" id="replay" title="Replay this step (R)">${icon(`replay`, { size: 15, stroke: 2 })}<span>Replay</span></button>
             <button class="tool" id="pause" title="Pause traffic (Space)">${icon(`pause`, { size: 15, stroke: 2 })}<span>Pause</span></button>
-            <button class="tool tool--expand" id="expand" title="Full screen" aria-label="Show the diagram full screen">${icon(`expand`, { size: 15, stroke: 2 })}</button>
+            <button class="tool tool--expand" id="expand" title="Full screen (F)" aria-label="Show the diagram full screen">${icon(`expand`, { size: 15, stroke: 2 })}</button>
           </div>
           <div class="stage__canvas" id="canvas">${parts.canvas || ``}</div>
           <div class="stage__legend" id="legend">${parts.legend || ``}</div>

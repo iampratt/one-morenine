@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   test:
+    name: ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -25,3 +26,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: ${{ matrix.run }}
+  # Vercel waits for this job before a release goes live. It must fail, not skip, when a test fails.
+  gate:
+    name: all tests
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.test.result }}" = success
