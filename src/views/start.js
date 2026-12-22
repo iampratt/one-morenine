@@ -47,7 +47,7 @@ export function show(ctx) {
   stage.goTo(growth[0].scene);
   if (env.fixed) return null;
 
-  const field = createField(env.one('#ld-field'), { still });
+  const field = createField(env.one('#ld-field'), { still, texts: page.querySelectorAll('.ld-hero > [data-fall]') });
   stops.push(field.stop, () => ctx.returnStage());
 
   // The scroll place selects the size of the system.

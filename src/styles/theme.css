@@ -308,7 +308,7 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 .ld-hero{position:relative;height:calc(var(--win-h,100dvh) - 66px);min-height:560px;overflow:hidden;background:#ffd84a}
 .ld-hero canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
 .ld-hero h1{position:absolute;top:40px;left:44px;max-width:7.6em;font-size:clamp(44px,5.4vw,88px);pointer-events:none}
-.ld-hero__go{position:absolute;right:44px;bottom:40px;width:min(400px,calc(100% - 40px));display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.ld-hero__go{position:absolute;right:44px;bottom:84px;width:min(400px,calc(100% - 40px));display:flex;flex-direction:column;align-items:flex-start;gap:16px}
 .ld-hero__go p{font-size:19px;font-weight:600;line-height:1.35}
 .ld-btn{display:inline-flex;align-items:center;gap:12px;min-height:62px;padding:12px 26px;border:3px solid #000;border-radius:12px;background:#ff6a4d;color:#000;font-size:21px;font-weight:800;letter-spacing:-.02em;text-decoration:none;box-shadow:0 1px 0 #a32b13,0 10px 0 #a32b13,0 10px 0 3px #000;transition:transform .12s,box-shadow .12s}
 .ld-btn:hover{transform:translateY(3px);box-shadow:0 1px 0 #a32b13,0 7px 0 #a32b13,0 7px 0 3px #000}.ld-btn:active{transform:translateY(10px);box-shadow:0 0 0 #a32b13}
@@ -342,7 +342,7 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 .ld-down{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:10px;background:#000;color:#fff;text-align:center;padding:24px;animation:ld-dark .5s .75s both}.ld-down[hidden]{display:none}
 .ld-down b{font-size:clamp(120px,30vw,420px);line-height:.85;letter-spacing:-.06em;color:#ff3b1f}.ld-down p{font-size:clamp(22px,2.6vw,36px);font-weight:700}
 @keyframes ld-dark{from{opacity:0}}
-:root[data-layout=stack] .ld-hero{height:calc(100svh - 60px);min-height:600px}:root[data-layout=stack] .ld-hero h1{top:22px;left:18px;right:18px;font-size:clamp(42px,12.5vw,72px)}:root[data-layout=stack] .ld-hero__go{left:18px;right:18px;bottom:44px;width:auto;gap:12px}:root[data-layout=stack] .ld-hero__go p{font-size:16.5px}
+:root[data-layout=stack] .ld-hero{height:calc(100svh - 60px);min-height:600px}:root[data-layout=stack] .ld-hero h1{top:22px;left:18px;right:18px;font-size:clamp(42px,12.5vw,72px)}:root[data-layout=stack] .ld-hero__go{left:18px;right:18px;bottom:62px;width:auto;gap:12px}:root[data-layout=stack] .ld-hero__go p{font-size:16.5px}
 :root[data-layout=stack] .ld-tape span{font-size:21px;padding-inline-start:30px}
 :root[data-layout=stack] .ld-grow__pin{top:60px;height:calc(100svh - 60px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px;padding:46px 16px 20px}:root[data-layout=stack] .ld-grow h2{font-size:22px}:root[data-layout=stack] .ld-grow ol{margin-top:12px}:root[data-layout=stack] .ld-grow h3{font-size:21px}:root[data-layout=stack] .ld-grow li p{font-size:15px;margin-top:6px}
 :root[data-layout=stack] :is(.ld-ways,.ld-wall){padding:72px 18px}:root[data-layout=stack] .ld-ways>div,:root[data-layout=stack] .ld-wall__row{grid-template-columns:minmax(0,1fr)}:root[data-layout=stack] .ld-ways a{order:0!important;min-height:190px}:root[data-layout=stack] .ld{overflow-x:clip}

@@ -2,7 +2,7 @@
 import { LESSON_ID_MIGRATIONS } from '../content/syllabus.js';
 import { allLessons, courseModules, lessonMeta, nextLesson } from '../lib/course.js';
 import { cardSvg, goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, markHtml, timelineHtml } from '../lib/html.js';
-import { icon } from '../lib/icons.js';
+import { icon, iconShapes } from '../lib/icons.js';
 import { metrics } from '../lib/metrics.js';
 import { freshen } from '../lib/motion.js';
 import { Stage, sceneLabel } from '../lib/stage.js';
@@ -641,7 +641,7 @@ export function start() {
   stage = new Stage(canvas);
   stage.paused = reduced();
   still?.remove();
-  inspector = attachEntityInspector(canvas, () => stage.scene, (name) => icon(name, { size: 14, stroke: 2.1 }));
+  inspector = attachEntityInspector(canvas, () => stage.scene, (name) => icon(iconShapes[name] ? name : 'box', { size: 14, stroke: 2.1 }));
   breaker = createBreaker({
     stage, canvas, button: stageBox.querySelector('#break'), getScene: () => state.lesson.steps[state.step].scene,
     onStart: () => { watch.stop(); inspector.close(); if (stage.paused && !reduced()) togglePause(); },

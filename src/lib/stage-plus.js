@@ -165,7 +165,7 @@ export function attachEntityInspector(stageHost, getScene, icons) {
   };
 
   const onClick = (ev) => {
-    if (ev.target.closest('.node-tip')) return;
+    if (ev.target.closest('.node-tip') || stageHost.classList.contains('is-inspect')) return;
     const target = ev.target.closest('.ent[data-id]');
     if (!target) {
       close();

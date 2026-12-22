@@ -17,20 +17,21 @@ export function buildOf(lesson) {
   const { scene } = lesson.steps.at(-1), all = Object.entries(scene.entities).filter(([, e]) => SOLID.includes(e.type)), names = all.map(([, e]) => nameOf(e));
   const ids = new Set(all.map(([id]) => id)), links = Object.values(scene.links || {}).filter((l) => ids.has(l.from) && ids.has(l.to) && l.from !== l.to);
   if (all.length < 4 || names.some((n) => !n) || new Set(names).size < names.length || new Set(links.map((l) => pair(l.from, l.to))).size < 3) return null;
-  const parts = Object.fromEntries(all.map(([id, { tags, heat, dead, ...e }]) => [id, e])), spots = Object.values(parts).map(middle);
+  const parts = Object.fromEntries(all.map(([id, { tags, heat, dead, ...e }]) => [id, e])), spots = Object.values(parts).map((e) => [...middle(e), e.type === 'crowd' ? 1.5 : 1]);
   const [xs, ys] = [0, 1].map((k) => spots.map((s) => s[k])), key = [...lesson.id].reduce((n, c) => n + c.charCodeAt(0), 0);
+  const mean = [xs, ys].map((v) => (Math.min(...v) + Math.max(...v)) / 2);
   for (const n of [0, 1]) {
     const [label, glyph, color] = EXTRA[(key + n) % EXTRA.length];
     let best = null;
-    for (let x = Math.min(...xs) - 7; x <= Math.max(...xs) + 7; x += 1.5) for (let y = Math.min(...ys) - 7; y <= Math.max(...ys) + 7; y += 1.5) {
-      const near = Math.min(...spots.map((s) => Math.hypot(s[0] - x, s[1] - y)));
-      // The nearest place with sufficient space keeps the picture small.
-      const cost = Math.abs(near - 7.5);
-      if (near >= 7 && (!best || cost < best.cost)) best = { x, y, cost };
+    for (let x = Math.min(...xs) - 14; x <= Math.max(...xs) + 14; x += 1.5) for (let y = Math.min(...ys) - 14; y <= Math.max(...ys) + 14; y += 1.5) {
+      const near = Math.min(...spots.map(([a, b, wide]) => Math.max(Math.abs(a - x - b + y) / 11, Math.abs(a - x + b - y) / 17) / wide));
+      // Distances as the reader sees them: across and down. The nearest free place keeps the picture small.
+      const cost = near + Math.hypot(x - mean[0], y - mean[1]) / 40;
+      if (near >= 1 && (!best || cost < best.cost)) best = { x, y, cost };
     }
     if (!best) continue;
     parts[`extra${n}`] = { type: 'block', x: best.x, y: best.y, color, glyph, label: [label], pills: 'below' };
-    spots.push([best.x, best.y]);
+    spots.push([best.x, best.y, 1]);
   }
   return { id: lesson.id, title: lesson.title, last: lesson.steps.length, scene, parts, links, legend: lesson.legend };
 }

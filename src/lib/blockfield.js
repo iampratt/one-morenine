@@ -11,7 +11,7 @@ const PAINT = [['#ff6a4d', '#c93d22', '#a32b13'], ['#a8d8ff', '#5ea6e0', '#3c82b
 const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
 const WORDS = ['SYSTEM', 'CRAFT'], TALL = 2.4, PAD = 26;
 
-export function createField(canvas, { still }) {
+export function createField(canvas, { still, texts }) {
   const ctx = canvas.getContext('2d'), cells = new Map(), bits = [], runs = [];
   let w = 0, h = 0, u = 10, ox = 0, oy = 0, order = [], frame = 0, last = 0, seen = true, pointer = null, born = 0;
   const key = (c, r) => c * 1000 + r;
@@ -33,6 +33,9 @@ export function createField(canvas, { still }) {
     u = Math.min(w / (w < 700 ? 53 : 62), h / 31);
     ox = w / 2 - 25.5 * u; oy = h / 2 + 11 * u * 0.5 + (w < 700 ? 0 : u * 1.5);
     order = [...cells.values()].filter((k) => { const x = px(k.c, k.r), y = py(k.c, k.r); return x > -3 * u && x < w + 3 * u && y > -3 * u && y < h + 5 * u; }).sort((a, b) => (a.r - a.c) - (b.r - b.c) || a.c - b.c);
+    // The traffic stays away from the text.
+    const origin = canvas.getBoundingClientRect(), walls = [...texts].map((el) => el.getBoundingClientRect());
+    for (const k of cells.values()) { const x = px(k.c, k.r) + origin.left, y = py(k.c, k.r) + origin.top; k.quiet = walls.some((b) => x > b.left - 2 * u && x < b.right + 2 * u && y > b.top - 2 * u && y < b.bottom + 2 * u); }
     draw();
   }
   function box(x, y, tall, [top, left, right], s = 1) {
@@ -63,7 +66,7 @@ export function createField(canvas, { still }) {
       if (k.fall > 0) { k.drop = (k.drop || 0) + 150 * dt; k.fall -= k.drop * dt; if (k.fall <= 0) { k.fall = 0; k.v = -7; k.drop = 0; } }
       if (k.down && now > k.down) { k.down = 0; k.v = 9; }
       let to = k.down ? 0 : k.base;
-      if (pointer && !k.down) { const d = Math.hypot(k.c - pointer.c, k.r - pointer.r); if (d < 4.6) to += (1 - d / 4.6) ** 2 * 3; }
+      if (pointer && !k.down && (k.base || !k.quiet)) { const d = Math.hypot(k.c - pointer.c, k.r - pointer.r); if (d < 4.6) to += (1 - d / 4.6) ** 2 * 3; }
       k.hot = Math.max(0, (k.hot || 0) - dt * 4);
       if (k.hot > 0 && !k.base) to += 0.75;
       k.v += (to - k.z) * 210 * dt; k.v *= Math.exp(-13 * dt); k.z = Math.max(0, k.z + k.v * dt);
@@ -71,7 +74,7 @@ export function createField(canvas, { still }) {
     for (let i = runs.length; i--;) {
       const t = runs[i]; t.at += t.speed * dt;
       const k = cells.get(t.along ? key(Math.round(t.at), t.line) : key(t.line, Math.round(t.at)));
-      if (k && !k.base) k.hot = 1;
+      if (k && !k.base && !k.quiet) k.hot = 1;
       if (t.at > 62) runs.splice(i, 1);
     }
     for (let i = bits.length; i--;) { const b = bits[i]; b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.y > h + 60) bits.splice(i, 1); }
@@ -88,7 +91,7 @@ export function createField(canvas, { still }) {
         if (k.base && !k.down && bits.length < 90) bits.push({ x: px(k.c, k.r), y: py(k.c, k.r) - u * 2, vx: (Math.random() - 0.5) * 900, vy: -500 - Math.random() * 700, s: 0.5 + Math.random() * 0.6, paint: k.paint });
         if (k.base) k.down = now + 1500 + d * 170;
         k.v = 0;
-      } else if (d < 15) k.v += (15 - d) * 1.5;
+      } else if (d < 15 && (k.base || !k.quiet)) k.v += (15 - d) * 1.5;
     }
     wake();
   }
