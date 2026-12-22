@@ -59,7 +59,7 @@ m>s1 write 1.4
 m>s2 write 1.4
 8 +f
 cut m>s1 m>s2
-f #g skips 2 of 3 files
+f #g skips useless reads
 s1 #a not here
 s2 #g found
 a>m>f req 3
@@ -441,7 +441,7 @@ r>s1 req 1.4
 link u>l l>s3
 u = 100k reads of 1 key
 l #g answers from RAM
-s3 #g 1 read each 2 s
+s3 #g 10 reads/s, not 100k
 u>l res 8
 l>s3 ping 0.6
 8 -l +a
@@ -555,7 +555,7 @@ u>r>a>da res 2
 u>r>b>db res 2
 u>r>c>dc res 2
 8 -p
-r = Anycast|moves in 1 s
+r = Anycast|moves in < 1 s
 a !!
 a #a DNS sends users here
 u>r>b>db res 2
@@ -592,7 +592,7 @@ b := Cell 2|own data
 c := Cell 3|own data
 r #g thin
 g #g each quarter
-a #g one fails: 1/3 at most
+a #g one fails: 5% at most
 u>r>a>da res 2
 u>r>b>db res 2
 u>r>c>dc res 2
@@ -626,7 +626,7 @@ u>a req 1
 cut u>a
 g = Sliding Log|exact, much RAM
 g2 = Sliding Count|2 numbers
-g2 #g 99.99% correct
+g2 #g 99.997% correct
 x>g kill 3
 u>g2>a res 2
 4

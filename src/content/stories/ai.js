@@ -437,7 +437,7 @@ n #a only 100 items
 m>g req 1.4
 5 +k
 link n>k
-k #r place 1: 10 times the clicks
+k #r place 1: far more clicks
 k #g corrects for the place
 n>k write 2.4
 g>n req 1
@@ -450,7 +450,7 @@ k>j res 1.4
 g = Ranker A|old
 n = Ranker B|new
 n #g both in one list
-j #g 10 times faster
+j #g 10–100× more sensitive
 m>g req 2
 g>n req 2
 k>j res 2

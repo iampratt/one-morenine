@@ -365,12 +365,11 @@ a = Fast Path|1 atomic · 20 ns
 b = Slow Path|lock is taken
 k #a spin: uses the CPU
 q = futex_wait · 1–5 µs
-cut b>k
+cut b>k k>k2
 a>k res 3
 b>q slow 1.4
 6 -q
 link b>k2 k>d
-cut k>k2
 a = 8 threads|keys A–M
 b = 8 threads|keys N–Z
 k = Stripe 1|own lock
@@ -601,7 +600,7 @@ a>m>r req 4
 m<>p slow 0.5
 8
 r #g minor fault: 2 µs
-s #r major fault: 10 ms
+s #r major fault: 100 µs +
 a #a waits
 a>m>r req 1.8
 r<>s slow 1.4
@@ -651,7 +650,7 @@ q q 0.6,2.2 6 waiting commits
 w d 2.5,2.2 file wal.log
 i b 4.2,1 orange idCard Inode 42|size · blocks
 d b 4.2,2.2 yellow file Data Blocks|erase: 4 MB
-r q 1.1,3.2 6 ring buffer
+r q -0.1,3.2 6 ring buffer
 links a>p p>s
 1 +a +p +s
 p #r lost without power
@@ -690,7 +689,7 @@ p>s write 3
 6 +q +w
 link a>q q>w
 a = Database|100 commits
-q #a wait 1 ms
+q #a wait 0.5 ms
 w #g one fsync for all
 a>q write 5
 q>w write 1

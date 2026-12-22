@@ -141,8 +141,8 @@ p #g one service only
 c>p>b ping 2.4
 u>l>a>d req 1.4
 4
-a = Zone A|10.20.16/20
-b = Zone B|10.20.32/20
+a = Zone A|10.20.16.0/20
+b = Zone B|10.20.32.0/20
 d #g copies in 2 zones
 u>l>a>d req 2
 u>l>b>d req 2
@@ -276,7 +276,7 @@ g>t write 1
 10 +r
 link r>c
 e #g no keys on laptops
-r #g 5% first
+r #g repairs differences
 e>g>t write 1.4
 r>c write 1.4
 11
@@ -334,13 +334,13 @@ o #g use, wait, errors
 u>g>o req 2
 g>m req 2
 5
-p #r one pod: 9 s
+p #r one pod: 10 s
 m #g histogram, not average
 u>g>o>p slow 1.4
 g>m req 2
 6
 g #r label: user_id
-m #r 100M series
+m #r 50M series
 m !
 g>m slow 6
 u>g>o req 1.4
@@ -374,7 +374,7 @@ a>e kill 0.8
 a = 0 min: Alert|errors 4%
 g = 1 min: Checkout|is red
 t #a 2 min: slow shard
-l #g 4 min: go back
+l #g 3 min: go back
 c>m>a>e kill 1
 c>t mine 1.4
 c>l res 1.4
@@ -405,7 +405,7 @@ f b 3.9,1.2 blue rocket New Features|release
 links u>p p>s s>b b>f s>a a>r r>i i>o i>c
 1 +u +p +a +r
 link p>a
-a = CPU 82%|50 alerts a week
+a = CPU 82%|20 alerts a week
 a #r users feel nothing
 r = Engineer|tired
 u>p res 3
@@ -490,7 +490,7 @@ c b 3.9,-0.6 yellow zap Cache|cold
 d d 3.9,0.6 database main database
 g b 1.3,1.2 purple flask Game Day|adds a fault
 s d 2.6,1.8 package snapshots
-r b 3.9,1.8 green refresh Test Restore|each month
+r b 3.9,1.8 green refresh Test Restore|each quarter
 t b 1.3,2.4 yellow clock Timeline|facts, UTC
 x b 0,2.4 green userCheck Review|45 minutes
 a b 2.6,2.9 green listChecks Actions|3, with owners

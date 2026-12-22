@@ -92,7 +92,7 @@ c<>e res 5
 e>s res 3
 11
 c #g ticket: 0 RTT
-i #g proof each hour
+i #g fresh proof, stapled
 s #a mTLS: both prove
 c<>e res 3
 e<>i ping 0.5
@@ -283,7 +283,7 @@ e<>r res 1
 r<>d res 1
 8 +p +n -l
 link r<>p r<>n
-r #g gRPC: 5 times smaller
+r #g gRPC: 3–7 times smaller
 c<>e res 1
 r<>p req 4
 r<>n req 4

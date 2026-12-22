@@ -11,7 +11,7 @@ q q 2.8,1.7 5 GPS events
 m b 4,1.7 yellow signpost Map Match|which road?
 v d 4,0.6 activity live traffic
 e b 4,-0.5 purple timer ETA|live + history
-h d 2.8,2.8 clock normal speeds
+h d 1.9,2.8 clock normal speeds
 a b 4,2.8 orange shield Spoof Guard|false phones
 links p>c p>r p>l c>t r>g l>q q>m m>v v>g
 1 +p +c +r +l
@@ -31,7 +31,7 @@ p>r>g req 1.4
 link p>t
 t = pictures made live
 t #r slow
-g #r 14 s across the USA
+g #r 15 s across the USA
 p>t write 1
 p>r>g req 1
 4 +l
@@ -478,7 +478,7 @@ f>r push 1.4
 s>r ping 1.4
 5
 f = 4 Windows|10 s … 24 h
-f #a Paris, then Tokyo in 20 min?
+f #a London, then Tokyo in 20 min?
 u>q write 3
 f>r push 3
 6

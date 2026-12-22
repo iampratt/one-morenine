@@ -760,7 +760,7 @@ c>w poison 1
 w>x poison 1
 10
 t #g field work goes back in
-m = Speed|new customer: 60 → 6 days
+m = Speed|new customer: fewer days
 t>c write 3
 c>m ping 1.4
 11 +u +o

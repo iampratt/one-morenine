@@ -677,7 +677,7 @@ g>s res 1
 3 +c +p +x
 c = CREATED|only pay()
 p = PAID|only ship()
-x = SHIPPED|final
+x = SHIPPED|only deliver()
 c #g wrong move: error
 u>o req 1.6
 o>c>p>x write 1.6
@@ -898,7 +898,7 @@ w>d>c1 res 2
 8 +f +s
 link f>s
 f #r stops all other work
-s #g back to floor 1
+s #g to the ground floor
 f>s poison 1.4
 s>c2 write 1.4
 s>c3 write 1.4

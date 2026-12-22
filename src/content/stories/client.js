@@ -400,7 +400,7 @@ links p>a a>r r>b b>d
 1 +p +a +r +b
 p #r 2 GB RAM, 35%
 r #r 200 ms each call
-b = Desktop API|20 calls, 2.4 MB
+b = Desktop API|many calls, 2.4 MB
 p>a req 1
 a>r>b poison 3
 2 +q
@@ -520,7 +520,7 @@ s #g each ID one time
 u>o>s write 2
 u2>o2>s write 2
 6
-u = App A|clock +5 min
+u = App A|clock +10 min
 u2 = App B|20 new lines
 u2 #r its work is lost
 s = Newest Wins|by clock

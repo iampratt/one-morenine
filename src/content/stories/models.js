@@ -25,7 +25,7 @@ s>o res 1.4
 cut u>a
 link t>a
 t #a English: 1 word = 1
-t #r other scripts: 3–5
+t #r other scripts: 2–5
 u>t req 1.6
 t>a req 3
 a>s res 1.4
@@ -131,7 +131,7 @@ cut u>d
 link u>p
 p #a wait for the first word
 d := Decode|one token each time
-d #a 20 ms each word
+d #a 20 ms each token
 u>p heavy 1.4
 p>d res 2.4
 3
@@ -269,7 +269,7 @@ s>d res 2
 7 +w
 link w>d
 w = INT4: 38 GB
-w #g 1 GPU, not 4
+w #g fits one GPU
 d #g faster
 w>d mine 2
 s>d res 2.4
@@ -277,7 +277,7 @@ s>d res 2.4
 link f>d
 f #g cheap guesses
 d = Large Model|checks 5 at once
-d #g 2–3 times faster
+d #g 1.5–3 times faster
 f>d heavy 2
 s>d res 2
 9 -f

@@ -441,7 +441,7 @@ r>m res 1.6
 o>m res 1
 2 +c
 link u>c
-c #a 100 TB a day
+c #a 100 TB new a day
 r #a 180k reads/s
 u>c res 4
 u>p req 1
@@ -455,7 +455,7 @@ u>p req 4
 p>d req 4
 4 -d +q +w +r
 w #r 300M writes for 1 post
-r #r late by 22 min
+r #r late by 20 min
 q n6
 u>p>q req 1
 q>w>r write 6
@@ -546,7 +546,7 @@ a>m req 1
 m>d req 1
 2
 s #a 15 EB
-d #a 40k requests/s
+d #a 70k requests/s
 a>h>s heavy 3
 a>m>d req 3
 3 -h -s
