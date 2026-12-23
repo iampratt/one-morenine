@@ -75,6 +75,16 @@ const tests = {
     await page.locator('.ent[tabindex]').first().focus(); await page.keyboard.press('Enter');
     await page.waitForSelector('.node-tip');
   },
+  async 'a page loads before the click'(page) {
+    const asked = [];
+    page.on('request', (r) => { const { pathname } = new URL(r.url()); if (pathname.startsWith('/data/')) asked.push(pathname); });
+    await page.goto(`${base}/caching/3`); await ready(page);
+    const early = page.waitForResponse('**/data/practice');
+    await page.hover('.nav [data-nav=practice]'); await early;
+    assert.equal(new URL(page.url()).pathname, '/caching/3', 'the pointer alone does not change the page');
+    await page.click('.nav [data-nav=practice]'); await page.waitForSelector('[data-ex]');
+    assert.equal(asked.filter((path) => path === '/data/practice').length, 1, 'the click uses the data that is there');
+  },
   async 'views and search'(page) {
     assert.equal((await fetch(`${base}/api/search?q=constructor`)).status, 200, 'a word that is also a name in JavaScript');
     await page.goto(`${base}/caching/3`); await ready(page);

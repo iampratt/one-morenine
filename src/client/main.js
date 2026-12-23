@@ -71,11 +71,25 @@ const viewLoaders = {
 };
 
 // The browser makes the data of these pages itself, so they also work offline.
-async function dataFor(at) {
+async function dataFor(at, path = location.pathname) {
   if (at.view === 'progress' && !at.id) return { title: 'My progress' };
   if (at.view === 'start') return load('/start');
   const page = at.view === 'build' && known(at.id) && !at.sub && (await viewLoaders.build()).pageOf(await lessonFor(at.id));
-  return page || load(location.pathname);
+  return page || load(path);
+}
+// Gets the data and the code of a page before the click.
+async function warm(path) {
+  const at = parse(path);
+  if (at.view === 'learn') await lessonFor(at.id);
+  else await Promise.all([viewLoaders[at.view](), dataFor(at, path)]);
+}
+// The address that a link opens in this page, or null when the browser must open the link.
+function pathOf(el) {
+  const url = new URL(el.href, location.href);
+  if (el.target || el.hasAttribute('download') || url.origin !== location.origin || url.hash) return null;
+  if (el.dataset.nav !== 'learn') return url.pathname;
+  const last = store.get('last', null);
+  return last && known(migrate(last.lessonId)) ? `/${migrate(last.lessonId)}/${(last.step | 0) + 1}` : `/${allLessons[0].id}/1`;
 }
 let current = null, borrowed = null;
 async function route(first = null) {
@@ -554,13 +568,19 @@ function wire() {
     if (el.matches('[data-check]')) return answerCheck(el);
     if (el.matches('.mod__head')) { const { mod } = el.dataset; state.open = new Set(state.open.has(mod) ? [] : [mod]); return showSidebar(); }
     if (el.matches('.progress__head')) { state.progressOpen = !state.progressOpen; store.set('progressOpen', state.progressOpen); return showSidebar(); }
-    const url = new URL(el.href, location.href);
-    if (el.target || el.hasAttribute('download') || url.origin !== location.origin || url.hash) return;
+    const path = pathOf(el);
+    if (!path) return;
     e.preventDefault();
-    if (el.dataset.nav === 'learn') { const last = store.get('last', null); return go(last && known(migrate(last.lessonId)) ? `/${migrate(last.lessonId)}/${(last.step | 0) + 1}` : `/${allLessons[0].id}/1`); }
     if (el.closest('#guide, #timeline')) watch.stop();
-    go(url.pathname);
+    go(path);
   });
+  // A mouse that only crosses a link loads nothing. A touch loads at once.
+  let warmTimer;
+  document.addEventListener('pointerover', (e) => {
+    clearTimeout(warmTimer);
+    const el = e.target.closest('a[href]'), path = el && !navigator.connection?.saveData && pathOf(el);
+    if (path) warmTimer = setTimeout(() => warm(path).catch(() => {}), e.pointerType === 'mouse' ? 80 : 0);
+  }, { passive: true });
   addEventListener('popstate', () => route());
   const tool = (sel) => stageBox.querySelector(sel);
   tool('#watch').onclick = toggleWatch;

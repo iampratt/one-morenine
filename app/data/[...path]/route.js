@@ -1,9 +1,10 @@
-import { pageData } from '../../../src/server/pages.js';
+import { allPaths, pageData } from '../../../src/server/pages.js';
 import { courseList } from '../../../src/server/search.js';
 
 export const dynamic = 'force-static';
 export const revalidate = 3600;
-export const generateStaticParams = () => [];
+// The build makes the data, so no reader waits for it. The browser gets a lesson from its step 1, also for "Build it yourself".
+export const generateStaticParams = () => ['/start', '/lessons', ...allPaths().filter((path) => path !== '/' && !/^\/build\/|^\/[^/]+\/([2-9]|\d\d)$/.test(path))].map((path) => ({ path: path.slice(1).split('/') }));
 
 // The data of one page as JSON, for a page change in the browser.
 export async function GET(_, { params }) {
