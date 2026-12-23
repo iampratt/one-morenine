@@ -668,4 +668,54 @@ export const LENSES_A = {
     sayInstead: '"I\'d skip in-memory queues and Date.now() LWW since OS kills drop edits and skewed clocks lose writes. I\'d use SQLite/IndexedDB with a durable outbox, Hybrid Logical Clocks, and explicit tombstone delete rules, saving CRDTs for text. That trades merge complexity, tested with offline deletes."',
     why: 'Handles clock drift, durability across kills, and delete resurrection with explicit merge semantics.',
   },
+  'net-ip-nat': {
+    "levels": [
+      "SDE-1",
+      "SDE-2",
+      "FDE"
+    ],
+    "ask": "A service in a private subnet cannot reach an external API. How do you find the fault?",
+    "twist": "It fails only at busy hours, and only for that one API.",
+    "answer": "Check name lookup, route, NAT, port reachability and the listener in order. A failure only under load to one destination points to NAT port exhaustion, so reuse connections or add public addresses.",
+    "avoid": "\"I would restart the servers and open the firewall to everything until the errors stop.\"",
+    "sayInstead": "\"I'd check one layer at a time: DNS, route, then the port. If it fails only at peak to one API, I suspect NAT ports. I'd pool connections first, and pay for more public addresses if needed, then watch the NAT connection count.\"",
+    "why": "Shows an ordered debug path and connects a load-only failure to the NAT port limit."
+  },
+  'os-cpu-scheduling': {
+    "levels": [
+      "SDE-2",
+      "Senior"
+    ],
+    "ask": "Why can a container be slow when average CPU use is low?",
+    "twist": "The node has idle cores, but p99 rose after a CPU limit was added.",
+    "answer": "A CPU limit is a quota per period, 100 ms by default. Many threads use it early and then wait. Check nr_throttled, then raise the limit or run fewer busy threads.",
+    "avoid": "\"Average CPU is only 35%, so CPU cannot be the cause. I would look at the database.\"",
+    "sayInstead": "\"I'd check throttle counts before anything else, because an average hides a quota that ends early in each period. If they grow, I'd raise the limit or shrink the worker pool, and accept less strict isolation. Then I'd compare p99.\"",
+    "why": "Separates average CPU use from quota throttling and proves the fix with a measurement."
+  },
+  'data-modeling': {
+    "levels": [
+      "SDE-1",
+      "SDE-2"
+    ],
+    "ask": "Design the tables for an online shop.",
+    "twist": "The order history page is now slow with 10 million orders.",
+    "answer": "Customer, order, order_item and product in 3NF with keys and constraints. Index (customer_id, created_at) for the history page before any denormalisation.",
+    "avoid": "\"I would put everything about an order into one wide table, so that no join is ever necessary.\"",
+    "sayInstead": "\"I'd start normalised, with order_item between orders and products, and keep the paid price on the line. For slow history I'd add an index on customer and time, check the query plan, and copy data only if a measurement still asks for it.\"",
+    "why": "Starts from facts and queries, and treats denormalisation as a measured choice with a cost."
+  },
+  'interview-method': {
+    "levels": [
+      "SDE-1",
+      "SDE-2",
+      "Senior"
+    ],
+    "ask": "Design a photo-share app. Where do you start?",
+    "twist": "Halfway, the interviewer says that some users have millions of followers.",
+    "answer": "Agree on features and numbers, list entities and API, draw a simple complete design, then go deep on the feed: copy at write time for most users, merge at read time for very large accounts.",
+    "avoid": "\"I always start with microservices, a queue and three caches, then I fit the features into them.\"",
+    "sayInstead": "\"I'd agree on three features and a feed latency target first. I'd draw the simplest design that serves them, then spend most time on the feed. When you mention huge accounts, I'd change their path to read time and accept slower reads.\"",
+    "why": "Keeps a clear order, finishes a working design and adapts when a new fact arrives."
+  },
 };

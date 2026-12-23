@@ -2,6 +2,17 @@
 
 export const ROLE_TRACKS = [
   {
+    id: 'short-path',
+    title: 'Short path to a design interview',
+    tag: 'Start here',
+    icon: 'zap',
+    blurb: 'The fastest route: the interview method, the core of data, scale and failure, then eight classic designs.',
+    coreLessons: ['interview-method', 'request-lifecycle', 'latency-throughput', 'napkin-math', 'sql-nosql', 'data-modeling', 'indexes', 'load-balancing', 'stateless', 'caching', 'cdn', 'replication', 'sharding', 'consistent-hashing', 'cap', 'apis', 'queues', 'pubsub', 'redundancy', 'timeouts-retries', 'rate-limiting'],
+    deepDives: ['design-url-shortener', 'design-news-feed', 'design-chat', 'design-distributed-cache', 'design-nearby-places', 'design-ticket-booking', 'design-payments', 'design-job-scheduler'],
+    practiceIds: ['napkin', 'bottleneck', 'db-melting', 'spof'],
+    mockIds: ['mock-url-shortener'],
+  },
+  {
     id: 'sde1',
     title: 'SDE-1 / New Grad',
     tag: 'Foundations',

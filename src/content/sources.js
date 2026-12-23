@@ -129,6 +129,15 @@ avoiding-skill-decay | Bainbridge: Ironies of automation | https://en.wikipedia.
 technical-writing-rfcs | Google: Technical writing courses | https://developers.google.com/tech-writing | Architectural decision records | https://adr.github.io/
 engineering-judgment | Choose boring technology | https://mcfunley.com/choose-boring-technology | Amazon: One-way and two-way doors | https://aws.amazon.com/executive-insights/content/how-amazon-defines-and-operationalizes-a-day-1-culture/
 product-impact-leadership | StaffEng: Archetypes | https://staffeng.com/guides/staff-archetypes/ | Reilly: Being glue | https://noidea.dog/glue
+net-ip-nat | RFC 1918: Private addresses | https://www.rfc-editor.org/rfc/rfc1918.html | RFC 3022: Traditional NAT | https://www.rfc-editor.org/rfc/rfc3022.html
+os-cpu-scheduling | Linux kernel: EEVDF scheduler | https://docs.kernel.org/scheduler/sched-eevdf.html | Kubernetes: Resource management | https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+data-modeling | PostgreSQL: Constraints | https://www.postgresql.org/docs/current/ddl-constraints.html | PostgreSQL: Multicolumn indexes | https://www.postgresql.org/docs/current/indexes-multicolumn.html
+interview-method | Google SRE: Service level objectives | https://sre.google/sre-book/service-level-objectives/ | System Design Primer | https://github.com/donnemartin/system-design-primer
+design-distributed-cache | Redis: Key eviction | https://redis.io/docs/latest/develop/reference/eviction/ | Scaling Memcache at Facebook | https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala
+design-nearby-places | H3: Cell statistics by resolution | https://h3geo.org/docs/core-library/restable/ | S2: Cell hierarchy | https://s2geometry.io/devguide/s2cell_hierarchy
+design-online-auction | PostgreSQL: Transaction isolation | https://www.postgresql.org/docs/current/transaction-iso.html | MDN: Server-sent events | https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events
+design-job-scheduler | Google SRE: Distributed periodic scheduling | https://sre.google/sre-book/distributed-periodic-scheduling/ | Kleppmann: Distributed locking | https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+design-ad-clicks | Flink: Event time and watermarks | https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/ | Redis: Count-Min Sketch | https://redis.io/docs/latest/develop/data-types/probabilistic/count-min-sketch/
 `.trim().split('\n').map((row) => row.split(' | '));
 
 export const SOURCES = Object.fromEntries(rows.map(([id, t1, u1, t2, u2]) => [id, [[t1, u1], [t2, u2]]]));

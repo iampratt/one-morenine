@@ -14,7 +14,7 @@ const copilotParts = {
   llm: { name: 'LLM Router / GPU', icon: 'sparkles', what: 'Routes simple tasks to small fast models and complex reasoning to frontier GPUs with continuous batching.', since: 0, see: 'ai-routing-economics/4' },
   vdb: { name: 'Vector DB (HNSW)', icon: 'layers', what: 'Stores embedded document chunks with ACL metadata filters applied before ranking.', since: 1, see: 'rag-systems/8' },
   bm25: { name: 'BM25 + Reranker', icon: 'search', what: 'Hybrid keyword search fused with HNSW and narrowed 50 → top 5 via cross-encoder.', since: 2, see: 'rag-hybrid-rerank/3' },
-  cache: { name: 'Semantic Cache', icon: 'zap', what: 'Caches high-similarity answers (cos > 0.96) per permission group to cut latency & cost.', since: 3, see: 'rag-hybrid-rerank/8' },
+  cache: { name: 'Semantic Cache', icon: 'zap', what: 'Caches answers with no per-user data, and checks rights on each hit, to cut latency & cost.', since: 3, see: 'rag-hybrid-rerank/8' },
   audit: { name: 'Audit & Eval Store', icon: 'scroll', what: 'Immutable record of every prompt, citation, tool call, and user feedback for SOC 2 & weekly evals.', since: 4, see: 'enterprise-security-review/3' },
   sbx: { name: 'Tool Sandbox', icon: 'container', what: 'Ephemeral microVM sandbox executing SQL/code tools safely with zero prod-network access.', since: 5, see: 'mcp-multi-agent/10' },
 };
@@ -517,7 +517,7 @@ const fintechParts = {
   psp: { name: 'PSP Routers', icon: 'creditCard', what: 'Primary and backup card processors with circuit breakers; never retries ambiguous charges blindly.', since: 0, see: 'design-payments/8' },
   ledger: { name: 'Double-Entry Ledger', icon: 'database', what: 'Append-only journal of balanced debits and credits under strict isolation; balances are never overwritten.', since: 1, see: 'design-payments/3' },
   outbox: { name: 'Outbox Relay', icon: 'inbox', what: 'Stores ledger rows and outbound events in one DB transaction to eliminate dual-write gaps.', since: 2, see: 'design-payments/4' },
-  kafka: { name: 'Kafka Event Log', icon: 'waves', what: 'Durable stream partitioned by card_hash so per-card fraud velocity preserves exact order.', since: 3, see: 'design-fraud-detection/4' },
+  kafka: { name: 'Kafka Event Log', icon: 'waves', what: 'Durable stream partitioned by card_token so per-card fraud velocity preserves exact order.', since: 3, see: 'design-fraud-detection/4' },
   flink: { name: 'Flink Velocity Job', icon: 'activity', what: 'Continuously updates 1-minute, 1-hour, and 24-hour rolling counters across millions of cards.', since: 3, see: 'design-fraud-detection/5' },
   redis: { name: 'Redis Features', icon: 'zap', what: 'Compact TTL-bounded online feature store serving fraud counters in ~2 ms.', since: 3, see: 'design-fraud-detection/6' },
   scorer: { name: 'Fraud Scorer', icon: 'gauge', what: 'Rules + GBDT + graph ensemble under 50 ms deciding approve, 3DS challenge, or decline.', since: 4, see: 'design-fraud-detection/7' },
@@ -643,9 +643,9 @@ const realtimeFintech = {
     {
       users: '1M', size: '1M tx / day', title: 'Kafka + Flink sliding velocity stats',
       values: { txd: '1M', fraud: '18 ms', drift: '$0.00', cost: '≈ $0.09' },
-      story: ['Stop running COUNT(*) scans on the payments DB during checkout. Stream every attempt into Kafka partitioned by card_hash.', 'Flink maintains exact 1 min, 1 hr, and 24 hr sliding windows continuously and materializes compact counters into Redis with strict TTLs.'],
+      story: ['Stop running COUNT(*) scans on the payments DB during checkout. Stream every attempt into Kafka partitioned by card_token.', 'Flink maintains exact 1 min, 1 hr, and 24 hr sliding windows continuously and materializes compact counters into Redis with strict TTLs.'],
       adds: [
-        { part: 'kafka', why: 'Ordered stream partitioned by card_hash.', see: 'design-fraud-detection/4' },
+        { part: 'kafka', why: 'Ordered stream partitioned by card_token.', see: 'design-fraud-detection/4' },
         { part: 'flink', why: 'Pre-computes multi-horizon sliding velocity windows.', see: 'design-fraud-detection/5' },
         { part: 'redis', why: 'Sub-2 ms online feature reads during checkout.', see: 'design-fraud-detection/6' },
       ],
@@ -660,7 +660,7 @@ const realtimeFintech = {
       scene: {
         entities: {
           gw: block(-14, 0, { s: 3.8, h: 42, color: 'green', glyph: 'shield', label: ['Pay API', 'Hot Path'] }),
-          kafka: block(-3, -6, { s: 3.8, h: 36, color: 'slab', glyph: 'waves', label: ['Kafka', 'card_hash'] }),
+          kafka: block(-3, -6, { s: 3.8, h: 36, color: 'slab', glyph: 'waves', label: ['Kafka', 'card_token'] }),
           flink: block(8, -6, { s: 3.6, h: 38, color: 'orange', glyph: 'activity', label: ['Flink', 'Windows'] }),
           redis: db(14, 4, { r: 1.7, h: 38, glyph: 'zap', color: 'store', label: 'Redis Feats' }),
           ledger: db(-3, 7, { r: 1.9, h: 40, glyph: 'database', label: 'Ledger DB' }),

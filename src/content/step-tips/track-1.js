@@ -265,7 +265,7 @@ export default {
       tag: 'Design',
       tip: 'Show raw bytes AND durability factor side by side (x3 replication or ~1.5x erasure coding) plus index overhead and 20% slack.',
       ask: 'At 10M daily uploads (1 KB metadata + 200 KB photo), how much yearly storage do you plan for?',
-      say: '"I\'d put raw and durable storage side by side: 1 KB metadata is 10 GB/day (~3.6 TB/yr) and 200 KB photos hit 2 TB/day (~730 TB/yr). Applying 3x replication, index overhead, and 20% slack puts metadata near 12 TB/yr and photos at ~2.2 PB/yr. We can pivot to erasure coding (~1.1 PB) if cost dominates, verifying restore drills regularly."',
+      say: '"I\'d put raw and durable storage side by side: 1 KB metadata is 10 GB/day (~3.6 TB/yr) and 200 KB photos hit 2 TB/day (~730 TB/yr). Applying 3x replication, index overhead, and 20% slack puts metadata near 16 TB/yr and photos at ~2.6 PB/yr. We can pivot to erasure coding (~1.3 PB) if cost dominates, verifying restore drills regularly."',
       avoid: '"I\'d budget roughly 750 TB/yr for raw uploads plus metadata and expand disks as usage climbs."',
       why: 'Includes replication factor, indexes, and slack, and notes the erasure-coding cost pivot.',
     },
@@ -307,7 +307,7 @@ export default {
       tag: 'Design',
       tip: 'Summarize the full PhotoShare BOM on one clean line — interviewers love seeing restraint (no Kafka, no shards on day one).',
       ask: 'Give me the minimal day-one architecture for PhotoShare at 10M DAU based on your math.',
-      say: '"For PhotoShare at 10M DAU (3k peak reads, 300 writes/s), I\'d start with the simpler BOM: 6 API pods, one 64 GB Redis plus replica, one Postgres primary with 2 read replicas (~12 TB/yr), and object storage behind a CDN (~2.2 PB/yr). We skip Kafka and shard tax until metrics prove one primary fails."',
+      say: '"For PhotoShare at 10M DAU (3k peak reads, 300 writes/s), I\'d start with the simpler BOM: 6 API pods, one 64 GB Redis plus replica, one Postgres primary with 2 read replicas (~16 TB/yr), and object storage behind a CDN (~2.6 PB/yr). We skip Kafka and shard tax until metrics prove one primary fails."',
       avoid: '"I\'d start with sharded Postgres, Kafka event streaming, and multi-region active-active replication."',
       why: 'Shows senior restraint by matching minimal boxes to numbers and naming explicit growth triggers.',
     },
@@ -1676,5 +1676,225 @@ export default {
       avoid: '"I\'d point public DNS straight to an L7 Kubernetes ingress handling DDoS, TLS, and routing in one tier."',
       why: 'Unifies the entire networking module into one end-to-end production packet trace.',
     },
+  ],
+  'net-ip-nat': [
+    {
+      "s": "Address",
+      "tag": "Clarify",
+      "tip": "Name the source and destination before you discuss a network fault.",
+      "ask": "Which two addresses does this packet carry?",
+      "say": "\"I start by writing down the source and destination addresses. It costs a minute, but I can check each hop against them.\"",
+      "avoid": "\"The network is broken somewhere.\"",
+      "why": "Fixes the two ends of a fault before any guess about the middle."
+    },
+    {
+      "s": "Ports",
+      "tag": "Whiteboard",
+      "tip": "Draw a connection as protocol, two addresses and two ports.",
+      "ask": "How can one client hold many connections to port 443?",
+      "say": "\"I'd say each connection differs by its source port, even when the destination is the same. The limit is the port range, which I check under load.\"",
+      "avoid": "\"A server port can accept only one connection.\"",
+      "why": "Shows what identifies a connection and where the real limit is."
+    },
+    {
+      "s": "Private",
+      "tag": "Trap",
+      "tip": "Do not assume that a private address is secure or unique.",
+      "ask": "Why can two companies both use 10.0.0.5?",
+      "say": "\"I treat private ranges as reusable, not as protection. If we join two networks, I check for overlap first, because renumbering later costs a lot.\"",
+      "avoid": "\"Private addresses are safe, so I skip the firewall.\"",
+      "why": "Catches overlap and false security before networks are joined."
+    },
+    {
+      "s": "CIDR",
+      "tag": "Signal",
+      "tip": "Compute block size as 2 to the power of 32 minus the prefix.",
+      "ask": "How many hosts fit in a /26?",
+      "say": "\"I work it out: 32 minus 26 is 6 bits, so 64 addresses and 62 usable in a normal subnet. I check the cloud limit, since it can reserve more.\"",
+      "avoid": "\"A /26 has 26 hosts.\"",
+      "why": "Shows the arithmetic and names the condition on reserved addresses."
+    },
+    {
+      "s": "Gateway",
+      "tag": "Debug",
+      "tip": "Ask whether the destination is local before you blame the router.",
+      "ask": "When does a host use its default gateway?",
+      "say": "\"I compare the destination with my subnet. Outside it, traffic goes to the gateway, so if local hosts answer but remote ones fail, I check the gateway first.\"",
+      "avoid": "\"Every packet goes through the gateway.\"",
+      "why": "Splits local from remote failures with one comparison."
+    },
+    {
+      "s": "Routes",
+      "tag": "Debug",
+      "tip": "Remember that the longest matching prefix wins.",
+      "ask": "Two routes match one address. Which is used?",
+      "say": "\"I pick the longest prefix, so a /16 VPN route beats the default. When traffic takes a strange path, I check the route table on the host.\"",
+      "avoid": "\"The first route in the list wins.\"",
+      "why": "Explains unexpected paths, for example after a VPN connects."
+    },
+    {
+      "s": "NAT",
+      "tag": "Design",
+      "tip": "Explain NAT as a table of address and port pairs.",
+      "ask": "How does a reply find the right private host?",
+      "say": "\"I'd describe the table: outbound traffic creates an entry and the reply uses it. The trade-off is that unsolicited inbound traffic has no entry, so I check for a forward rule.\"",
+      "avoid": "\"NAT is just a firewall.\"",
+      "why": "Describes the state that NAT keeps and what follows from it."
+    },
+    {
+      "s": "Port limit",
+      "tag": "Scale",
+      "tip": "Count connections per destination, not only in total.",
+      "ask": "When does a NAT run out of ports?",
+      "say": "\"I count concurrent connections to one destination per public address. Near 64,000 I'd pool connections or add addresses, and alert on port errors before users see them.\"",
+      "avoid": "\"NAT has no limit because servers are fast.\"",
+      "why": "Turns a hidden limit into a number that can be monitored."
+    },
+    {
+      "s": "IPv6",
+      "tag": "Trade-off",
+      "tip": "Separate address reachability from permission.",
+      "ask": "Does IPv6 remove the need for a firewall?",
+      "say": "\"I'd say IPv6 removes address sharing, not access control. We still need firewall rules, and supporting both versions costs extra tests.\"",
+      "avoid": "\"With IPv6 everything can safely talk to everything.\"",
+      "why": "Keeps reachability and security as two separate decisions."
+    },
+    {
+      "s": "Two NATs",
+      "tag": "Design",
+      "tip": "Plan a relay fallback for peer connections.",
+      "ask": "How do two users behind NATs connect?",
+      "say": "\"I'd try a direct path with hole punching and keep a relay for the cases that fail. The relay costs bandwidth, so I measure how often it is used.\"",
+      "avoid": "\"I would just send to the private address.\"",
+      "why": "Gives a working path and its cost, not an ideal direct link."
+    },
+    {
+      "s": "Debug",
+      "tag": "Verify",
+      "tip": "Check name, route, port and listener in that order.",
+      "ask": "What is the difference between refused and timeout?",
+      "say": "\"I read the error first. Refused usually means the host answered and nothing accepts the port; a timeout suggests drops. I verify with ss on the server.\"",
+      "avoid": "\"Both errors mean that the server is down.\"",
+      "why": "Uses the type of failure to choose the next test."
+    },
+    {
+      "s": "Recap",
+      "tag": "Story",
+      "tip": "Tell one fault from symptom to the failing layer.",
+      "ask": "Tell me about a connection problem that you solved.",
+      "say": "\"I'd walk through the layers I checked and name the one that failed. If I only restarted things, I say so, and add the check I would use next time.\"",
+      "avoid": "\"It started working again, so we moved on.\"",
+      "why": "Shows a repeatable method and honest learning."
+    }
+  ],
+  'os-cpu-scheduling': [
+    {
+      "s": "More work",
+      "tag": "Clarify",
+      "tip": "Ask how many cores the process may really use.",
+      "ask": "What happens with 200 threads on 4 cores?",
+      "say": "\"I'd first ask for the core count and limit. Only that many threads run at once, so the rest wait, and I check what they wait for.\"",
+      "avoid": "\"All 200 threads run at the same time.\"",
+      "why": "Anchors the discussion in real capacity."
+    },
+    {
+      "s": "Run queue",
+      "tag": "Whiteboard",
+      "tip": "Draw runnable threads apart from sleeping threads.",
+      "ask": "Does a thread that waits for the database use CPU?",
+      "say": "\"I separate runnable from sleeping. A thread that waits costs memory but no CPU, so I check the run queue only when cores are busy.\"",
+      "avoid": "\"Every waiting thread burns CPU.\"",
+      "why": "Separates CPU pressure from waiting."
+    },
+    {
+      "s": "Preemption",
+      "tag": "Signal",
+      "tip": "Name context switches as a cost, not as a fault.",
+      "ask": "Why not let each thread run until it finishes?",
+      "say": "\"I'd keep preemption so one long task cannot block the others. The price is switching and cold caches, which I measure before I tune.\"",
+      "avoid": "\"Context switches are free.\"",
+      "why": "States what preemption buys and what it costs."
+    },
+    {
+      "s": "CFS, EEVDF",
+      "tag": "Signal",
+      "tip": "Say which kernel behaviour you assume.",
+      "ask": "How does Linux choose the next thread?",
+      "say": "\"I say that newer kernels use EEVDF and older ones CFS, both aiming at fair shares. When latency matters, I check the kernel version instead of assuming.\"",
+      "avoid": "\"Linux runs threads strictly in arrival order.\"",
+      "why": "Gives the idea with its version condition."
+    },
+    {
+      "s": "CPU or I/O",
+      "tag": "Clarify",
+      "tip": "Classify the work before you choose a concurrency model.",
+      "ask": "Is this service CPU-bound or I/O-bound?",
+      "say": "\"I profile one request and split compute from waiting. More threads help only if it mostly waits, so I check that before I change the pool.\"",
+      "avoid": "\"More threads always make it faster.\"",
+      "why": "Makes the pool decision depend on evidence."
+    },
+    {
+      "s": "Load",
+      "tag": "Trap",
+      "tip": "Never read load average as CPU percent.",
+      "ask": "Load is 12 on 4 cores. What do you check?",
+      "say": "\"I check CPU use and blocked processes together. On Linux load includes uninterruptible sleep, so a slow disk can raise it while cores are idle.\"",
+      "avoid": "\"Load 12 on 4 cores means CPU at 300%.\"",
+      "why": "Avoids a wrong scale-up when the disk is the cause."
+    },
+    {
+      "s": "Request",
+      "tag": "Design",
+      "tip": "Treat a request as placement and weight, not as a cap.",
+      "ask": "What does a CPU request do?",
+      "say": "\"I use the request to place the pod and to set its share when the node is busy. If we set it too low, latency suffers under contention, which I watch.\"",
+      "avoid": "\"The request is the maximum CPU.\"",
+      "why": "Separates the request from the limit."
+    },
+    {
+      "s": "Limit",
+      "tag": "Signal",
+      "tip": "State the period when you state a limit.",
+      "ask": "What does a limit of 500m mean?",
+      "say": "\"I explain it as 50 ms of CPU time in each 100 ms period by default. When it ends, the group waits, so I check burst patterns.\"",
+      "avoid": "\"The container runs on a slower CPU.\"",
+      "why": "Explains the quota, which predicts the latency effect."
+    },
+    {
+      "s": "Throttle p99",
+      "tag": "Debug",
+      "tip": "Check nr_throttled when p99 is slow and average CPU is low.",
+      "ask": "How can an idle machine throttle a service?",
+      "say": "\"I'd read cpu.stat for throttled periods, because several threads can use the quota in 25 ms. I compare that count with p99 before I change anything.\"",
+      "avoid": "\"Low average CPU rules out CPU.\"",
+      "why": "Finds a cause that averages hide."
+    },
+    {
+      "s": "Fix limits",
+      "tag": "Trade-off",
+      "tip": "Name the isolation cost when you remove a limit.",
+      "ask": "Would you remove the CPU limit?",
+      "say": "\"I'd consider it for a latency service that has a sound request. The trade-off is less predictable speed and weaker caps, so I check neighbours first.\"",
+      "avoid": "\"Always remove all limits.\"",
+      "why": "Gives a choice with the condition and the risk."
+    },
+    {
+      "s": "Pool size",
+      "tag": "Scale",
+      "tip": "Start from the formula, then respect downstream limits.",
+      "ask": "How large should the pool be?",
+      "say": "\"I start at cores times one plus wait over compute, then cap it by database connections. I load test and watch p99 instead of trusting the number.\"",
+      "avoid": "\"I set 1,000 threads to be safe.\"",
+      "why": "Turns sizing into an estimate that a test checks."
+    },
+    {
+      "s": "Recap",
+      "tag": "Story",
+      "tip": "Tell a slow-service case as symptom, check, fix, proof.",
+      "ask": "How did you debug a slow service?",
+      "say": "\"I'd say what I measured first, which queue it was, and what changed. If p99 did not move, I say that too and check the next queue.\"",
+      "avoid": "\"I added more servers and hoped.\"",
+      "why": "Shows that each change follows from a measurement."
+    }
   ],
 };

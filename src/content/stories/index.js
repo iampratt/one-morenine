@@ -14,8 +14,10 @@ import { CUSTOMER } from './customer.js';
 import { CASES } from './cases.js';
 import { ENTERPRISE } from './enterprise.js';
 import { JUDGMENT } from './judgment.js';
+import { ADDITIONS_A } from './additions-a.js';
+import { ADDITIONS_B } from './additions-b.js';
 
-const TEXTS = { ...ENTERPRISE, ...JUDGMENT, ...CUSTOMER, ...CASES, ...AI, ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK };
+const TEXTS = { ...ENTERPRISE, ...JUDGMENT, ...CUSTOMER, ...CASES, ...AI, ...CLIENT, ...PIPELINES, ...MODELS, ...DATA, ...OPERATIONS, ...DESIGN, ...BASICS, ...NETWORK, ...ADDITIONS_A, ...ADDITIONS_B };
 export const STORIES = { ...TRIAL, ...Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, read(id, text)])) };
 
 const merge = (base, changes) => ({ ...base, ...changes });

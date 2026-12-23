@@ -723,7 +723,7 @@ export default {
     {
       s: 'On behalf',
       tag: 'Design',
-      tip: 'Forward or narrow the user’s token via OAuth token exchange (or mesh identity propagation) so downstream queries execute as Alice; reserve service creds for cron.',
+      tip: 'Exchange the user’s token for a narrow one made for that service (OAuth token exchange) (or mesh identity propagation) so downstream queries execute as Alice; reserve service creds for cron.',
       ask: 'How do you preserve end-user permissions across three internal hops without passing raw admin powers downstream?',
       say: '"I\'d propagate Alice\'s identity across internal hops via OAuth token exchange into a narrower scoped token so downstream reports query strictly under her org and rights. Reserve privileged service credentials strictly for non-user maintenance cron. Token exchange adds light STS latency and signing config, so I\'d never trust raw JSON tenant_id headers and would alert on unexpected privilege jumps."',
       avoid: '"I\'d pass caller user_id and org_id in internal HTTP headers behind the API gateway so downstream queries scope cheaply."',

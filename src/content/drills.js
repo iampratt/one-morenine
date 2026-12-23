@@ -138,7 +138,7 @@ const aiMathSums = [
         `output: 1M × ${fmtNum(outTok, 0)} = ${fmtNum(outTok, 0)}M tokens × $${outPrice} = $${fmtNum(outCost, 0)}`,
         `total = $${fmtNum(answer, 0)}`,
       ],
-      note: 'Output tokens usually cost 3–5× more than input tokens — capping verbosity often beats shaving prompt words.',
+      note: 'Output tokens often cost 5–6× more than input tokens — capping verbosity often beats shaving prompt words.',
     };
   },
   () => {

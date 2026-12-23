@@ -443,7 +443,7 @@ export default {
     {
       s: 'DNS & TTL',
       tag: 'Trap',
-      tip: 'Contrast sticky ISP/JVM DNS caches + flapping health checks against BGP Anycast / L4 global accelerators for sub-second drains.',
+      tip: 'Contrast sticky ISP/JVM DNS caches + flapping health checks against BGP Anycast / L4 global accelerators that move traffic in tens of seconds.',
       ask: 'We set DNS TTL to 30 seconds for multi-region failover. Will users really switch regions within 30 seconds?',
       say: '"I wouldn\'t bank multi-region failover on a 30-second DNS TTL alone. ISP and JVM resolvers frequently ignore low TTLs and keep sending users to a dead region for minutes, while twitchy health checks flap routes back and forth. BGP Anycast or L4 global accelerators cost more, yet cut drains to sub-second, so I\'d watch real drain latency in failover drills."',
       avoid: '"I\'d lower DNS TTL to 1 second with aggressive 5-second health checks so browsers move off a failed region almost immediately."',
@@ -474,7 +474,7 @@ export default {
       tag: 'Trade-off',
       tip: 'Tie recovery tiers directly to dollars and concrete services (payments vs internal reporting) so you never over-engineer every table to zero-RPO.',
       ask: 'Every stakeholder asks for zero downtime and zero data loss. How do you push back using RTO and RPO?',
-      say: '"I\'d push back on blanket zero-downtime asks by turning RTO and RPO into dollars. Removing each zero adds cloud cost and complexity, so I\'d tier honestly: payments can earn hot active-active at near-zero RPO and seconds RTO, while internal reporting runs fine on hourly snapshots at 1 h RPO and 2 h RTO. I\'d confirm restore timing against those targets."',
+      say: '"I\'d push back on blanket zero-downtime asks by turning RTO and RPO into dollars. Removing each zero adds cloud cost and complexity, so I\'d tier honestly: payments can earn synchronous copies with one writer per account, for near-zero RPO, while internal reporting runs fine on hourly snapshots at 1 h RPO and 2 h RTO. I\'d confirm restore timing against those targets."',
       avoid: '"I\'d place every core platform service on one standardized multi-region active-active tier so teams share uniform SLAs and tooling."',
       why: 'Ties recovery targets directly to business value and cost instead of over-building every table.',
       twist: 'Finance demands RPO = 0 across regions without paying for synchronous cross-region writes. What’s the honest answer?',
@@ -514,9 +514,9 @@ export default {
     {
       s: 'Sliding win',
       tag: 'Trade-off',
-      tip: 'Quote the memory contrast cleanly: sorted-set log is exact but eats RAM, while sliding window counter uses 2 ints, O(1) RAM, ~0.003% error.',
+      tip: 'Quote the memory contrast cleanly: sorted-set log is exact but eats RAM, while sliding window counter uses 2 ints, O(1) RAM, a small error.',
       ask: 'Compare sliding window log vs sliding window counter at 500k requests per second.',
-      say: '"At 500k RPS, I\'d pick sliding window counter rather than sliding window log. Keeping every timestamp in a sorted set is exact, yet it burns massive RAM under heavy traffic. Blending current count with overlap-weighted previous count uses two integers, O(1) memory, and ~0.003% error, a trade-off I\'d gladly take while watching RAM and 429 accuracy."',
+      say: '"At 500k RPS, I\'d pick sliding window counter rather than sliding window log. Keeping every timestamp in a sorted set is exact, yet it burns massive RAM under heavy traffic. Blending current count with overlap-weighted previous count uses two integers, O(1) memory, and a small error, a trade-off I\'d gladly take while watching RAM and 429 accuracy."',
       avoid: '"I\'d store exact request timestamps in a Redis sorted set and prune old entries on each call so high-volume tenants never get miscounted."',
       why: 'Quantifies memory vs precision trade-offs cleanly at scale rather than chasing needless exactness.',
     },
@@ -554,7 +554,7 @@ export default {
     {
       s: 'Local sync',
       tag: 'Trade-off',
-      tip: 'Quantify the trade-off explicitly: 1–2 ms hot-path hop + hotspot saved vs ~1–5% transient overshoot from 100 ms async delta flushes.',
+      tip: 'Quantify the trade-off explicitly: 1–2 ms hot-path hop + hotspot saved vs an overshoot that grows with gateways and the 100 ms flush interval.',
       ask: 'At 1M RPS, hitting Redis on every request adds 1–2 ms and saturates a shard. How do you remove Redis from the hot path?',
       say: '"At 1M RPS, I\'d pull Redis off the hot path by counting in gateway RAM and flushing deltas asynchronously every 100 ms, or leasing token batches. You save a 1 to 2 ms network hop per request and eliminate a central hot shard, trading roughly 1 to 5% transient overshoot for sub-microsecond checks. I\'d alert on sync lag and overshoot ratios per tenant."',
       avoid: '"I\'d hash rate-limit keys across a larger Redis Cluster with extra CPU shards so every single request still checks exact global counts."',

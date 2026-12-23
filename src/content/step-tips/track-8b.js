@@ -282,9 +282,9 @@ export default {
     {
       s: 'Kafka ingest',
       tag: 'Scale',
-      tip: 'Specify partitioning by card_hash (never raw PAN) so swipes for a card hit one Flink task in order, and immediately call out edge rate-limiting to stop hot-partition attacks.',
-      ask: 'Why partition the Kafka swipe topic by card_hash, and what failure mode does that introduce?',
-      say: '"I\'d partition Kafka swipes by card_hash (never raw PAN) so one card\'s sequence stays ordered inside one Flink task for exact velocity math. The risk is hot partitions when a bot fires 5,000 req/s on one stolen card, so I add edge rate limits ahead of Kafka and alert on per-partition lag."',
+      tip: 'Specify partitioning by card_token (never raw PAN) so swipes for a card hit one Flink task in order, and immediately call out edge rate-limiting to stop hot-partition attacks.',
+      ask: 'Why partition the Kafka swipe topic by card_token, and what failure mode does that introduce?',
+      say: '"I\'d partition Kafka swipes by card_token (never raw PAN) so one card\'s sequence stays ordered inside one Flink task for exact velocity math. The risk is hot partitions when a bot fires 5,000 req/s on one stolen card, so I add edge rate limits ahead of Kafka and alert on per-partition lag."',
       avoid: '"Round-robin partitioning swipes across brokers spreads card-testing bursts evenly without hot shards."',
       why: 'Balances per-card ordering integrity against adversarial hot-partition risk honestly.',
       twist: 'What if you also need IP-level and device-level velocity windows in Flink?',
@@ -335,7 +335,7 @@ export default {
     {
       s: 'PCI & skew',
       tag: 'Verify',
-      tip: 'Highlight two traps in one breath: tokenize raw PANs into card_hash before Kafka/Redis/logs, and log point-in-time feature vectors at swipe time to stop future data leakage.',
+      tip: 'Highlight two traps in one breath: tokenize raw PANs into card_token before Kafka/Redis/logs, and log point-in-time feature vectors at swipe time to stop future data leakage.',
       ask: 'How do you prevent train/serve skew when building offline training datasets for the fraud model?',
       say: '"I\'d stop train/serve skew by defining feature transforms once and logging the exact feature vector served at swipe time. Joining current tables onto historical rows silently leaks future fraud signals. Tokenizing raw PANs inside an isolated PCI vault upfront trades tiny vault overhead for clean compliance and reproducible training sets."',
       avoid: '"Rebuilding historical training features from latest production snapshots avoids logging payloads."',
@@ -650,10 +650,10 @@ export default {
       tag: 'Trap',
       tip: 'Catch the second leak most candidates miss: even after fixing RAG ACLs, an unscoped global semantic cache still hands the CEO\'s layoff-plan answer to an intern.',
       ask: 'We added ACL filtering to our vector DB, yet an intern still got the CEO\'s summary of Q4 layoffs. How?',
-      say: '"I\'d check the semantic cache immediately when an intern receives a CEO layoff summary despite clean vector ACLs. A global cache keyed solely on prompt embedding leaks cached answers straight across roles. Partitioning every key by (tenant_id, acl_group_hash) trims hit rate slightly yet closes cross-role leaks permanently, tested in CI."',
+      say: '"I\'d check the semantic cache immediately when an intern receives a CEO layoff summary despite clean vector ACLs. A global cache keyed solely on prompt embedding leaks cached answers straight across roles. I cache only answers with no per-user data, and check on each hit that the reader may open every cited document. That trims the hit rate, tested in CI."',
       avoid: '"Flushing a shared global semantic cache daily balances privacy hygiene with higher repeat hit rates."',
       why: 'Catches the subtle side-channel cache leak that breaks even airtight RAG indexes.',
-      twist: 'Doesn\'t keying cache strictly by exact acl_group_hash crater hit rate when employees belong to dozens of unique groups?',
+      twist: 'Doesn\'t a rights check on every cache hit crater hit rate when employees belong to dozens of unique groups?',
       twistAns: 'Key by the minimal canonical set of groups that authorized the cited docs (or department-tier cache keys), verifying the requester\'s groups are a superset of every cited document\'s ACL before serving a hit.',
     },
     {
@@ -1580,5 +1580,225 @@ export default {
       avoid: '"Scaling personal coding speed and multi-agent throughput remains the strongest long-term career moat."',
       why: 'Leaves a compelling, durable synthesis of engineering leadership in the AI era.',
     },
+  ],
+  'design-job-scheduler': [
+    {
+      "s": "Requirements",
+      "tag": "Clarify",
+      "tip": "Say at-least-once out loud and why.",
+      "ask": "Can you promise that each job runs exactly once?",
+      "say": "\"I'd promise at-least-once with idempotent jobs, because a worker can crash between the effect and the report. The cost falls on job authors, so I document and test it.\"",
+      "avoid": "\"The scheduler guarantees exactly-once execution.\"",
+      "why": "Avoids a promise the system cannot keep."
+    },
+    {
+      "s": "Estimate",
+      "tag": "Whiteboard",
+      "tip": "Show the top-of-hour spike beside the average.",
+      "ask": "What does the top of the hour do to your sizing?",
+      "say": "\"I'd size for 33k due per second, not 1,160. I'd add jitter where owners accept delay, which trades punctuality for fewer workers, and track start delay.\"",
+      "avoid": "\"Jobs arrive evenly through the day.\"",
+      "why": "Finds the spike that breaks schedulers."
+    },
+    {
+      "s": "Data & API",
+      "tag": "Design",
+      "tip": "Separate the job from its runs.",
+      "ask": "Why store runs apart from jobs?",
+      "say": "\"I'd keep one job row and one row per run, unique by planned time. History costs storage, but I can retry and audit a single run.\"",
+      "avoid": "\"Keep one row per job and overwrite its status.\"",
+      "why": "Enables history, retries and duplicate control."
+    },
+    {
+      "s": "One poller",
+      "tag": "Trap",
+      "tip": "List the three failures of one loop.",
+      "ask": "Why not run one cron process that polls the table?",
+      "say": "\"I'd say it is a single point of failure, a second copy races it, and slow jobs block others. It is fine for small loads if missed runs cost little.\"",
+      "avoid": "\"Two pollers make it highly available.\"",
+      "why": "Names concrete failures and when it is enough."
+    },
+    {
+      "s": "Time buckets",
+      "tag": "Scale",
+      "tip": "Shard the current minute.",
+      "ask": "How do you find due runs among billions of rows?",
+      "say": "\"I'd bucket by minute and shard, then sweep unfinished old buckets. It adds bookkeeping, and I alert on the oldest overdue run.\"",
+      "avoid": "\"Scan the whole jobs table each second.\"",
+      "why": "Bounds the read and covers leftovers."
+    },
+    {
+      "s": "Lease claim",
+      "tag": "Design",
+      "tip": "A claim has an expiry and a higher token.",
+      "ask": "How do two workers avoid taking the same run?",
+      "say": "\"I'd claim in a transaction with a lease and a new token, skipping locked rows. A short lease recovers faster but risks false takeovers, so I renew it and watch expiries.\"",
+      "avoid": "\"Each worker reads ready rows and then marks them.\"",
+      "why": "Gives ownership that survives crashes."
+    },
+    {
+      "s": "Dead worker",
+      "tag": "Debug",
+      "tip": "Show token 7 losing to token 8.",
+      "ask": "An old worker wakes after its lease ended. What happens?",
+      "say": "\"I'd reject its report because the token is old. That guards my database only, so outside effects still need a key, which I test with forced pauses.\"",
+      "avoid": "\"The lease guarantees the old worker stopped.\"",
+      "why": "Knows what fencing covers and what it misses."
+    },
+    {
+      "s": "Idempotency",
+      "tag": "Verify",
+      "tip": "Record the key with the effect, never before it.",
+      "ask": "How do you stop a second email on retry?",
+      "say": "\"I'd send the run id as a key that the service stores with the send. If it offers no key, I accept a rare duplicate rather than a lost message.\"",
+      "avoid": "\"Mark the run done before sending the email.\"",
+      "why": "Prevents duplicates without losing actions."
+    },
+    {
+      "s": "Retries",
+      "tag": "Design",
+      "tip": "Mention backoff, jitter and a dead-letter list.",
+      "ask": "A job keeps failing. What should the system do?",
+      "say": "\"I'd retry with growing delays and jitter, then park it and alert after 5 tries. Recovery gets slower, but a broken service is not hammered.\"",
+      "avoid": "\"Retry immediately until it succeeds.\"",
+      "why": "Protects dependencies and keeps failures visible."
+    },
+    {
+      "s": "Next run",
+      "tag": "Design",
+      "tip": "Ask what to do with missed runs.",
+      "ask": "The scheduler was down for an hour. What runs now?",
+      "say": "\"I'd let each job choose skip or catch up, since a payroll differs from a cache refresh. The next run is created with the release, checked by its unique key.\"",
+      "avoid": "\"Run every missed job at once, always.\"",
+      "why": "Turns outage recovery into an explicit policy."
+    },
+    {
+      "s": "Clock skew",
+      "tag": "Trap",
+      "tip": "Use one clock for decisions.",
+      "ask": "Two machines disagree by ten seconds. What breaks?",
+      "say": "\"I'd let the database clock judge due times and leases, and workers stop early. The margin costs some capacity, and tokens still catch a late writer.\"",
+      "avoid": "\"NTP keeps clocks identical, so skew can be ignored.\"",
+      "why": "Removes timing assumptions from correctness."
+    },
+    {
+      "s": "Recap",
+      "tag": "Signal",
+      "tip": "Close on the crash between effect and report.",
+      "ask": "Which crash is hardest for your design?",
+      "say": "\"I'd name the crash after the effect and before the report. The run repeats, so the key must catch it, and I verify that by killing workers in test.\"",
+      "avoid": "\"No crash can cause a problem.\"",
+      "why": "Ends on the true limit of the design."
+    }
+  ],
+  'design-ad-clicks': [
+    {
+      "s": "Requirements",
+      "tag": "Clarify",
+      "tip": "Separate the dashboard number from the billed number.",
+      "ask": "How exact must the counts be, and for whom?",
+      "say": "\"I'd give dashboards a provisional count in a minute and billing an exact one later. Two paths cost more to run, and I check them against each other.\"",
+      "avoid": "\"One real-time number serves both uses.\"",
+      "why": "Sets two accuracy levels before designing."
+    },
+    {
+      "s": "Estimate",
+      "tag": "Whiteboard",
+      "tip": "Show event rate, key count and raw storage.",
+      "ask": "Is the problem too many ads or too many clicks?",
+      "say": "\"I'd say clicks: 580k a second at peak, while 2 million counters fit in memory. Raw data costs 5 TB a day, and I keep it to prove bills.\"",
+      "avoid": "\"Store only the totals to save space.\"",
+      "why": "Identifies the binding dimension."
+    },
+    {
+      "s": "Data & API",
+      "tag": "Design",
+      "tip": "Put event time and a click id in the event.",
+      "ask": "Which fields does a click need for correct counting?",
+      "say": "\"I'd carry a signed click id and event time plus receive time. Signing costs a little work, but I can dedupe and check for fakes.\"",
+      "avoid": "\"The server time of arrival is all we need.\"",
+      "why": "Prepares for repeats, lateness and fraud."
+    },
+    {
+      "s": "Row per click",
+      "tag": "Trap",
+      "tip": "Show the hot row and the double count.",
+      "ask": "Why not increment a database row per click?",
+      "say": "\"I'd reject it at 580k writes a second, since one popular row serializes them and retries count twice. It works when traffic is small.\"",
+      "avoid": "\"A bigger database handles the increments.\"",
+      "why": "Names the limits and when the simple way fits."
+    },
+    {
+      "s": "Stream",
+      "tag": "Design",
+      "tip": "Log first, aggregate, then write totals.",
+      "ask": "What does the log in the middle buy you?",
+      "say": "\"I'd use a partitioned log to absorb spikes and replay after a crash. It is one more system, and I watch consumer lag.\"",
+      "avoid": "\"Send clicks straight into the dashboard database.\"",
+      "why": "Explains the buffer in terms of failure."
+    },
+    {
+      "s": "Event time",
+      "tag": "Design",
+      "tip": "Explain the watermark as an estimate.",
+      "ask": "A click arrives three minutes late. Where is it counted?",
+      "say": "\"I'd count it in its own minute and republish the total. Waiting longer costs freshness, and very late clicks go to a side output I check.\"",
+      "avoid": "\"Count it in the minute it arrived.\"",
+      "why": "Handles lateness with a stated limit."
+    },
+    {
+      "s": "Duplicates",
+      "tag": "Verify",
+      "tip": "Keep ids and counts in one checkpoint.",
+      "ask": "How do you dedupe without losing clicks after a crash?",
+      "say": "\"I'd snapshot seen ids together with counts, then replay from that point. The window costs memory, and older repeats wait for the recount.\"",
+      "avoid": "\"Mark the id in an external cache first, then count.\"",
+      "why": "Keeps the dedupe mark and the count atomic."
+    },
+    {
+      "s": "Exact top K",
+      "tag": "Design",
+      "tip": "Say why merging local lists is exact.",
+      "ask": "Can you merge per-partition top lists safely?",
+      "say": "\"I'd merge them because each ad lives in exactly one partition. If a key were split, I'd have to sum first, and I test that case.\"",
+      "avoid": "\"Merging local top lists is always exact.\"",
+      "why": "States the condition behind correctness."
+    },
+    {
+      "s": "Sketch",
+      "tag": "Trade-off",
+      "tip": "Give the size and the error bound together.",
+      "ask": "Would you use a Count-Min Sketch here?",
+      "say": "\"I'd skip it: exact counters fit, and a sketch can overcount by tens of thousands. I'd adopt it when keys reach billions and ranking tolerates error.\"",
+      "avoid": "\"Use a sketch because it is what big systems do.\"",
+      "why": "Judges an approximate tool by numbers."
+    },
+    {
+      "s": "Hot ad",
+      "tag": "Scale",
+      "tip": "Split by a hash of click id, then sum.",
+      "ask": "One ad overloads one partition. What do you change?",
+      "say": "\"I'd split that ad over 16 sub-keys and sum them in a second stage. It adds a hop, and I watch per-partition lag to decide when.\"",
+      "avoid": "\"Add more partitions and the hot ad spreads out.\"",
+      "why": "Fixes skew without breaking dedupe or ranking."
+    },
+    {
+      "s": "Reconciliation",
+      "tag": "Verify",
+      "tip": "The batch job overwrites; it does not add.",
+      "ask": "The stream and batch totals differ. Which wins?",
+      "say": "\"I'd trust the batch recount from raw clicks and overwrite, so a rerun is safe. It takes hours, and a large gap raises an alert.\"",
+      "avoid": "\"Average the two numbers.\"",
+      "why": "Defines the source of truth for money."
+    },
+    {
+      "s": "Recap",
+      "tag": "Signal",
+      "tip": "End on provisional against billed.",
+      "ask": "What would you tell an advertiser about the live number?",
+      "say": "\"I'd say the live number is provisional and the bill comes from the recount. That costs a delay, and each billed click can be traced.\"",
+      "avoid": "\"The live dashboard is the invoice.\"",
+      "why": "Communicates accuracy honestly."
+    }
   ],
 };

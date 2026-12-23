@@ -10,6 +10,8 @@ const fmtPct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
 
 const fmtStr = (v) => (v == null ? '—' : String(v));
 
+const text = (label, icon, level = () => 'none') => ({ label, icon, fmt: (v) => (v == null ? '—' : String(v)), level });
+
 export const EXTRA_METRICS = {
   // AI & LLM Systems
   ttft: {
@@ -446,4 +448,12 @@ export const EXTRA_METRICS = {
     fmt: fmtStr,
     level: (v) => (!v ? 'none' : /KB|MB|bounded|O\(1\)/i.test(v) ? 'good' : /GB|OOM|explod/i.test(v) ? 'bad' : 'warn'),
   },
+  interviewMin: { label: 'Time used', icon: 'clock', fmt: (v) => (v == null ? '—' : `${v} min`) },
+  nearbyScanned: text('Places read', 'search', (v) => (/strip/.test(v) ? 'bad' : v === '—' ? 'none' : 'good')),
+  auctionWrong: text('Wrong bid results', 'alert', (v) => (v === 'possible' ? 'bad' : v === 'none' ? 'good' : 'none')),
+  auctionPush: text('Price on screens', 'timer', (v) => (/gap/.test(v) ? 'warn' : /s$/.test(v) ? 'good' : 'none')),
+  jobLag: text('Start delay', 'timer', (v) => (v === 'grows' ? 'bad' : /30/.test(v) ? 'warn' : v === '—' ? 'none' : 'good')),
+  jobDup: text('Repeated effects', 'alert', (v) => (v === 'likely' ? 'bad' : /none/.test(v) ? 'good' : v === '—' ? 'none' : 'warn')),
+  clickAge: text('Count delay', 'clock', (v) => (/hours/.test(v) ? 'warn' : v === '—' ? 'none' : 'good')),
+  clickError: text('Count error', 'sigma', (v) => (v === 'counts repeats' ? 'bad' : /recounted/.test(v) ? 'good' : v === '—' ? 'none' : 'warn')),
 };

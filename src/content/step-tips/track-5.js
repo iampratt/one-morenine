@@ -585,9 +585,9 @@ export default {
     {
       s: 'Approx counts',
       tag: 'Signal',
-      tip: 'Reuse the crisp HLL comparison for OLAP: exact COUNT(DISTINCT user_id) over 10B events eats tens of GBs of RAM vs an HLL in 12 KB at ±1%, strictly non-billing.',
+      tip: 'Reuse the crisp HLL comparison for OLAP: exact COUNT(DISTINCT user_id) over 10B events eats tens of GBs of RAM vs an HLL in kilobytes at ±1%, strictly non-billing.',
       ask: 'When is HyperLogLog (ClickHouse uniqCombined()) safe to swap in for exact COUNT(DISTINCT user_id)?',
-      say: '"I\'d reach for ClickHouse uniqCombined(), which uses HyperLogLog, when sub-percent precision works for charts. Exact COUNT(DISTINCT user_id) over 10B events holds every seen ID in RAM, burning tens of GBs per query. HLL estimates uniques within roughly +/-1% in 12 KB and merges across hourly and daily rollups cleanly. For invoices or seat billing I\'d still run exact batch counts and check error drift periodically."',
+      say: '"I\'d reach for ClickHouse uniqCombined(), which uses HyperLogLog, when sub-percent precision works for charts. Exact COUNT(DISTINCT user_id) over 10B events holds every seen ID in RAM, burning tens of GBs per query. HLL estimates uniques within roughly +/-1% in kilobytes and merges across hourly and daily rollups cleanly. For invoices or seat billing I\'d still run exact batch counts and check error drift periodically."',
       avoid: '"I\'d use ClickHouse uniqExact() on every live customer dashboard to guarantee identical counts with monthly invoices."',
       why: 'Balances RAM savings of mergeable HLL sketches against strict billing accuracy requirements.',
     },
@@ -674,8 +674,8 @@ export default {
     {
       s: 'Hash vs enc',
       tag: 'Trade-off',
-      tip: 'Lay out all three clearly: salted SHA-256 for one-way dedupe/joins (never unsalted!), FPE for legacy fixed-width fields, and vault token + DEK for erasure/isolation.',
-      ask: 'When would you choose salted SHA-256, format-preserving encryption, or vault tokenization for emails?',
+      tip: 'Lay out all three clearly: keyed HMAC-SHA-256 for one-way dedupe/joins (never a plain hash!), FPE for legacy fixed-width fields, and vault token + DEK for erasure/isolation.',
+      ask: 'When would you choose keyed HMAC-SHA-256, format-preserving encryption, or vault tokenization for emails?',
       say: '"I\'d match the primitive to the threat model instead of reaching for one hash everywhere. Use salted or keyed HMAC SHA-256 for one-way dedupe and partner joins, never unsalted hashes since emails and SSNs fall straight to rainbow tables. Reserve FPE for legacy fixed-width columns and pick vault tokenization with per-user DEKs when instant erasure matters; I\'d audit key rotation schedules quarterly."',
       avoid: '"I\'d send unsalted SHA-256 email hashes to external partners for audience matching so neither party swaps plaintext addresses."',
       why: 'Differentiates HMAC, FPE, and per-user DEK vaulting accurately and catches rainbow-table reversals.',

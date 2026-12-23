@@ -224,9 +224,9 @@ export default {
     {
       s: 'Time pruning',
       tag: 'Verify',
-      tip: 'Drop the Postgres gotcha casually: wrapping created_at in date_trunc() defeats partition pruning and scans all 24 months. Keep predicates sargable so retention is a 1 ms DROP PARTITION.',
+      tip: 'Drop the Postgres gotcha casually: wrapping created_at in date_trunc() defeats partition pruning and scans all 24 months. Keep predicates sargable so retention is a fast partition drop.',
       ask: 'Deleting 100M expired log rows nightly bloats your DB and spikes I/O. How do you fix it?',
-      say: '"Instead of nightly DELETE loops, I\'d partition by monthly RANGE (created_at) so retention becomes a 1 ms DROP TABLE with zero VACUUM bloat. The catch is sargability: wrapping created_at in date_trunc() disables pruning and scans all 24 months. I\'d run EXPLAIN on top queries to confirm single-partition scans and alert if scheduled drops stall."',
+      say: '"Instead of nightly DELETE loops, I\'d partition by monthly RANGE (created_at) so retention becomes a fast partition drop with no VACUUM bloat, detached first to avoid a long lock. The catch is sargability: wrapping created_at in date_trunc() disables pruning and scans all 24 months. I\'d run EXPLAIN on top queries to confirm single-partition scans and alert if scheduled drops stall."',
       avoid: '"I\'d schedule chunked DELETE batches of 10k rows every minute overnight so autovacuum gradually reclaims expired space."',
       why: 'Combines range partitioning with sargable predicates verified via EXPLAIN plans.',
     },
@@ -406,7 +406,7 @@ export default {
     {
       s: 'Time first',
       tag: 'Design',
-      tip: 'Draw the exact split for UUID v7: 48 bits ms timestamp + random tail. It restores right-edge B-tree appends and time sorting with zero coordination—keep v4 only for secret tokens.',
+      tip: 'Draw the exact split for UUID v7: 48 bits ms timestamp + random tail. It restores right-edge B-tree appends and time sorting with zero coordination—for secret tokens use random bytes, not a UUID.',
       ask: 'How does UUID v7 keep coordination-free generation without hurting B-tree inserts?',
       say: '"I\'d reach for UUID v7 when we want zero coordination without trashing B-tree inserts. A 48-bit millisecond timestamp prefix restores rightmost leaf appends and rough time sorting. The trade-off is 128-bit index width plus leaking creation timestamps if exposed raw, so I\'d verify index bloat metrics and map external links to opaque public slugs."',
       avoid: '"I\'d salt a timestamp hash into UUID v4 bits so new rows keep looking random while remaining roughly correlated by minute."',
@@ -551,9 +551,9 @@ export default {
     {
       s: 'Per operation',
       tag: 'Design',
-      tip: 'Show senior nuance: consistency is NOT a whole-database toggle. Mix W = 1, R = 1 for likes with W = 2, R = 2 (or leader-pinned reads) for payments inside the very same application.',
+      tip: 'Show senior nuance: consistency is NOT a whole-database toggle. Mix W = 1, R = 1 for likes with a transaction or conditional write for payments inside the very same application.',
       ask: 'Should you pick one consistency level for an entire social-commerce backend?',
-      say: '"I\'d never pick one consistency setting for an entire backend. Inside the same social-commerce app, likes and view counts run happily at W=1, R=1 for speed and uptime, while payments and balance checks take W=2, R=2 or leader-pinned reads so we fail closed instead of faking paid status. I\'d document each endpoint\'s contract and test stale behavior per tier."',
+      say: '"I\'d never pick one consistency setting for an entire backend. Inside the same social-commerce app, likes and view counts run happily at W=1, R=1 for speed and uptime, while payments and balance checks take a transaction or conditional write, because a quorum alone is not enough, so we fail closed instead of faking paid status. I\'d document each endpoint\'s contract and test stale behavior per tier."',
       avoid: '"I\'d configure the entire cluster at W=3, R=3 to avoid subtle bugs from mixing consistency levels across endpoints."',
       why: 'Tunes consistency per operation by error cost instead of applying a blunt cluster toggle.',
     },

@@ -909,9 +909,9 @@ export default {
     {
       s: 'Gate flows',
       tag: 'Design',
-      tip: 'Nail the commit order on exit: charge with idempotencyKey = ticketId before marking PAID, freeing the spot, pushing back to heaps, emitting event, and lifting the barrier.',
+      tip: 'Nail the commit order on exit: charge with one idempotency key per payment attempt before marking PAID, freeing the spot, pushing back to heaps, emitting event, and lifting the barrier.',
       ask: 'Walk carefully through the exact sequence of steps at EntryGate and ExitGate.',
-      say: '"On entry I\'d validate open, atomically occupy, save Ticket, update boards, then lift the barrier. On exit I\'d compute fee, charge with idempotencyKey = ticketId, and only on success mark PAID, free the spot, and open. Waiting on payment costs slight exit delay, though it stops unpaid leaks. I\'d test payment timeouts directly."',
+      say: '"On entry I\'d validate open, atomically occupy, save Ticket, update boards, then lift the barrier. On exit I\'d compute fee, charge with one key per payment attempt, and only on success mark PAID, free the spot, and open. Waiting on payment costs slight exit delay, though it stops unpaid leaks. I\'d test payment timeouts directly."',
       avoid: '"I\'d mark the spot FREE and open the exit barrier right after computing the fee so queued cars leave while payment retries async."',
       why: 'Orders durable state transitions and idempotent charging safely before physical gate actions.',
     },
@@ -935,7 +935,7 @@ export default {
       avoid: '"I\'d handle lost tickets and failed payments manually outside the software and treat maintenance as an after-hours full-lot closure."',
       why: 'Proactively covers operational edge cases and timeout idempotency in real garages.',
       twist: 'What happens if ExitGate payment times out right after the card processor already captured the charge?',
-      twistAns: '"Because ExitGate passes idempotencyKey = ticketId, retrying Charge returns the original succeeded charge instead of double-billing — immediately marking the ticket PAID, freeing the spot, and opening the barrier safely."',
+      twistAns: '"Because ExitGate reuses the key of the same attempt, retrying Charge returns the original succeeded charge instead of double-billing — immediately marking the ticket PAID, freeing the spot, and opening the barrier safely."',
     },
     {
       s: 'EV & valet',

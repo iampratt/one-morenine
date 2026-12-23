@@ -365,9 +365,9 @@ export default {
     {
       s: 'EXPLAIN cost',
       tag: 'Verify',
-      tip: 'Read EXPLAIN (ANALYZE, BUFFERS) bottom-up from the leaf node, and compare rows= estimate against actual rows × loops. A 100× gap is the smoking gun.',
+      tip: 'Read EXPLAIN (ANALYZE, BUFFERS) bottom-up from the leaf node, and compare estimated rows with actual rows (both are per loop). A 100× gap is the smoking gun.',
       ask: 'How do you read EXPLAIN (ANALYZE, BUFFERS) quickly during a live incident?',
-      say: '"During a live incident I run EXPLAIN (ANALYZE, BUFFERS) and read bottom-up from the leaf nodes, not top-down cost numbers. I compare 8 KB shared-buffer hits against disk reads, and flag any 100x gap between estimated rows and actual rows times loops. That mismatch exposes why the planner chose the wrong join above it, letting me fix stats or indexes instead of chasing arbitrary cost units."',
+      say: '"During a live incident I run EXPLAIN (ANALYZE, BUFFERS) and read bottom-up from the leaf nodes, not top-down cost numbers. I compare 8 KB shared-buffer hits against disk reads, and flag any 100x gap between estimated rows and actual rows, both per loop. That mismatch exposes why the planner chose the wrong join above it, letting me fix stats or indexes instead of chasing arbitrary cost units."',
       avoid: '"I\'d scan plain EXPLAIN output from the top line down and rewrite whichever node reports the highest cost."',
       why: 'Reads EXPLAIN bottom-up for I/O buffers and cardinality gaps, the real root-cause smoking gun.',
     },
@@ -1273,5 +1273,115 @@ export default {
       avoid: '"Adding a wildcard /* 1-hour edge cache rule handles both static assets and API latency with minimal config."',
       why: 'Delivers a tight launch-ready CDN checklist tied to regional TTFB, hit ratio, and header safety.',
     },
+  ],
+  'data-modeling': [
+    {
+      "s": "One sheet",
+      "tag": "Clarify",
+      "tip": "Show the update fault before you name a normal form.",
+      "ask": "What is wrong with one wide table?",
+      "say": "\"I'd show one email stored three times and then changed once. Copies cost consistency, so I check where each fact can live once.\"",
+      "avoid": "\"Wide tables are always wrong.\"",
+      "why": "Makes the problem concrete and keeps the claim limited."
+    },
+    {
+      "s": "Entities",
+      "tag": "Whiteboard",
+      "tip": "Write the nouns first.",
+      "ask": "Which entities does a shop need?",
+      "say": "\"I list customer, order and product, then check them against the screens. Extra entities cost time, so I add one when a fact has no home.\"",
+      "avoid": "\"I start with indexes.\"",
+      "why": "Builds the model from the domain."
+    },
+    {
+      "s": "Keys",
+      "tag": "Design",
+      "tip": "Prefer a stable key and keep business rules as unique constraints.",
+      "ask": "Would you use email as the primary key?",
+      "say": "\"I'd use a generated id because emails change, and keep a unique rule on email. It costs one more index, which I accept for that check.\"",
+      "avoid": "\"Email never changes, so it is a fine key.\"",
+      "why": "Separates identity from a changeable attribute."
+    },
+    {
+      "s": "One-many",
+      "tag": "Whiteboard",
+      "tip": "Put the foreign key on the many side.",
+      "ask": "Where does customer_id go?",
+      "say": "\"I put it on orders, since one order has one customer. A list on the customer would be hard to check, and I verify it with a join.\"",
+      "avoid": "\"I store a list of order ids in one column.\"",
+      "why": "Places the relationship where the database can enforce it."
+    },
+    {
+      "s": "Many-many",
+      "tag": "Design",
+      "tip": "Add a join table and give it its own facts.",
+      "ask": "How do you link orders and products?",
+      "say": "\"I add order_item with quantity and paid price. It costs a join, but each pair has one row that I can check and constrain.\"",
+      "avoid": "\"I put product ids in a comma list.\"",
+      "why": "Models the pair and the facts that belong to it."
+    },
+    {
+      "s": "1NF, 2NF",
+      "tag": "Signal",
+      "tip": "Explain the form with a column, not with a definition.",
+      "ask": "What does 2NF prevent?",
+      "say": "\"I point at a product name on order lines: it depends on part of the key only. I move it, at the cost of a join, and check updates hit one row.\"",
+      "avoid": "\"2NF means two tables.\"",
+      "why": "Shows understanding through one example."
+    },
+    {
+      "s": "3NF",
+      "tag": "Trap",
+      "tip": "Watch for facts about another key hidden in a row.",
+      "ask": "Should orders store the customer email?",
+      "say": "\"I'd keep it in customer unless the order needs the email as it was then. That condition changes the answer, so I check the requirement.\"",
+      "avoid": "\"Never copy any value.\"",
+      "why": "Separates a duplicate fact from a historical fact."
+    },
+    {
+      "s": "Constraints",
+      "tag": "Verify",
+      "tip": "Put rules that must always hold in the database.",
+      "ask": "Why not validate only in code?",
+      "say": "\"I validate in code for good messages and add constraints as the last guard, since concurrent requests can pass code checks. I test the rejected case.\"",
+      "avoid": "\"The application already checks it.\"",
+      "why": "Names the race that code checks alone miss."
+    },
+    {
+      "s": "Patterns",
+      "tag": "Design",
+      "tip": "Ask for the frequent queries before you choose indexes.",
+      "ask": "How do you find the last 20 orders fast?",
+      "say": "\"I'd index customer_id with created_at and check the query plan. The index costs write time and space, which I accept for a frequent read.\"",
+      "avoid": "\"I add an index to every column.\"",
+      "why": "Ties each index to a query and names its cost."
+    },
+    {
+      "s": "Denormalise",
+      "tag": "Trade-off",
+      "tip": "State the update path of every copy.",
+      "ask": "When do you denormalise?",
+      "say": "\"I copy data only after a measured slow read. The cost is that each write must keep it right, so I add a repair job and check for drift.\"",
+      "avoid": "\"Joins are slow, so I copy everything.\"",
+      "why": "Treats a copy as a debt with an owner."
+    },
+    {
+      "s": "Change",
+      "tag": "Verify",
+      "tip": "Describe old and new code running together.",
+      "ask": "How do you split a column without downtime?",
+      "say": "\"I expand first, backfill in batches, move reads, then contract. It takes several releases, and I check row counts before I drop anything.\"",
+      "avoid": "\"I rename the column in one deploy.\"",
+      "why": "Keeps every intermediate state working."
+    },
+    {
+      "s": "Recap",
+      "tag": "Story",
+      "tip": "Explain the model through its main queries.",
+      "ask": "Summarise your schema choices.",
+      "say": "\"I'd name the entities, the constraints and the one index that matters. If I kept a copy, I say what it costs and how I check it.\"",
+      "avoid": "\"It is normalised, so it is finished.\"",
+      "why": "Ends on behaviour and evidence, not on labels."
+    }
   ],
 };

@@ -2,6 +2,14 @@
 // A meaning that starts with ~ is only in the glossary, because the text also uses the word in its everyday sense.
 // A word that starts with two capital letters must have the same capitals in the text.
 const TEXT = `
+CIDR = A short way to write an address range: an address and the number of fixed bits.
+default gateway = The router that gets all packets for places outside the local network.
+preemption = The system stops a running thread so that another one can run.
+run queue = The threads that are ready and wait for a CPU.
+foreign key = A column that must point to an existing row, usually in another table.
+primary key = The column, or columns, that name exactly one row.
+functional requirement = Something that a user can do with the system.
+non-functional requirement = How well the system must work, for example how fast.
 idempotent, idempotency = Safe to repeat: two equal requests have the same effect as one.
 latency = The time from a request to its response.
 throughput = How much work a system completes in one second.

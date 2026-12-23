@@ -540,9 +540,9 @@ export default {
     {
       s: 'Dedupe',
       tag: 'Trap',
-      tip: 'Write the exact atomic Redis command on the board: SET notif:{event_id}:{uid}:{ch} 1 NX EX 86400, and include template version/action ID for valid follow-ups.',
+      tip: 'Write the exact atomic Redis command on the board: SET notif:{event_id}:{uid}:{ch} sending NX EX 60, mark it sent only after the vendor accepts, and include template version/action ID for valid follow-ups.',
       ask: 'Kafka delivers an order-shipped event twice during a rebalance. How do you avoid spamming duplicate pushes?',
-      say: '"I\'d prevent duplicate rebalance sends with an atomic Redis check: SET notif:{event_id}:{uid}:{ch} 1 NX EX 86400 before invoking any vendor. Including the action or template version lets intentional follow-ups send while retries collapse cleanly. The minor trade-off is a Redis blip falling back to occasional duplicates, tracked via dedupe hit rate."',
+      say: '"I\'d prevent duplicate rebalance sends with an atomic Redis check: SET notif:{event_id}:{uid}:{ch} sending NX EX 60 before the vendor call, then marking it sent on success. Including the action or template version lets intentional follow-ups send while retries collapse cleanly. The minor trade-off is a Redis blip falling back to occasional duplicates, tracked via dedupe hit rate."',
       avoid: '"Querying delivery history in Postgres right before calling Twilio catches duplicate Kafka deliveries."',
       why: 'Closes read-then-send races atomically without turning SQL into a hot write bottleneck.',
       twist: 'What if the worker writes the Redis dedupe key, then crashes right before calling Twilio?',
@@ -1504,5 +1504,445 @@ export default {
       avoid: '"Persisting full document snapshots plus cursor ticks in SQL keeps collaboration logic unified."',
       why: 'Ties convergence math, durable recovery, offline UX, and security cleanly together.',
     },
+  ],
+  'interview-method': [
+    {
+      "s": "Open",
+      "tag": "Clarify",
+      "tip": "Say the order of your answer in one sentence.",
+      "ask": "How will you approach this design?",
+      "say": "\"I'd start with features and targets, then data, API and design. It costs a few minutes, but I can check that we solve the same problem.\"",
+      "avoid": "\"I will draw the architecture now.\"",
+      "why": "Gives the interviewer a plan and a chance to steer."
+    },
+    {
+      "s": "Features",
+      "tag": "Clarify",
+      "tip": "Offer three features and name what you leave out.",
+      "ask": "What should the app do?",
+      "say": "\"I propose upload, follow and feed, and leave chat out unless you want it. A smaller scope is the trade-off for depth, so please check me.\"",
+      "avoid": "\"It does everything a photo app does.\"",
+      "why": "Limits scope and confirms it."
+    },
+    {
+      "s": "Qualities",
+      "tag": "Signal",
+      "tip": "Give a target that a test can fail.",
+      "ask": "What does fast mean here?",
+      "say": "\"I'd set feed p95 under 500 ms and accept a few seconds of delay for new photos. If you need instant updates, I would pay for it in the design.\"",
+      "avoid": "\"It must be fast and scalable.\"",
+      "why": "Turns vague goals into numbers that drive choices."
+    },
+    {
+      "s": "Estimate",
+      "tag": "Scale",
+      "tip": "Say which decision each number serves.",
+      "ask": "Do we need capacity estimates?",
+      "say": "\"I estimate reads and storage because they decide caching and where files go. I round hard, and I skip a number that changes nothing.\"",
+      "avoid": "\"I calculate every byte first.\"",
+      "why": "Uses arithmetic only where it pays."
+    },
+    {
+      "s": "Entities",
+      "tag": "Whiteboard",
+      "tip": "List entities with only the key fields.",
+      "ask": "What data do you store?",
+      "say": "\"I name User, Photo and Follow with a few fields, and add more when a flow needs them. A full schema now costs time I want for deep dives.\"",
+      "avoid": "\"I write all forty columns.\"",
+      "why": "Keeps the model small and useful."
+    },
+    {
+      "s": "API",
+      "tag": "Whiteboard",
+      "tip": "Map each call to one feature.",
+      "ask": "What does the API look like?",
+      "say": "\"I write one call per feature and use a cursor for the feed, since new posts shift page numbers. Identity comes from the token, which I check on each call.\"",
+      "avoid": "\"The client sends the user id and we trust it.\"",
+      "why": "Covers features and avoids a common security fault."
+    },
+    {
+      "s": "Data flow",
+      "tag": "Whiteboard",
+      "tip": "Trace one upload end to end.",
+      "ask": "What happens when a user uploads?",
+      "say": "\"I'd send the file to object storage, confirm it, then queue the feed work. The user skips that wait, at the cost of a short delay that I track.\"",
+      "avoid": "\"It goes to the server and is saved.\"",
+      "why": "Shows the path and what runs later."
+    },
+    {
+      "s": "High level",
+      "tag": "Design",
+      "tip": "Finish a complete simple design before you tune.",
+      "ask": "Can you draw the system?",
+      "say": "\"I draw the parts for all three features and walk each one through. I add more only when a number or a failure asks for it, then check again.\"",
+      "avoid": "\"I start with sharding.\"",
+      "why": "Secures a working answer first."
+    },
+    {
+      "s": "Deep dive",
+      "tag": "Scale",
+      "tip": "Choose the deep dive from your own numbers.",
+      "ask": "Which part is hardest?",
+      "say": "\"I'd go to the feed: copying on write is cheap to read but costly for huge accounts. I merge those at read time and measure feed p99.\"",
+      "avoid": "\"Everything is equally hard.\"",
+      "why": "Picks the real bottleneck and adapts the design."
+    },
+    {
+      "s": "Trade-off",
+      "tag": "Trade-off",
+      "tip": "Name gain, cost and the condition that would change the choice.",
+      "ask": "Why a cache here?",
+      "say": "\"I'd cache the feed to cut database reads. The cost is stale entries, so if deletes must vanish at once, I'd invalidate them and check that path.\"",
+      "avoid": "\"Caches are best practice.\"",
+      "why": "Shows judgment instead of a part list."
+    },
+    {
+      "s": "45 minutes",
+      "tag": "Story",
+      "tip": "Check the clock at each step.",
+      "ask": "How do you manage time?",
+      "say": "\"I aim to have a full design by minute 25 and keep time for depth. If you steer me elsewhere, I follow and say what I skip.\"",
+      "avoid": "\"I talk until someone stops me.\"",
+      "why": "Protects the parts that are judged late."
+    },
+    {
+      "s": "Recap",
+      "tag": "Verify",
+      "tip": "Check the design against the first requirements.",
+      "ask": "Anything you would improve?",
+      "say": "\"I'd walk the three features again, then name the weakest point and its test. A missing piece costs less when I point it out myself.\"",
+      "avoid": "\"No, the design is complete.\"",
+      "why": "Closes the loop and shows where risk remains."
+    }
+  ],
+  'design-distributed-cache': [
+    {
+      "s": "Requirements",
+      "tag": "Clarify",
+      "tip": "Ask whether lost entries are acceptable before you draw any box.",
+      "ask": "What may this cache lose, and what stays the source of truth?",
+      "say": "\"I'd confirm that the database stays the truth, so losing an entry only costs a slow read. If the data had no other home, I'd design a database instead.\"",
+      "avoid": "\"A cache should never lose anything.\"",
+      "why": "The loss rule decides replication and failover."
+    },
+    {
+      "s": "Estimate",
+      "tag": "Whiteboard",
+      "tip": "Compute memory first, then operations per server, then database load on a miss.",
+      "ask": "What sets the server count here, memory or request rate?",
+      "say": "\"I'd size by memory: 1 TB at 50 GB each is 20 servers. Request rate is only 55k per server, so memory is the limit until load tests say otherwise.\"",
+      "avoid": "\"We can add servers later, so sizing can wait.\"",
+      "why": "Shows which resource binds and what a miss costs."
+    },
+    {
+      "s": "Data & API",
+      "tag": "Design",
+      "tip": "Name the entry fields and keep the API to three calls.",
+      "ask": "Which fields does an entry need for expiry and eviction?",
+      "say": "\"I'd keep three calls and store expiry and last use per entry. Extra metadata costs memory on a billion keys, so I check the overhead per entry.\"",
+      "avoid": "\"Each entry should keep a full access history.\"",
+      "why": "Ties each field to a behaviour and a memory cost."
+    },
+    {
+      "s": "Cache-aside",
+      "tag": "Design",
+      "tip": "Say the write order: database first, then delete the key.",
+      "ask": "Why delete the cached key on a write instead of updating it?",
+      "say": "\"I'd write the database and then delete the key, because two racing updates can leave the older value. The cost is one extra miss, and a TTL covers a lost delete.\"",
+      "avoid": "\"I update the cache first so readers see changes sooner.\"",
+      "why": "Covers the race and the recovery for a missed delete."
+    },
+    {
+      "s": "LRU + TTL",
+      "tag": "Trade-off",
+      "tip": "Separate expiry, which is about age, from eviction, which is about space.",
+      "ask": "When would you pick LFU over LRU?",
+      "say": "\"I'd start with LRU plus a TTL. I'd move to LFU when one-time scans push out steady favourites, and I'd check that with the hit rate on a test replay.\"",
+      "avoid": "\"TTL alone handles a full memory.\"",
+      "why": "Matches the policy to an access pattern and measures it."
+    },
+    {
+      "s": "Hash ring",
+      "tag": "Scale",
+      "tip": "Give the moved share for modulo and for a ring.",
+      "ask": "What happens to the hit rate when you add one server?",
+      "say": "\"I'd use a hash ring with virtual nodes, so one new server moves about 5% of keys rather than 95%. The cost is a map that clients must keep fresh.\"",
+      "avoid": "\"Modulo hashing is fine because servers rarely change.\"",
+      "why": "Quantifies why placement matters during scaling."
+    },
+    {
+      "s": "Replicas",
+      "tag": "Trade-off",
+      "tip": "State what async copying can lose.",
+      "ask": "Would you replicate synchronously, and why or why not?",
+      "say": "\"I'd copy asynchronously to keep writes fast and accept that a failover can lose the latest ones. A lost delete is the risk, so I bound it with TTL.\"",
+      "avoid": "\"Replication means no write is ever lost.\"",
+      "why": "Honest about the durability gap and its bound."
+    },
+    {
+      "s": "Failover",
+      "tag": "Debug",
+      "tip": "Mention majority agreement and a higher epoch.",
+      "ask": "How do you avoid two primaries for one shard?",
+      "say": "\"I'd promote a replica only with a majority vote and a new epoch, and a cut-off primary stops writing. It costs seconds of errors, so I set short client timeouts.\"",
+      "avoid": "\"The replica takes over as soon as one client times out.\"",
+      "why": "Shows split-brain awareness and the outage window."
+    },
+    {
+      "s": "Hot key",
+      "tag": "Debug",
+      "tip": "Say that sharding cannot split one key.",
+      "ask": "One server is at 100% and the others are idle. Why?",
+      "say": "\"I'd check per-key rates for a hot key, then cache it in the app for a second. That trades freshness for load, and I watch the server CPU fall.\"",
+      "avoid": "\"Adding more shards will spread that key.\"",
+      "why": "Diagnoses skew that more servers cannot fix."
+    },
+    {
+      "s": "Stampede",
+      "tag": "Design",
+      "tip": "Name the lease and why a delete must cancel it.",
+      "ask": "How do you stop thousands of misses on one expired key?",
+      "say": "\"I'd give one request a refill lease and let the rest wait briefly. A delete voids the lease, so a slow reader can't store stale data. The cost is some waiting.\"",
+      "avoid": "\"Every miss should read the database and write the cache.\"",
+      "why": "Solves the herd and the stale write together."
+    },
+    {
+      "s": "Cold cache",
+      "tag": "Verify",
+      "tip": "Compute the extra database load from one lost shard.",
+      "ask": "A shard comes back empty. Can the database take it?",
+      "say": "\"I'd budget for one shard lost: 50k extra reads, double the normal load. I'd cap refills and drop low-priority traffic if a load test shows the limit is near.\"",
+      "avoid": "\"The cache refills itself, so there is no risk.\"",
+      "why": "Proves the backend survives the failure."
+    },
+    {
+      "s": "Recap",
+      "tag": "Signal",
+      "tip": "Close with choices and their costs.",
+      "ask": "Summarize your cache design and its weakest point.",
+      "say": "\"I'd summarize: hash ring, async copies, LRU with TTL and leases. The weak point is stale or lost entries at failover, so I monitor hit rate and database load.\"",
+      "avoid": "\"The design has no weak points.\"",
+      "why": "Ends on an honest risk with a signal to watch."
+    }
+  ],
+  'design-nearby-places': [
+    {
+      "s": "Requirements",
+      "tag": "Clarify",
+      "tip": "Pin the radius limit and how fresh changes must be.",
+      "ask": "Which requirement separates this from ride matching?",
+      "say": "\"I'd confirm places rarely move and changes can take minutes. That lets me copy the index freely; if they moved every few seconds, I'd pivot to a write-heavy design.\"",
+      "avoid": "\"This is the same design as a ride-hailing app.\"",
+      "why": "Finds the fact that shapes the whole design."
+    },
+    {
+      "s": "Estimate",
+      "tag": "Whiteboard",
+      "tip": "Show the read to write ratio and the index size.",
+      "ask": "Does the index need sharding at this size?",
+      "say": "\"I'd keep full copies, since 20 GB fits in memory and reads beat writes about 50 to 1. I'd split by region only when a copy no longer fits, checked by memory use.\"",
+      "avoid": "\"Shard from day one to be safe.\"",
+      "why": "Avoids sharding that the numbers do not ask for."
+    },
+    {
+      "s": "Data & API",
+      "tag": "Design",
+      "tip": "Keep the database as truth and the index as a copy.",
+      "ask": "What goes in the index key?",
+      "say": "\"I'd key the index by cell and place id, with a version on each place. The index is a copy, so it costs memory but I can rebuild and check it.\"",
+      "avoid": "\"The search index can be the only store.\"",
+      "why": "Marks which data can be rebuilt."
+    },
+    {
+      "s": "Two ranges",
+      "tag": "Trap",
+      "tip": "Explain that one sorted index handles one range well.",
+      "ask": "Why is an index on latitude and longitude still slow?",
+      "say": "\"I'd point out that the second range can't narrow the scan much, so we read a long strip. A spatial key costs a new column, and I'd prove the gain with rows examined.\"",
+      "avoid": "\"A composite index on both columns solves it.\"",
+      "why": "Explains the failure instead of naming a tool."
+    },
+    {
+      "s": "Geohash",
+      "tag": "Design",
+      "tip": "Say longer string, smaller cell, and give one size.",
+      "ask": "How does a geohash turn two numbers into one key?",
+      "say": "\"I'd encode each place as a geohash so a cell is one prefix scan. The cost is fixed rectangle shapes, which I check against the radius we support.\"",
+      "avoid": "\"Geohash distance equals string difference.\"",
+      "why": "Links the encoding to the query it enables."
+    },
+    {
+      "s": "Cell border",
+      "tag": "Trap",
+      "tip": "Say neighbors before the interviewer asks.",
+      "ask": "A user stands on a cell edge. What goes wrong?",
+      "say": "\"I'd search the cell and its eight neighbors, then filter by true distance. It reads more rows, and I test with points right on the borders.\"",
+      "avoid": "\"Places with the same prefix are always the closest ones.\"",
+      "why": "Catches the classic correctness bug."
+    },
+    {
+      "s": "Quadtree",
+      "tag": "Trade-off",
+      "tip": "Contrast fixed cells with cells that split by density.",
+      "ask": "How do you handle a dense city and an empty desert?",
+      "say": "\"I'd search small cells first and widen if results are short. A quadtree adapts better, but it costs a custom structure, so I'd wait until latency data demands it.\"",
+      "avoid": "\"One cell size works for every area.\"",
+      "why": "Chooses the simpler option with a clear trigger."
+    },
+    {
+      "s": "H3 and S2",
+      "tag": "Trade-off",
+      "tip": "Give one strength of each system.",
+      "ask": "When would you choose H3 or S2 instead?",
+      "say": "\"I'd take H3 for area analysis with even neighbors, and S2 for covering shapes with id ranges. Here geohash costs less, since a sorted index is enough.\"",
+      "avoid": "\"H3 is always more accurate, so use it.\"",
+      "why": "Picks by need rather than popularity."
+    },
+    {
+      "s": "Read scale",
+      "tag": "Scale",
+      "tip": "Cache by cell, never by raw coordinates.",
+      "ask": "What is your cache key and why?",
+      "say": "\"I'd cache by cell and category so neighbors share entries. Data can be minutes old, which the brief allows, and I watch the hit rate.\"",
+      "avoid": "\"Cache each response by latitude and longitude.\"",
+      "why": "Makes the cache able to hit."
+    },
+    {
+      "s": "Index update",
+      "tag": "Design",
+      "tip": "Commit once, then stream the change.",
+      "ask": "How do the database and the index stay in step?",
+      "say": "\"I'd feed the indexer from a change stream and apply only newer versions. It adds delay, which I monitor as the age of the last applied change.\"",
+      "avoid": "\"The API writes both stores one after the other.\"",
+      "why": "Avoids the dual-write gap and handles repeats."
+    },
+    {
+      "s": "Failure",
+      "tag": "Debug",
+      "tip": "Describe snapshot plus replay.",
+      "ask": "An index server dies. How does a new one catch up?",
+      "say": "\"I'd load a snapshot and replay the stream from its position while other copies serve. That needs retention longer than the snapshot age, which I alert on.\"",
+      "avoid": "\"We restart it and users wait.\"",
+      "why": "Shows recovery and the condition it depends on."
+    },
+    {
+      "s": "Recap",
+      "tag": "Signal",
+      "tip": "Tie cell size back to the radius limit.",
+      "ask": "What one limit would you restate at the end?",
+      "say": "\"I'd restate the 5 km limit, because it sets cell size and cost. If it grew to 50 km, I'd change the cell level and recheck rows read per search.\"",
+      "avoid": "\"The design works for any radius.\"",
+      "why": "Names the assumption the design rests on."
+    }
+  ],
+  'design-online-auction': [
+    {
+      "s": "Requirements",
+      "tag": "Clarify",
+      "tip": "Split the exact decision from the nearly live display.",
+      "ask": "Which parts must be exact and which may lag?",
+      "say": "\"I'd make the bid decision exact and durable, and let screens lag up to a second. That trade lets me copy prices widely while I check accepted bids in one place.\"",
+      "avoid": "\"Everything must be real time and strongly consistent.\"",
+      "why": "Gives each part its own guarantee."
+    },
+    {
+      "s": "Estimate",
+      "tag": "Whiteboard",
+      "tip": "Size the hot auction, not the average.",
+      "ask": "Which number drives this design?",
+      "say": "\"I'd design for one item with 1,000 bids a second and 100,000 watchers. The average of 115 bids is easy; the peak is the risk I load test.\"",
+      "avoid": "\"The average rate is small, so one database is enough.\"",
+      "why": "Finds the real bottleneck."
+    },
+    {
+      "s": "Data & API",
+      "tag": "Design",
+      "tip": "Include the idempotency key and the closed response.",
+      "ask": "What should a bid request carry and return?",
+      "say": "\"I'd send amount and an idempotency key, and return accepted, outbid or closed. Keeping keys costs storage, and it makes a retry safe to check.\"",
+      "avoid": "\"The client sends the new price to store.\"",
+      "why": "Makes outcomes and retries explicit."
+    },
+    {
+      "s": "Lost update",
+      "tag": "Trap",
+      "tip": "Walk the two-bidder race with numbers.",
+      "ask": "What breaks when the API checks the price before writing?",
+      "say": "\"I'd show Ana and Ben both reading 100, then 110 overwriting 120. A check outside the write is a risk, and I reproduce it with concurrent test bids.\"",
+      "avoid": "\"Requests arrive one at a time in practice.\"",
+      "why": "Demonstrates the race concretely."
+    },
+    {
+      "s": "Compare-and-set",
+      "tag": "Design",
+      "tip": "Put price and end time in the update condition.",
+      "ask": "How does a conditional update stop the race?",
+      "say": "\"I'd update only if the auction is open and the bid is high enough, with the bid row in one transaction. Losers get a clean rejection, at the cost of a row lock.\"",
+      "avoid": "\"A Redis lock around the read and write is enough.\"",
+      "why": "Puts the check where the data changes."
+    },
+    {
+      "s": "Serial owner",
+      "tag": "Scale",
+      "tip": "Show the lock arithmetic before adding a component.",
+      "ask": "When does the row approach stop scaling?",
+      "say": "\"I'd move a hot item to one owner when lock waits grow, around 500 bids a second at 2 ms. It costs routing and takeover, and an epoch check rejects old owners.\"",
+      "avoid": "\"Every auction needs its own owner service at once.\"",
+      "why": "Adds complexity only past a measured limit."
+    },
+    {
+      "s": "Retry + log",
+      "tag": "Verify",
+      "tip": "Save the key with the bid, in one transaction.",
+      "ask": "A bid request times out. What happens on retry?",
+      "say": "\"I'd return the first result for the same key, saved in the bid transaction. It costs a unique index, and it can't mark a bid that never landed.\"",
+      "avoid": "\"The client should just bid again.\"",
+      "why": "Makes retries safe and keeps proof."
+    },
+    {
+      "s": "Live push",
+      "tag": "Design",
+      "tip": "Publish only after commit, through an outbox.",
+      "ask": "How do watchers learn the new price?",
+      "say": "\"I'd publish from an outbox after commit and stream over SSE. It adds a relay to run, and I track delay from commit to screen.\"",
+      "avoid": "\"Clients poll the bid table every second.\"",
+      "why": "Keeps screens in step with committed data."
+    },
+    {
+      "s": "Coalescing",
+      "tag": "Scale",
+      "tip": "Multiply bids by watchers aloud.",
+      "ask": "Why not push every bid to every watcher?",
+      "say": "\"I'd send the latest price at most 5 times a second, turning 100 million messages into 500k. Watchers skip steps, but the log keeps every bid.\"",
+      "avoid": "\"Add more gateways and send all of them.\"",
+      "why": "Cuts load where detail has no value."
+    },
+    {
+      "s": "Auction end",
+      "tag": "Design",
+      "tip": "Make the bid condition enforce the deadline.",
+      "ask": "The closer job runs 20 seconds late. Is anything wrong?",
+      "say": "\"I'd say no late bid gets in, because each update checks the end time. Only the announcement waits, so I alert when open auctions are past due.\"",
+      "avoid": "\"A timer in the API process ends the auction.\"",
+      "why": "Correct even when the job is late."
+    },
+    {
+      "s": "Late bids",
+      "tag": "Trap",
+      "tip": "Name the clock that decides.",
+      "ask": "A bidder says they clicked before the end. Who decides?",
+      "say": "\"I'd say the server clock at acceptance decides, and publish that rule. An extension on late bids stops sniping, but the end time becomes less fixed.\"",
+      "avoid": "\"We trust the time on the bidder's device.\"",
+      "why": "Defines late before any dispute."
+    },
+    {
+      "s": "Recap",
+      "tag": "Signal",
+      "tip": "End on the single point of decision.",
+      "ask": "What is the core idea of your auction design?",
+      "say": "\"I'd say one place decides each bid and everything else is a copy. The cost is a limit per item, which I watch through lock waits and load tests.\"",
+      "avoid": "\"Any server can accept bids independently.\"",
+      "why": "States the invariant and its price."
+    }
   ],
 };

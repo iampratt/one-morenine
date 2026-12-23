@@ -50,7 +50,7 @@ export const LENSES_B = {
     levels: ['Senior', 'Staff', 'FDE'],
     ask: 'How do you honor a GDPR deletion request across immutable S3 backups and lakehouse tables?',
     twist: 'Prompts and RAG embeddings also cached the user’s name before deletion.',
-    answer: 'Isolate raw PII inside a tokenization vault with per-user KMS keys so crypto-shredding renders immutable backups unreadable instantly. Use column-level lineage to purge derived Iceberg partitions, redaction caches, and vector stores.',
+    answer: 'Isolate raw PII inside a tokenization vault with per-user KMS keys so crypto-shredding makes backups unreadable once every copy of the key is gone. Use column-level lineage to purge derived Iceberg partitions, redaction caches, and vector stores.',
     avoid: '"Run a weekly job to rewrite matching Iceberg rows and exclude deleted user IDs in API queries."',
     sayInstead: '"I\'d avoid rewriting immutable backups by keeping raw PII in a tokenization vault encrypted under per-subject KMS keys. Deleting that key shreds S3 archives immediately, while column lineage drives purges across Iceberg, prompt caches, and vector stores. The trade-off is vault hop latency and key-rotation complexity, so I\'d run monthly deletion audits."',
     why: 'Solves deletion across immutable storage and AI caches architecturally with verifiable compliance audits.',
@@ -540,5 +540,69 @@ export const LENSES_B = {
     avoid: '"Push back on the launch date and ask leadership to reserve a full sprint for technical debt first."',
     sayInstead: '"Instead of asking for a debt sprint, I\'d frame outage risk in P&L terms like churn, SLA credits, and launch conversion, bringing two costed options over a flat no. That protects the conference deadline while funding guardrails for the bottleneck metric. The cost is deferring cleanups, reviewed post-launch against error budget."',
     why: 'Shows executive influence by framing technical trade-offs in business risk and offering options.',
+  },
+  'design-distributed-cache': {
+    "levels": [
+      "SDE-2",
+      "Senior",
+      "Staff"
+    ],
+    "ask": "Design a distributed cache that serves a million reads a second.",
+    "twist": "One key suddenly takes a fifth of all reads.",
+    "answer": "Partition with consistent hashing, copy each shard asynchronously, evict with LRU plus TTL, and protect the database with leases and local caching of hot keys.",
+    "avoid": "\"Hash the key modulo the server count and replicate synchronously so nothing is lost.\"",
+    "sayInstead": "\"I'd place keys on a hash ring and copy asynchronously, since the database can refill. The trade-off is that a failover can lose writes, so every entry gets a TTL, and I'd watch hit rate and database load.\"",
+    "why": "Shows that you know what a cache may lose and what the database must survive."
+  },
+  'design-nearby-places': {
+    "levels": [
+      "SDE-2",
+      "Senior"
+    ],
+    "ask": "Design a service that returns the 20 closest places to a user.",
+    "twist": "A dense city centre puts 100,000 places in the searched cells.",
+    "answer": "Index places by geohash, search the cell plus neighbors, filter by distance, copy the in-memory index for reads and feed it from a change stream.",
+    "avoid": "\"Add indexes on latitude and longitude and let the database filter both ranges.\"",
+    "sayInstead": "\"I'd index by geohash and search my cell plus eight neighbors, then sort by true distance. In dense areas I'd start with smaller cells and widen only if results are short. The cost is extra reads, checked with a p99 alert.\"",
+    "why": "Covers the edge case and the skew that separate a working geo design."
+  },
+  'design-online-auction': {
+    "levels": [
+      "SDE-2",
+      "Senior",
+      "Staff"
+    ],
+    "ask": "Design an online auction with live prices and a fair end.",
+    "twist": "1,000 bids a second hit one item in its last ten seconds.",
+    "answer": "Decide bids with a conditional write in a transaction, move hot items to one serial owner with an epoch, push only the latest price and close once by end time.",
+    "avoid": "\"Read the current price from Redis, compare in the API, then save the bid.\"",
+    "sayInstead": "\"I'd let the database write check the price and end time, so a stale read can't win. For a hot item I'd use one owner that decides in order, at the cost of routing and takeover, and test that an old owner is rejected.\"",
+    "why": "Puts the money decision in one place and names the price of scaling it."
+  },
+  'design-job-scheduler': {
+    "levels": [
+      "SDE-2",
+      "Senior",
+      "Staff"
+    ],
+    "ask": "Design a scheduler that runs 100 million jobs a day on time.",
+    "twist": "A worker pauses for two minutes, then resumes its job.",
+    "answer": "Bucket runs by due time, claim with a lease and fencing token, run at least once with the run id as idempotency key, and retry with backoff into a dead-letter list.",
+    "avoid": "\"A distributed lock guarantees each job runs exactly once.\"",
+    "sayInstead": "\"I'd promise at-least-once, not exactly-once. A lease with a fencing token guards my tables, and the run id guards outside effects. The cost is that jobs must tolerate repeats, which I'd test by killing workers.\"",
+    "why": "Refuses the exactly-once trap and shows both layers of protection."
+  },
+  'design-ad-clicks': {
+    "levels": [
+      "SDE-2",
+      "Senior",
+      "Staff"
+    ],
+    "ask": "Design an ad click aggregator with a live top-100 dashboard.",
+    "twist": "Billing disagrees with the dashboard for yesterday.",
+    "answer": "Log clicks, count by event time with watermarks, dedupe by click id, rank exactly per partition, and recount from raw data for billing.",
+    "avoid": "\"Increment a Redis counter per click and bill from it at the end of the day.\"",
+    "sayInstead": "\"I'd treat stream counts as provisional and bill from a batch recount of raw clicks. That costs storage and hours of delay, but I can prove each number, and I'd alert when the two totals drift.\"",
+    "why": "Separates the fast view from the number that money depends on."
   },
 };

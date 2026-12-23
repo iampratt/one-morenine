@@ -18,7 +18,7 @@ export const LESSON_ID_MIGRATIONS = {
 };
 
 export const SYLLABUS_MODULES = [
-  // ---- Track 1 · Systems & CS Foundations (14) ----
+  // ---- Track 1 · Systems & CS Foundations (16) ----
   {
     id: 'foundations',
     num: '01',
@@ -38,6 +38,7 @@ export const SYLLABUS_MODULES = [
     color: 'sea',
     lessons: [
       { id: 'os-processes-threads', title: 'Processes, Threads & Coroutines' },
+      { id: 'os-cpu-scheduling', title: 'CPU Scheduling & Container Limits' },
       { id: 'os-locks-deadlocks', title: 'Mutexes, Deadlocks & Atomics' },
       { id: 'os-event-loop-async', title: 'Event Loops, epoll & Async I/O' },
       { id: 'os-virtual-memory', title: 'Virtual Memory, Paging & Caches' },
@@ -50,6 +51,7 @@ export const SYLLABUS_MODULES = [
     title: 'Networking & Protocols',
     color: 'navy',
     lessons: [
+      { id: 'net-ip-nat', title: 'IP Addresses, Subnets & NAT' },
       { id: 'net-tcp-udp', title: 'TCP, UDP & Congestion Control' },
       { id: 'net-dns-tls', title: 'DNS Chains & TLS 1.3' },
       { id: 'net-http-evolution', title: 'HTTP/1.1, HTTP/2 & HTTP/3 QUIC' },
@@ -87,7 +89,7 @@ export const SYLLABUS_MODULES = [
     ],
   },
 
-  // ---- Track 3 · Data & Distributed Systems (22) ----
+  // ---- Track 3 · Data & Distributed Systems (23) ----
   {
     id: 'db-internals',
     num: '06',
@@ -95,9 +97,10 @@ export const SYLLABUS_MODULES = [
     color: 'crimson',
     lessons: [
       { id: 'sql-nosql', title: 'Data Models: SQL, Doc & KV' },
+      { id: 'data-modeling', title: 'Data Modeling & Normal Forms' },
       { id: 'indexes', title: 'Indexes & Composite Key Rules' },
-      { id: 'db-btree-lsm', title: 'Storage Engines: WAL, B-Tree & LSM' },
       { id: 'db-query-planner', title: 'EXPLAIN, Joins & Query Tuning' },
+      { id: 'db-btree-lsm', title: 'Storage Engines: WAL, B-Tree & LSM' },
       { id: 'db-mvcc-isolation', title: 'Transactions, MVCC & Isolation' },
       { id: 'db-locks-vacuum', title: 'Deadlocks, Bloat & VACUUM' },
     ],
@@ -154,8 +157,8 @@ export const SYLLABUS_MODULES = [
       { id: 'service-discovery', title: 'Service Discovery, Gateways & Mesh' },
       { id: 'sagas', title: 'Sagas & Durable Execution' },
       { id: 'redundancy', title: 'Redundancy, Cells & Shuffle Sharding' },
-      { id: 'rate-limiting', title: 'Rate Limiting & Backpressure' },
       { id: 'timeouts-retries', title: 'Timeouts, Backoff & Bulkheads' },
+      { id: 'rate-limiting', title: 'Rate Limiting & Backpressure' },
     ],
   },
   {
@@ -302,8 +305,10 @@ export const SYLLABUS_MODULES = [
     title: 'Case Studies I: Core & Scale',
     color: 'slate',
     lessons: [
+      { id: 'interview-method', title: 'The Interview Method' },
       { id: 'design-url-shortener', title: 'Design a URL Shortener' },
       { id: 'design-rate-limiter', title: 'Design Distributed Rate Limiter' },
+      { id: 'design-distributed-cache', title: 'Design a Distributed Cache' },
       { id: 'design-autocomplete', title: 'Design Search Autocomplete' },
       { id: 'design-web-crawler', title: 'Design a Web Crawler' },
       { id: 'design-notifications', title: 'Design a Notification System' },
@@ -320,9 +325,11 @@ export const SYLLABUS_MODULES = [
       { id: 'design-chat', title: 'Design a Chat System' },
       { id: 'design-dropbox', title: 'Design Dropbox / Google Drive' },
       { id: 'design-youtube', title: 'Design Video Streaming (YouTube)' },
+      { id: 'design-nearby-places', title: 'Design Nearby Places' },
       { id: 'design-uber', title: 'Design Ride-Sharing (Uber)' },
       { id: 'design-google-maps', title: 'Design Google Maps & Routing' },
       { id: 'design-collab-docs', title: 'Design Collaborative Docs' },
+      { id: 'design-online-auction', title: 'Design an Online Auction' },
     ],
   },
   {
@@ -333,7 +340,9 @@ export const SYLLABUS_MODULES = [
     lessons: [
       { id: 'design-payments', title: 'Design a Payment System & Ledger' },
       { id: 'design-ticket-booking', title: 'Design Flash-Sale Ticketing' },
+      { id: 'design-job-scheduler', title: 'Design a Job Scheduler' },
       { id: 'design-fraud-detection', title: 'Design Real-Time Fraud Detection' },
+      { id: 'design-ad-clicks', title: 'Design an Ad Click Counter' },
       { id: 'design-observability-platform', title: 'Design a Metrics & Log Pipeline' },
       { id: 'design-customer-sync-hub', title: 'Design a B2B Integration Hub' },
       { id: 'design-enterprise-copilot', title: 'Design an Enterprise AI Copilot' },

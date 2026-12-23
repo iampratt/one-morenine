@@ -1,6 +1,6 @@
 # One More Nine
 
-An interactive engineering course: 129 lessons, each with animated diagrams. Next.js renders every page on the server.
+An interactive engineering course: 138 lessons, each with animated diagrams. Next.js renders every page on the server.
 
 ```sh
 npm install
