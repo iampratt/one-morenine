@@ -1,7 +1,7 @@
 // Browser code. It takes over the HTML that the server sent.
 import { LESSON_ID_MIGRATIONS } from '../content/syllabus.js';
 import { allLessons, courseModules, lessonMeta, nextLesson } from '../lib/course.js';
-import { cardSvg, goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, markHtml, timelineHtml } from '../lib/html.js';
+import { cardSvg, goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, markHtml, timelineHtml, navOf } from '../lib/html.js';
 import { icon, iconShapes } from '../lib/icons.js';
 import { metrics } from '../lib/metrics.js';
 import { freshen } from '../lib/motion.js';
@@ -49,6 +49,7 @@ const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, {
 const parse = (path = location.pathname) => {
   const [first, id, sub] = path.split('/').filter(Boolean);
   if (!first) return { view: 'start', id: null, sub: null };
+  if (id === 'all' && !viewLoaders[first]) return { view: 'read', id: first, sub: null };
   return first !== 'start' && viewLoaders[first] ? { view: first, id: id || null, sub: sub || null } : { view: 'learn', id: first, step: (parseInt(id, 10) || 1) - 1 };
 };
 export function go(path) {
@@ -65,6 +66,7 @@ const viewLoaders = {
   progress: () => import('../views/progress.js'),
   build: () => import('../views/build.js'),
   glossary: () => import('../views/glossary.js'),
+  read: async () => ({ show: (ctx) => { ctx.page.innerHTML = ctx.data.html; }, hide() {} }),
   cheatsheets: async () => ({ show: (ctx) => { ctx.page.innerHTML = ctx.data.html; fitNumbers(); }, hide() {} }),
 };
 
@@ -344,7 +346,7 @@ function setSection(view) {
   one('.sheet').hidden = view !== 'learn';
   page.hidden = view === 'learn';
   document.querySelectorAll('[data-nav]').forEach((a) => {
-    const now = a.dataset.nav === view;
+    const now = a.dataset.nav === navOf(view);
     a.classList.toggle('btn-pop', now);
     a.classList.toggle('is-active', now);
     if (now) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

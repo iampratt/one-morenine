@@ -3,6 +3,7 @@ import * as buildView from '../views/build.js';
 import { buildOf, listHtml, pageOf } from '../views/build.js';
 import * as startView from '../views/start.js';
 import { listHtml as glossaryHtml } from '../views/glossary.js';
+import { readHtml } from '../views/read.js';
 import * as progressView from '../views/progress.js';
 import { EXTRA_LESSONS, LESSON_ID_MIGRATIONS } from '../content/index.js';
 import { coreLessons } from '../content/core-lessons.js';
@@ -130,9 +131,28 @@ async function lessonPage(id, step) {
   return { view: 'learn', id, step, lesson, title: step ? `${plain(at.title)} · ${plain(base.title)}` : `${plain(base.title)}: ${plain(at.title)}`, description: brief(step ? at.body.join(' ') : `${base.summary} ${at.body[0]}`) };
 }
 
+// The name of a lesson with the words that people search for.
+const sought = /^(scaling|distributed-data|communication|db-internals|architecture)$/;
+const searchTitle = (id) => {
+  const title = plain(lessons[id].title);
+  if (/^LLD: /.test(title)) return `${title.slice(5)}: low-level design`;
+  if (/^(Design|How to) /.test(title)) return /interview/i.test(title) ? title : `${title}: system design`;
+  return sought.test(lessonMeta(id).module.id) ? `${title} in system design` : `${title}, explained`;
+};
+// The full text of a lesson: the page that search engines keep.
+function readPage(id) {
+  const base = lessons[id], meta = lessonMeta(id), scenes = base.steps.map((s) => s.scene);
+  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [] };
+  return { view: 'read', id, title: searchTitle(id), description: brief(`${base.summary} ${base.steps[0].body[0]}`), html: readHtml(lesson, meta, sceneSvg(scenes, scenes.length - 1), (id) => plain(lessons[id].title)) };
+}
+
 const buildable = new Set(allLessons.filter((l) => buildOf(lessons[l.id])).map((l) => l.id));
-// A description for search results: complete words, 155 letters or fewer.
-const brief = (text) => { const t = plain(text); return t.length > 155 ? `${t.slice(0, 154).replace(/\s+\S*$/, '')}…` : t; };
+// A description for search results, 155 letters or fewer: complete sentences when they fill the space, if not complete words.
+const brief = (text) => {
+  const t = plain(text).replace(/&lt;/g, '<').replace(/&gt;/g, '>'), whole = t.slice(0, 155).match(/^.*[.?!](?=\s|$)/)?.[0] || '';
+  if (whole.length >= 90) return whole;
+  return t.length > 155 ? `${t.slice(0, 154).replace(/\s+\S*$/, '')}…` : t;
+};
 const interviewText = {
   mocks: `${MOCK_PROMPTS.length} mock interview questions for system design, low-level design and AI. Each one goes phase by phase, with a timer and model answers.`,
   rubrics: 'What makes an answer weak, strong or excellent at each level, from new graduate to staff engineer. Includes the faults that interviewers look for.',
@@ -142,6 +162,11 @@ const interviewAbout = (id, sub) => {
   if (id === 'role') { const role = ROLE_TRACKS.find((r) => r.id === sub); return `Interview plan for ${role.title}: ${role.blurb}`; }
   if (id === 'mock') { const mock = MOCK_PROMPTS.find((m) => m.id === sub); return `Mock interview, ${mock.minutes} minutes: ${mock.prompt}`; }
   return interviewText[id] || 'Prepare for a system design interview: choose your target role, see the lessons that matter, and practice with timed mock questions.';
+};
+// A short first sentence says too little, so the question or the number of questions comes with it.
+const aboutExercise = ({ blurb, brief: story, ask, questions }) => {
+  if (plain(blurb).length >= 70) return blurb;
+  return questions ? `${questions.length} system design questions with answers and reasons: ${blurb}` : `${[].concat(story || blurb).join(' ')} ${ask || ''}`;
 };
 const views = {
   glossary: (id) => (id ? null : { title: 'System design glossary', description: `${words.length} system design and AI engineering words in plain English, from ACID to zero trust. Each one links to a lesson with a moving diagram.`, html: glossaryHtml(words, (id) => plain(lessons[id].title)), words: words.map((w) => [w.name, w.meaning]) }),
@@ -156,7 +181,7 @@ const views = {
     if (index < 0 || sub) return null;
     const found = exercises[index];
     const item = { ...(found.options ? withScenes(found) : found), index, next: { id: exercises[(index + 1) % exercises.length].id } };
-    return { title: `${plain(item.title)} · Practice`, description: brief(item.blurb), item, refs: refsOf(item) };
+    return { title: `${plain(item.title)} · Practice`, description: brief(aboutExercise(item)), item, refs: refsOf(item) };
   },
   blueprints(id, sub) {
     if (!id) return { title: 'Blueprints', description: 'See how real products grow from one server to millions of users. Move one slider and see which part to add at each size, and which part can wait.' };
@@ -197,7 +222,8 @@ export async function pageData(slug = []) {
   }
   const id = Object.hasOwn(LESSON_ID_MIGRATIONS, first) ? LESSON_ID_MIGRATIONS[first] : first;
   if (!Object.hasOwn(lessons, id) || !lessonMeta(id) || third) return null;
-  if (id !== first || second === undefined) return { redirect: `/${id}/${/^\d+$/.test(second) ? second : 1}` };
+  if (id !== first || second === undefined) return { redirect: `/${id}/${/^(\d+|all)$/.test(second) ? second : 1}` };
+  if (second === 'all') return readPage(id);
   if (!/^[1-9]\d?$/.test(second) || !lessons[id].steps[second - 1]) return null;
   return lessonPage(id, second - 1);
 }
@@ -225,7 +251,7 @@ export function pageHtml(page) {
 
 export const allPaths = () => [
   '/',
-  ...allLessons.flatMap((l) => lessons[l.id].steps.map((_, i) => `/${l.id}/${i + 1}`)),
+  ...allLessons.flatMap((l) => [`/${l.id}/all`, ...lessons[l.id].steps.map((_, i) => `/${l.id}/${i + 1}`)]),
   '/practice', ...exercises.map((e) => `/practice/${e.id}`),
   '/blueprints', ...Object.keys(blueprints).map((id) => `/blueprints/${id}`),
   '/cheatsheets', ...Object.keys(cheatsheets.sheets).map((id) => `/cheatsheets/${id}`),

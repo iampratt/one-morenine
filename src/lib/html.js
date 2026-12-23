@@ -55,6 +55,8 @@ const stageHtml = (parts) => `<section class="card stage">
           <div class="stage__legend" id="legend">${parts.legend || ``}</div>
         </section>`;
 const pageBody = ({ page = ``, borrowed }) => (borrowed ? page.replace(`id="${borrowed.into}"></div>`, () => `id="${borrowed.into}">${stageHtml(borrowed)}</div>`) : page);
+// The full text of a lesson belongs to Learn.
+export const navOf = (view) => (view === `read` ? `learn` : view);
 export const shellHtml = (view, parts) => `
   <div class="window"${view === `learn` ? `` : ` data-section="${view}"`}>
     <header class="topbar">
@@ -64,7 +66,7 @@ export const shellHtml = (view, parts) => `
         <span class="brand__name">One More <span>Nine</span></span>
       </a>
       <nav class="nav">
-        ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 17 })}<span>${e2.label}</span></a>`).join(``)}
+        ${vm.map((e2) => `<a class="nav__item ${e2.id === navOf(view) ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 17 })}<span>${e2.label}</span></a>`).join(``)}
       </nav>
       <button class="search" id="search-open" type="button" aria-label="Search the course" aria-keyshortcuts="Meta+K Control+K">
         ${icon(`search`, { size: 16, stroke: 2 })}
@@ -77,7 +79,7 @@ export const shellHtml = (view, parts) => `
     <div class="body">
       <aside class="sidebar" id="sidebar" aria-label="Course">
         <nav class="drawer-nav">
-          ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 16 })}<span>${e2.label}</span></a>`).join(``)}
+          ${vm.map((e2) => `<a class="nav__item ${e2.id === navOf(view) ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 16 })}<span>${e2.label}</span></a>`).join(``)}
         </nav>
         <div class="tree-root">
           <svg width="22" height="18" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4.3l2 2.2H17a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z" fill="currentColor"/></svg>
@@ -111,7 +113,7 @@ export const shellHtml = (view, parts) => `
 
 var Fm = { beginner: msg(`Beginner`), intermediate: msg(`Intermediate`), advanced: msg(`Advanced`) };
 export const headHtml = (e2, t2) => `
-    <div class="crumb">${t2.module.num}. ${tr(t2.module.title)} <span>/</span> ${tr(`Lesson {n} of {total}`, { n: t2.index, total: t2.of })}</div>
+    <div class="crumb">${t2.module.num}. ${tr(t2.module.title)} <span>/</span> ${tr(`Lesson {n} of {total}`, { n: t2.index, total: t2.of })} <span>/</span> <a href="/${e2.id}/all">Read as one page</a></div>
     <div class="lesson-head__row">
       <h1 class="title">${e2.title}</h1>
       <div class="tags">
@@ -157,6 +159,13 @@ var Km = (e2) => {
   return t2 ? `<figure class="guide__card">${t2}</figure>` : ``;
 };
 var qm = /^<(p|ul|ol|table|div|figure|pre|h\d)\b/i;
+// The text, the small chart and the note of one step.
+const noteHtml = ({ callout }) => callout ? `<div class="callout callout--${callout.kind}">
+         <div class="callout__icon">${icon(calloutKinds[callout.kind].icon, { size: 16, stroke: 2 })}</div>
+         <div><div class="callout__title">${tr(calloutKinds[callout.kind].title)}</div><p>${callout.text}</p></div>
+       </div>` : ``;
+const textHtml = (step) => `<div class="guide__body">${step.body.map((e3) => qm.test(e3) ? e3 : `<p>${e3}</p>`).join(``)}</div>`;
+export const bodyHtml = (step) => textHtml(step) + Km(step) + noteHtml(step);
 export const chipHtml = (lesson, step) => {
   const ask = lesson.coach?.tips?.[step]?.ask || lesson.coach?.lens?.ask || ``;
   return ask ? `${icon(`target`, { size: 12, stroke: 2.2 })}<span><b>Interview angle:</b> ${escapeHtml(ask.length > 62 ? `${ask.slice(0, 61).trimEnd()}…` : ask)}</span><em>I</em>` : ``;
@@ -164,14 +173,11 @@ export const chipHtml = (lesson, step) => {
 const checkHtml = ({ check }) => check ? `<div class="check-q" id="check-q"><div class="eyebrow">Check question</div><p>${check.q}</p><div class="opts">${checkOrder(check).map((i, n) => `<button class="opt" type="button" data-check="${i}"><span class="opt__key">${`ABCD`[n]}</span><span class="opt__text">${check.options[i]}</span></button>`).join(``)}</div><p class="check-q__note" id="check-note" role="status">Read each step and answer this question to complete the lesson.</p></div>` : ``;
 // A fixed order for each question, so the answer is not always in the same place.
 const checkOrder = ({ q, options }) => options.map((_, i) => [Math.imul(q.length * 31 + i + 1, 2654435761) >>> 0, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-const sourcesHtml = (lesson) => lesson.sources?.length ? `<div class="changes sources"><div class="eyebrow">Sources</div><ul>${lesson.sources.map(([title, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${escapeHtml(title)}</a></li>`).join(``)}</ul></div>` : ``;
+export const sourcesHtml = (lesson) => lesson.sources?.length ? `<div class="changes sources"><div class="eyebrow">Sources</div><ul>${lesson.sources.map(([title, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${escapeHtml(title)}</a></li>`).join(``)}</ul></div>` : ``;
 export const guideHtml = (e2, t2) => {
   let n2 = e2.steps[t2], r2 = e2.steps.length, a2 = chapters[n2.chapter], s2 = t2 === r2 - 1, c2 = nextLesson(e2.id), l2 = !!c2, d2, f2 = c2 ? tr(c2.title) : ``;
   d2 = s2 ? l2 ? f2.length <= 15 ? tr(`Next: {title}`, { title: f2 }) : f2 : tr(`Finish lesson`) : tr(`Next: {title}`, { title: e2.steps[t2 + 1].short });
-  let p2 = n2.callout ? `<div class="callout callout--${n2.callout.kind}">
-         <div class="callout__icon">${icon(calloutKinds[n2.callout.kind].icon, { size: 16, stroke: 2 })}</div>
-         <div><div class="callout__title">${tr(calloutKinds[n2.callout.kind].title)}</div><p>${n2.callout.text}</p></div>
-       </div>` : ``, m2 = n2.changes?.length ? `<div class="changes"><div class="eyebrow">${tr(`What changed`)}</div><ul>${n2.changes.map(Wm).join(``)}</ul></div>` : ``;
+  let m2 = n2.changes?.length ? `<div class="changes"><div class="eyebrow">${tr(`What changed`)}</div><ul>${n2.changes.map(Wm).join(``)}</ul></div>` : ``;
   return `
     <div class="guide__meta">
       <span class="eyebrow">${tr(`Step {n} / {total}`, { n: t2 + 1, total: r2 })}</span>
@@ -179,9 +185,7 @@ export const guideHtml = (e2, t2) => {
     </div>
     <div class="guide__content">
       <h2 class="guide__title">${n2.title}</h2>
-      <div class="guide__body">${n2.body.map((e3) => qm.test(e3) ? e3 : `<p>${e3}</p>`).join(``)}</div>
-      ${Km(n2)}
-      ${p2}
+      ${bodyHtml(n2)}
       ${s2 ? checkHtml(e2) + (e2.build ? `<a class="btn-ghost build-link" href="/build/${e2.id}">${icon(`layers`, { size: 15, stroke: 2.2 })}Build this design yourself</a>` : ``) + sourcesHtml(e2) : ``}
       ${m2}
       <button type="button" class="guide__coach-chip" id="coach-chip"${e2.coach?.tips?.[t2] || e2.coach?.lens ? `` : ` hidden`}>${chipHtml(e2, t2)}</button>

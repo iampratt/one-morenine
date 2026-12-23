@@ -137,6 +137,19 @@ const tests = {
     await page.click('#watch');
     assert.match(await page.locator('#watch').innerText(), /Autoplay/);
   },
+  async 'full text: from the lesson and back, canonical address, sitemap'(page) {
+    await page.goto(`${base}/caching/3`); await ready(page);
+    assert.match(await page.locator('link[rel=canonical]').getAttribute('href'), /\/caching\/all$/);
+    await page.click('#head .crumb a'); await page.waitForSelector('.rd h1');
+    assert.equal(new URL(page.url()).pathname, '/caching/all');
+    const steps = await page.locator('.rd__step').count(); assert.ok(steps > 5);
+    assert.ok(await page.locator('.rd__art svg').isVisible());
+    await page.locator('.rd__step').nth(4).click(); await ready(page);
+    assert.equal(new URL(page.url()).pathname, '/caching/5');
+    const map = await (await fetch(`${base}/sitemap.xml`)).text();
+    assert.ok(map.includes('/caching/all<') && !map.includes('/caching/3<') && map.includes('<lastmod>'));
+    assert.match(await (await fetch(`${base}/robots.txt`)).text(), /User-Agent: GPTBot/i);
+  },
   async 'glossary: search, empty result and lesson link'(page) {
     await page.goto(`${base}/glossary`); await page.waitForSelector('html:not(.is-starting) #gl-find');
     for (const width of [320, 340, 390, 1200, 1250, 1301, 1440, 1560, 1920]) { await page.setViewportSize({ width, height: 800 }); assert.ok(await page.evaluate(() => document.querySelector('#theme-btn').getBoundingClientRect().right <= innerWidth - 8 && Math.max(...['.nav', '.brand'].map((s) => document.querySelector(s).getBoundingClientRect().right)) <= document.querySelector('.search').getBoundingClientRect().left), `header fits at ${width}`); }
@@ -265,7 +278,7 @@ const tests = {
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width, height });
-      for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching', '/glossary']) {
+      for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching', '/glossary', '/caching/all']) {
         await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));
         assert(r.cls <= 0.05, `${width} ${path}: layout shift ${r.cls}`);
