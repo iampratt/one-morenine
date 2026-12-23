@@ -121,7 +121,7 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 .chip:before,:root[data-layout=desktop] .chip__label svg{display:none}
 .chip[data-level=good]{background:var(--green-tile)}.chip[data-level=warn]{background:var(--c-fbe5bd)}.chip[data-level=bad]{background:var(--c-fbebe7)}
 .chip .chip__value,.chip[data-level] .chip__value{font-size:20px;line-height:1.1;letter-spacing:-.02em;color:var(--ink)}
-.chip__label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.chip__label{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .stage__tools{top:14px;inset-inline-end:16px;gap:9px}
 .tool{height:36px;font-size:13.5px;background:var(--card)}
 .tool.is-on,.tool--watch.is-on{background:var(--sun)}

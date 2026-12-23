@@ -53,6 +53,13 @@ const tests = {
     await page.keyboard.press('i'); await page.keyboard.press('ArrowRight'); await page.waitForURL('**/net-http-evolution/2');
     assert.deepEqual(await shown(), [true, false], 'a new step starts with the lesson text');
   },
+  async 'number boxes keep their height when the values change'(page) {
+    await page.goto(`${base}/deep-modules/1`); await ready(page);
+    const height = () => page.evaluate(() => Math.round(document.querySelector('#hud .chip').getBoundingClientRect().height));
+    const before = await height();
+    await page.keyboard.press('ArrowRight'); await page.waitForFunction(() => document.querySelector('#hud .chip.is-changed')?.style.width);
+    assert.equal(await height(), before);
+  },
   async 'steps, back button and keyboard'(page) {
     await page.goto(`${base}/caching/3`); await ready(page);
     const before = await heading(page);
