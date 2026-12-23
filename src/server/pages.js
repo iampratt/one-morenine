@@ -133,15 +133,25 @@ async function lessonPage(id, step) {
 const buildable = new Set(allLessons.filter((l) => buildOf(lessons[l.id])).map((l) => l.id));
 // A description for search results: complete words, 155 letters or fewer.
 const brief = (text) => { const t = plain(text); return t.length > 155 ? `${t.slice(0, 154).replace(/\s+\S*$/, '')}…` : t; };
+const interviewText = {
+  mocks: `${MOCK_PROMPTS.length} mock interview questions for system design, low-level design and AI. Each one goes phase by phase, with a timer and model answers.`,
+  rubrics: 'What makes an answer weak, strong or excellent at each level, from new graduate to staff engineer. Includes the faults that interviewers look for.',
+  behavioral: 'Behavioral interview questions about outages, disagreements, unclear work and old code. Each one has hints for your story and the traps to avoid.',
+};
+const interviewAbout = (id, sub) => {
+  if (id === 'role') { const role = ROLE_TRACKS.find((r) => r.id === sub); return `Interview plan for ${role.title}: ${role.blurb}`; }
+  if (id === 'mock') { const mock = MOCK_PROMPTS.find((m) => m.id === sub); return `Mock interview, ${mock.minutes} minutes: ${mock.prompt}`; }
+  return interviewText[id] || 'Prepare for a system design interview: choose your target role, see the lessons that matter, and practice with timed mock questions.';
+};
 const views = {
   glossary: (id) => (id ? null : { title: 'System design glossary', description: `${words.length} system design and AI engineering words in plain English, from ACID to zero trust. Each one links to a lesson with a moving diagram.`, html: glossaryHtml(words, (id) => plain(lessons[id].title)), words: words.map((w) => [w.name, w.meaning]) }),
-  progress: (id) => (id ? null : { title: 'My progress', private: true }),
+  progress: (id) => (id ? null : { title: 'My progress', description: 'Your completed lessons, review list and notes. This browser keeps them.', private: true }),
   build(id, sub) {
     if (!id) return { title: 'Build it yourself: system design exercises', description: `${buildable.size} system designs to build yourself: add the parts, draw the arrows and check your work.`, html: listHtml(buildable) };
     return sub || !buildable.has(id) ? null : pageOf(lessons[id]);
   },
   practice(id, sub) {
-    if (!id) return { title: 'Practice' };
+    if (!id) return { title: 'Practice', description: `${exercises.length} short system design exercises: fix an incident, answer a quiz or estimate a size. Each one shows the result on a moving diagram.` };
     const index = exercises.findIndex((e) => e.id === id);
     if (index < 0 || sub) return null;
     const found = exercises[index];
@@ -149,19 +159,19 @@ const views = {
     return { title: `${plain(item.title)} · Practice`, description: brief(item.blurb), item, refs: refsOf(item) };
   },
   blueprints(id, sub) {
-    if (!id) return { title: 'Blueprints' };
+    if (!id) return { title: 'Blueprints', description: 'See how real products grow from one server to millions of users. Move one slider and see which part to add at each size, and which part can wait.' };
     const item = Object.hasOwn(blueprints, id) && blueprints[id];
     if (!item || (sub && !item.stages[sub - 1])) return null;
     return { title: `${plain(item.title)} · Blueprints`, description: brief(item.blurb), item, refs: refsOf(item) };
   },
   cheatsheets(id, sub) {
-    if (!id) return { title: 'Cheatsheets', html: cheatsheets.listHtml() };
+    if (!id) return { title: 'Cheatsheets', description: 'System design cheatsheets for a fast review: the numbers, the rules and the trade-offs of each topic on one page.', html: cheatsheets.listHtml() };
     const sheet = !sub && Object.hasOwn(cheatsheets.sheets, id) && cheatsheets.sheets[id];
     return sheet ? { title: `${plain(sheet.title)} · Cheatsheet`, description: brief(sheet.summary), html: cheatsheets.detailHtml(sheet) } : null;
   },
   interview(id, sub) {
     const known = !id || (!sub && ['mocks', 'rubrics', 'behavioral'].includes(id)) || (id === 'role' && ROLE_TRACKS.some((r) => r.id === sub)) || (id === 'mock' && MOCK_PROMPTS.some((m) => m.id === sub));
-    return known ? { refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
+    return known ? { description: brief(interviewAbout(id, sub)), refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
   },
 };
 const words = glossary(allLessons.map((l) => lessons[l.id]));
@@ -179,7 +189,7 @@ export async function pageData(slug = []) {
   if (Object.hasOwn(views, first)) {
     const data = views[first](second, third);
     if (!data) return null;
-    const page = { view: first, id: second || null, sub: third || null, description: 'Practice, blueprints, cheatsheets and interview preparation for software engineers.', ...data };
+    const page = { view: first, id: second || null, sub: third || null, ...data };
     if (!page.html && !page.item) {
       page.html = renderFixed(null, (ctx) => { const title = viewModules[first].show(ctx, page.id, page.sub); page.title ||= title; }).page;
     }

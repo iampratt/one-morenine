@@ -19,6 +19,14 @@ for (const path of paths) {
     for (const [, id, step] of html.matchAll(/href="\/([a-z][\w-]*)\/(\d+)"/g)) assert(page.lesson?.id === id || allPaths().includes(`/${id}/${step}`), `broken link /${id}/${step}`);
   } catch (error) { errors.push(`${path}: ${error.message}`); }
 }
+// The first part compares all pages that are not lesson steps.
+const described = new Map();
+if (part === 0) for (const path of allPaths()) {
+  const { view, description } = await pageData(path.split('/').filter(Boolean));
+  if (view === 'learn') continue;
+  if (described.has(description)) errors.push(`${path}: same description as ${described.get(description)}`);
+  described.set(description, path);
+}
 console.log(`${paths.length} pages, ${errors.length} errors`);
 errors.slice(0, 10).forEach((e) => console.log(e));
 process.exitCode = errors.length ? 1 : 0;

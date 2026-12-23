@@ -82,8 +82,8 @@ function renderOverview(ctx) {
     <header class="pg__head">
       <div>
         <div class="pg__crumb">Interview Prep</div>
-        <h1 class="pg__title">Calm, focused readiness</h1>
-        <p class="pg__sub">Pick one target role to see only what matters for it — zero wall of checklists. Every mock uses think-first phases so you practice answering before peeking. Every step inside every lesson also carries a step-specific Interview coach card — press <kbd>I</kbd> in any lesson.</p>
+        <h1 class="pg__title">Prepare for your interview</h1>
+        <p class="pg__sub">Choose your target role to see the lessons that matter for it. In each mock interview, you answer first and then compare with a model answer. Each lesson step also has an interview coach: press <kbd>I</kbd> in a lesson.</p>
       </div>
     </header>
 
@@ -149,7 +149,7 @@ function renderOverview(ctx) {
         <a class="card iv-card" href="/interview/mocks">
           <div class="iv-card__top"><span class="iv-pill iv-pill--violet">${icon('timer', { size: 12, stroke: 2.2 })} ${MOCK_PROMPTS.length} prompts</span><span class="muted-copy">${prog.doneMocks.size} done</span></div>
           <div class="iv-card__title">Phased Mock Prompts</div>
-          <div class="iv-card__desc">HLD, LLD, AI/GenAI, FDE, client, and debugging prompts split into 6 calm think-first phases with an optional timer.</div>
+          <div class="iv-card__desc">HLD, LLD, AI/GenAI, FDE, client, and debugging prompts in 6 phases. You answer first, then you see the model points. The timer is optional.</div>
           <div class="iv-card__foot"><span>Start a mock</span>${icon('arrowRight', { size: 14, stroke: 2.2 })}</div>
         </a>
         <a class="card iv-card" href="/interview/rubrics">
@@ -325,7 +325,7 @@ function renderMocksList(ctx, filter = 'All') {
             </div>
             <div class="iv-card__title">${esc(m.title)}</div>
             <div class="iv-card__desc">${esc(m.prompt)}</div>
-            <div class="iv-card__foot"><span>${m.phases.length} think-first phases</span>${icon('arrowRight', { size: 14, stroke: 2.2 })}</div>
+            <div class="iv-card__foot"><span>${m.phases.length} phases</span>${icon('arrowRight', { size: 14, stroke: 2.2 })}</div>
           </a>`;
         })
         .join('')}
