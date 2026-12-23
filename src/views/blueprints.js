@@ -94,10 +94,10 @@ function un() {
 
       <h3 class="bp__h3 bp__h3--add">${n(`sparkles`, { size: 13, stroke: 2.2 })}${l(t2 === 0 ? `What you run` : `New at this size`)}</h3>
       <ul class="bp-adds">
-        ${r2.adds.map((t3) => `<li class="bp-add" data-part="${t3.part}" role="button" tabindex="0">
+        ${r2.adds.map((t3) => `<li class="bp-add" data-part="${t3.part}">
               <span class="tile tile--green">${n(e2.parts[t3.part].icon, { size: 14, stroke: 2 })}</span>
               <div class="bp-add__text">
-                <div class="bp-add__head"><b>${ln(e2, t3)}</b>${tn(t3.see)}</div>
+                <div class="bp-add__head"><button type="button" class="bp-add__pick">${ln(e2, t3)}</button>${tn(t3.see)}</div>
                 <span>${t3.why}</span>
               </div>
             </li>`).join(``)}
@@ -202,7 +202,6 @@ function gn(e2, t2) {
     else if (t3.key === `End`) $(e2.stages.length - 1);
     else if (/^[1-9]$/.test(t3.key) && +t3.key <= e2.stages.length) $(t3.key - 1);
     else if (t3.key === `Escape` && Q.picked) mn(Q.picked);
-    else if ((t3.key === `Enter` || t3.key === ` `) && t3.target.closest?.(`.bp-add`)) mn(t3.target.closest(`.bp-add`).dataset.part);
     else return;
     t3.preventDefault();
   };

@@ -4,7 +4,8 @@ function beforePaint() {
   const read = (key) => { try { return JSON.parse(localStorage.getItem(`sdt:${key}`)); } catch { return null; } };
   const old = /^#\/([\w-]+(?:\/[\w-]+){0,2})\/?$/.exec(location.hash);
   if (old) location.replace(`/${old[1]}`);
-  if (read('theme') === 'dark') root.dataset.theme = 'dark';
+  // The choice of the reader wins over the theme of the system.
+  if ((read('theme') || (matchMedia('(prefers-color-scheme: dark)').matches && 'dark')) === 'dark') root.dataset.theme = 'dark';
   window.setLayout = () => {
     const w = innerWidth, h = innerHeight, zoom = Math.min(1.2, w / 1440, h / 860);
     root.dataset.layout = w >= 1200 && h >= 560 ? 'desktop' : w >= 960 && h >= 600 ? 'tablet' : 'stack';

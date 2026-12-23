@@ -200,7 +200,7 @@ function hp(e2, t2) {
 }
 export var Stage = class {
   constructor(e2) {
-    this.host = e2, this.svg = Ef(`svg`, { class: `stage-svg`, xmlns: Tf, preserveAspectRatio: `xMidYMid meet`, role: `img` }), this.svg.innerHTML = `
+    this.host = e2, this.svg = Ef(`svg`, { class: `stage-svg`, xmlns: Tf, preserveAspectRatio: `xMidYMid meet`, role: `group` }), this.svg.innerHTML = `
       <defs class="defs-theme">${themeSvg(svgDefs())}</defs>
       <defs>
         <radialGradient id="grid-fade" gradientUnits="userSpaceOnUse">
@@ -225,6 +225,10 @@ export var Stage = class {
       t3 !== this.size && (this.size = t3, this.refit());
     }).observe(e2);
     document.addEventListener(`visibilitychange`, () => this.wake());
+    // Traffic stops while the diagram is out of view. A step change still finishes.
+    this.inView = true, new IntersectionObserver((list) => {
+      this.inView = list.at(-1).isIntersecting, this.wake();
+    }, { rootMargin: `100px` }).observe(e2);
   }
   get paused() {
     return this._paused;
@@ -233,7 +237,7 @@ export var Stage = class {
     this._paused = value, this.wake();
   }
   busy() {
-    return !document.hidden && !!(this.anim || this.blend || !this._paused && (this.flows.length || this.packets.length));
+    return !document.hidden && !!(this.anim || this.blend || this.inView && !this._paused && (this.flows.length || this.packets.length));
   }
   // The frame loop runs only while something moves.
   wake() {
@@ -341,7 +345,10 @@ export var Stage = class {
     this.measure(), this.scenes = e2, this.plans = /* @__PURE__ */ new Map();
     let t2 = null;
     for (let n2 of e2) t2 = this.planFor(n2, t2), this.plans.set(n2, t2);
-    this.scene = e2[0], this.setCam(this.plans.get(e2[0]).cam);
+    this.scene = e2[0], this.name(e2[0]), this.setCam(this.plans.get(e2[0]).cam);
+  }
+  name(scene) {
+    this.svg.setAttribute(`aria-label`, sceneLabel(scene));
   }
   plan(e2) {
     return this.plans.has(e2) || this.plans.set(e2, this.planFor(e2, null)), this.plans.get(e2);
@@ -404,7 +411,7 @@ export var Stage = class {
     return this.view && !this.view.auto;
   }
   markView() {
-    this.host.classList.toggle(`is-zoomed`, !!this.held), this.onView?.(!!this.view);
+    this.host.classList.toggle(`is-zoomed`, !!this.held), this.onView?.(!!this.view, this.view?.out ? this.view.all : 0);
   }
   // On a phone, a step opens near its new parts, so that the names are at least 11 px high.
   phoneView(scene, plan, changed = []) {
@@ -414,7 +421,10 @@ export var Stage = class {
     const near = some(all.filter((id) => scene.entities[id].fresh || scene.entities[id].dead || scene.entities[id].heat > 0)) || some(changed.filter((id) => arts[id]?.solid)) || all.slice(0, 2);
     const points = near.flatMap((id) => arts[id].solid), middle = (n) => (Math.min(...points.map((p) => p[n])) + Math.max(...points.map((p) => p[n]))) / 2;
     const w = cam.w / k, h = cam.h / k, inside = (v, low, size, part) => Math.max(low + part / 2, Math.min(low + size - part / 2, v));
-    return { k, auto: true, cx: inside(middle(0), cam.x, cam.w, w), cy: inside(middle(1), cam.y, cam.h, h) };
+    const cx = inside(middle(0), cam.x, cam.w, w), cy = inside(middle(1), cam.y, cam.h, h);
+    const center = (id, n) => { const v = arts[id].solid.map((p) => p[n]); return (Math.min(...v) + Math.max(...v)) / 2; };
+    const out = all.filter((id) => Math.abs(center(id, 0) - cx) > w / 2 || Math.abs(center(id, 1) - cy) > h / 2).length;
+    return { k, auto: true, cx, cy, out, all: all.length };
   }
   zoomAt(e2, t2, n2) {
     let r2 = this.displayCam(), i2 = r2.x + e2 * r2.w, a2 = r2.y + t2 * r2.h, o2 = (this.view ? this.view.k : 1) * n2, s2 = this.cam.w / o2, c2 = this.cam.h / o2;
@@ -563,7 +573,7 @@ export var Stage = class {
       let i3 = this.addLink(t3, r3), a3 = Math.max(u2[r3.from] ?? 0, u2[r3.to] ?? 0, c2 + (o2.length ? Af.move * 0.6 : 0)) + 60 + p2 * 90;
       p2 += 1, i3.draw = 0, i3.tween = { from: 0, to: 1, key: `draw`, start: n2, delay: a3, dur: Af.draw }, d2 = Math.max(d2, a3 + Af.draw);
     }
-    this.scene = e2;
+    this.scene = e2, this.name(e2);
     let m2 = r2.cam, h2 = { ...this.displayCam() };
     this.clearView();
     let g2 = a2.length ? Af.exit * 0.4 : 0;

@@ -5,7 +5,7 @@ import { cardSvg, goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, markHtml,
 import { icon, iconShapes } from '../lib/icons.js';
 import { metrics } from '../lib/metrics.js';
 import { freshen } from '../lib/motion.js';
-import { Stage, sceneLabel } from '../lib/stage.js';
+import { Stage } from '../lib/stage.js';
 import { attachEntityInspector, createAutoPlay } from '../lib/stage-plus.js';
 import { addRefs, seedRandom } from '../views/env.js';
 import { createBreaker } from './breaker.js';
@@ -132,7 +132,6 @@ function showLesson(lesson, step, first) {
     stage.goTo(lesson.steps[step].scene);
     showMetrics(lesson, lesson.steps[step].metrics);
   }
-  labelStage(lesson.steps[step].scene);
   showSidebar();
   if (fresh) scrollToLesson(lesson.id);
   showTimeline(lesson, step);
@@ -140,6 +139,7 @@ function showLesson(lesson, step, first) {
   showCheck();
   if (fresh || step !== before) setCoach(false);
   renderCoach(coachContext, lesson, step);
+  fitFocus();
   document.title = `${plain(lesson.steps[step].title)} · ${plain(lesson.title)} · One More Nine`;
   const next = nextLesson(lesson.id);
   if (next) whenIdle(() => load(`/${next.id}/1`).catch(() => {}));
@@ -266,9 +266,11 @@ function showWord(word) {
 }
 
 // ---- Diagram names and keyboard access ----
-function labelStage(scene) {
-  stage.svg.setAttribute('aria-label', sceneLabel(scene));
-  stage.svg.setAttribute('role', 'group');
+// A box that scrolls must get the focus, so that the arrow keys can move it.
+function fitFocus() {
+  for (const el of document.querySelectorAll('#hud, #legend, #guide .guide__content')) {
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) el.tabIndex = 0; else el.removeAttribute('tabindex');
+  }
 }
 const inspectable = (type) => !['zone', 'panel', 'ring'].includes(type);
 function prepareEntity(ent) {
@@ -293,7 +295,7 @@ function showSidebar() {
       li.classList.toggle('is-current', l.id === id);
       a.classList.toggle('btn-pop', l.id === id);
       if (l.id === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-      if ((li.dataset.done === 'true') !== done) { li.dataset.done = done; li.querySelector('.lesson__markbox').innerHTML = markHtml(done); }
+      if ((li.dataset.done === 'true') !== done) { li.dataset.done = done; li.querySelector('.lesson__markbox').innerHTML = done ? markHtml() : ''; }
     }
     const row = one(`#progress li[data-mod="${m.id}"]`), check = row.querySelector('.check');
     check.classList.toggle('is-on', count === m.lessons.length);
@@ -375,6 +377,7 @@ function showView(view, at, data, first) {
   seedRandom(null);
   if (!keep && !first) { page.scrollTop = 0; toTop(); }
   showSidebar();
+  fitFocus();
   document.title = `${data.title} · One More Nine`;
 }
 function showPracticeProgress(view) {
@@ -433,6 +436,7 @@ function onResize() {
   fitHead();
   fitNumbers();
   stage.refit();
+  fitFocus();
 }
 function setDrawer(open) {
   if (open === root.classList.contains('is-drawer')) return;
@@ -600,7 +604,13 @@ function wire() {
     catch (error) { toast(error instanceof SyntaxError ? 'This file is not valid JSON.' : error.message, 'alert'); }
   };
   stage.onSwipe = (d) => { const n = state.step + d; if (state.view === 'learn' && state.lesson.steps[n]) { watch.stop(); goStep(state.lesson.id, n); } };
-  stage.onView = (zoomed) => { tool('#fit').hidden = !zoomed; };
+  stage.onView = (zoomed, parts) => {
+    const fit = tool('#fit');
+    fit.hidden = !zoomed;
+    fit.classList.toggle('tool--all', !!parts);
+    fit.lastElementChild.textContent = parts ? `See all ${parts}` : 'Fit';
+    if (parts) fit.setAttribute('aria-label', `See all ${parts} parts of the diagram`); else fit.removeAttribute('aria-label');
+  };
   stage.onCards = (shown) => root.classList.toggle('cards-inline', !shown);
   stage.onEntity = prepareEntity;
   addEventListener('resize', onResize);
@@ -677,5 +687,5 @@ export function start() {
   const same = sent.view === at.view && sent.id === at.id && (at.view === 'learn' ? sent.step === at.step : sent.sub === at.sub);
   whenIdle(() => startOffline().catch(() => {}));
   if (!same) { one('.sheet').insertBefore(stageBox, one('#timeline')); page.innerHTML = ''; setSection('learn'); }
-  route(same ? sent : null).then(takeLink).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
+  route(same ? sent : null).then(takeLink).then(() => { if (location.hash === '#search') { history.replaceState(null, '', location.pathname); openSearch(); } }).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
 }

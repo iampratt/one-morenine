@@ -7,8 +7,9 @@ import { folderIcon, icon } from './icons.js';
 import { calloutKinds, legendKinds, metrics } from './metrics.js';
 
 export const escapeHtml = (s) => String(s ?? ``).replace(/&/g, `&amp;`).replace(/</g, `&lt;`).replace(/>/g, `&gt;`).replace(/"/g, `&quot;`);
-var vm = [{ id: `learn`, label: msg(`Learn`), icon: `book` }, { id: `practice`, label: msg(`Practice`), icon: `settings` }, { id: `blueprints`, label: msg(`Blueprints`), icon: `window` }, { id: `cheatsheets`, label: msg(`Cheatsheets`), icon: `sheets` }, { id: `interview`, label: msg(`Interview`), icon: `target` }, { id: `glossary`, label: msg(`Glossary`), icon: `file` }];
-export const markHtml = (done) => icon(done ? `circleCheck` : `file`, { size: done ? 16 : 15, stroke: done ? 2 : 1.5, cls: `lesson__mark${done ? ` lesson__mark--done` : ``}` });
+export var vm = [{ id: `learn`, label: msg(`Learn`), icon: `book` }, { id: `practice`, label: msg(`Practice`), icon: `settings` }, { id: `build`, label: msg(`Build`), icon: `boxes` }, { id: `blueprints`, label: msg(`Blueprints`), icon: `window` }, { id: `cheatsheets`, label: msg(`Cheatsheets`), icon: `sheets` }, { id: `interview`, label: msg(`Interview`), icon: `target` }, { id: `glossary`, label: msg(`Glossary`), icon: `file` }];
+// The mark of a completed lesson. The style sheet draws the mark of the other lessons, because each page has the full list.
+export const markHtml = () => icon(`circleCheck`, { size: 16, stroke: 2, cls: `lesson__mark lesson__mark--done` });
 export const courseHtml = (current) => courseModules.map((e2) => `${TRACK_LABELS[e2.id] ? `<div class="track-label">${TRACK_LABELS[e2.id]}</div>` : ``}
       <section class="mod${e2.id === current?.module.id ? ` is-open` : ``}" data-mod="${e2.id}">
         <button class="mod__head" data-mod="${e2.id}" aria-expanded="${e2.id === current?.module.id}">
@@ -20,10 +21,8 @@ export const courseHtml = (current) => courseModules.map((e2) => `${TRACK_LABELS
         <div class="mod__body"><div class="mod__clip">
           <ul class="mod__lessons">
             ${e2.lessons.map((e3) => {
-    let now = e3.id === current?.id, n2 = `<span class="lesson__markbox">${markHtml(false)}</span><span class="lesson__title" title="${tr(e3.title)}">${tr(e3.title)}</span>`;
-    return `<li class="lesson${now ? ` is-current` : ``}" data-lesson="${e3.id}">
-                  <a${now ? ` class="btn-pop"` : ``} href="/${e3.id}/1">${n2}</a>
-                </li>`;
+    let now = e3.id === current?.id, n2 = `<span class="lesson__markbox"></span><span class="lesson__title">${tr(e3.title)}</span>`;
+    return `<li class="lesson${now ? ` is-current` : ``}" data-lesson="${e3.id}"><a${now ? ` class="btn-pop"` : ``} href="/${e3.id}/1">${n2}</a></li>`;
   }).join(``)}
           </ul>
         </div></div>

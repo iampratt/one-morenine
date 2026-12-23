@@ -5,6 +5,13 @@ import { env, rand } from './env.js';
 
 const SOLID = ['block', 'db', 'device', 'crowd', 'queue', 'ghost'];
 const nameOf = (e) => [].concat(e.label || []).join(' ').replace(/<[^>]+>/g, '').trim();
+// The first line of a label is the name. A later line that starts with a small letter or a number is a detail.
+const splitName = (e) => {
+  const lines = [].concat(e.label || []).map((l) => nameOf({ label: l })), at = lines.findIndex((l, i) => i && !/^\p{Lu}/u.test(l));
+  return at < 0 ? [lines.join(' ')] : [lines.slice(0, at).join(' '), lines.slice(at).join(' ')];
+};
+// Names that are clear in the lesson, but not in the list of parts.
+const CLEAR = { 'users see $25': 'users' };
 const pair = (a, b) => [a, b].sort().join('|');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const EXTRA = [
@@ -17,7 +24,7 @@ export function buildOf(lesson) {
   const { scene } = lesson.steps.at(-1), all = Object.entries(scene.entities).filter(([, e]) => SOLID.includes(e.type)), names = all.map(([, e]) => nameOf(e));
   const ids = new Set(all.map(([id]) => id)), links = Object.values(scene.links || {}).filter((l) => ids.has(l.from) && ids.has(l.to) && l.from !== l.to);
   if (all.length < 4 || names.some((n) => !n) || new Set(names).size < names.length || new Set(links.map((l) => pair(l.from, l.to))).size < 3) return null;
-  const parts = Object.fromEntries(all.map(([id, { tags, heat, dead, ...e }]) => [id, e])), spots = Object.values(parts).map((e) => [...middle(e), e.type === 'crowd' ? 1.5 : 1]);
+  const parts = Object.fromEntries(all.map(([id, { tags, heat, dead, ...e }]) => [id, CLEAR[nameOf(e)] ? { ...e, label: CLEAR[nameOf(e)] } : e])), spots = Object.values(parts).map((e) => [...middle(e), e.type === 'crowd' ? 1.5 : 1]);
   const [xs, ys] = [0, 1].map((k) => spots.map((s) => s[k])), key = [...lesson.id].reduce((n, c) => n + c.charCodeAt(0), 0);
   const mean = [xs, ys].map((v) => (Math.min(...v) + Math.max(...v)) / 2);
   for (const n of [0, 1]) {
@@ -53,7 +60,7 @@ export function show(ctx, id) {
   const { item, page, store } = ctx, { parts, links } = item, order = Object.keys(parts).map((k) => [rand(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const placed = new Set(), arrows = [];
   let from = null, tries = 0, solved = false, notes = '';
-  const name = (k) => esc(nameOf(parts[k]));
+  const name = (k) => esc(nameOf(parts[k])), partText = (k) => splitName(parts[k]).map((t, i) => (i ? ` <small>${esc(t)}</small>` : esc(t))).join('');
   page.innerHTML = `<div class="bp bld">
     <header class="bp__head"><div><a class="pg__back" href="/build">${icon('arrowLeft', { size: 14, stroke: 2.2 })}All designs</a><h1 class="bp__title">${item.title}</h1></div></header>
     <div class="bp__body"><div class="bp__main"><div class="bp__stage" id="bp-stage"></div></div>
@@ -75,7 +82,7 @@ export function show(ctx, id) {
     const say = solved ? '<b>Correct.</b> The traffic now goes through your design.' : from ? `Arrow from <b>${name(from)}</b>. Now choose the part that it goes to.` : placed.size < 2 ? 'Choose the parts that this design needs.' : 'To draw an arrow, choose a part in the diagram, then choose a second part.';
     side.innerHTML = `<p class="bld__say" role="status">${say}</p>${notes}
       ${solved ? `<p><a class="see" href="/${id}/${item.last}">${icon('play', { size: 8, stroke: 2.5 })}Open the step that explains it</a></p>` : `
-      <h2 class="bp__h3">Parts</h2><div class="bld__parts">${order.map((k) => `<button type="button" class="bld__part" data-part="${k}" aria-pressed="${placed.has(k)}">${name(k)}</button>`).join('')}</div>`}
+      <h2 class="bp__h3">Parts</h2><div class="bld__parts">${order.map((k) => `<button type="button" class="bld__part" data-part="${k}" aria-pressed="${placed.has(k)}">${partText(k)}</button>`).join('')}</div>`}
       <h2 class="bp__h3">Arrows</h2>${arrows.length ? `<ul class="bld__arrows">${arrows.map(([a, b], i) => `<li><span>${name(a)} → ${name(b)}</span>${solved ? '' : `<button type="button" data-cut="${i}" aria-label="Remove the arrow from ${name(a)} to ${name(b)}">${icon('close', { size: 13, stroke: 2.6 })}</button>`}</li>`).join('')}</ul>` : '<p class="my__empty">No arrows yet.</p>'}`;
     nav.innerHTML = solved ? `<button type="button" class="btn-ghost" data-do="again">Build it again</button><a class="btn-pop bp__grow" href="/build">Next design${icon('arrowRight', { size: 15, stroke: 2.2 })}</a>`
       : `${tries > 1 ? '<button type="button" class="btn-ghost" data-do="answer">Show the answer</button>' : '<button type="button" class="btn-ghost" data-do="again">Clear</button>'}<button type="button" class="btn-pop bp__grow" data-do="check">Check my design${icon('check', { size: 15, stroke: 2.4 })}</button>`;

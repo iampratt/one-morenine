@@ -20,6 +20,8 @@ const tests = {
     const send = (body) => fetch(`${base}/api/error`, { method: 'POST', body }).then((r) => r.status);
     assert.deepEqual(await Promise.all([send('{"message":"test report"}'), send('no json'), send(`{"message":"${'x'.repeat(5000)}"}`)]), [204, 400, 413]);
     await page.goto(`${base}/caching/1`); await ready(page);
+    const many = await Promise.all(Array.from({ length: 12 }, () => fetch(`${base}/api/error`, { method: 'POST', body: '{"message":"test report"}', headers: { 'x-forwarded-for': '192.0.2.7' } }).then((r) => r.status)));
+    assert.equal(many.filter((code) => code === 429).length, 2, 'too many reports from one address stop');
     const sent = page.waitForRequest('**/api/error');
     await page.evaluate(() => { Promise.reject(new Error('test report')); });
     assert.equal((await sent).postDataJSON().path, '/caching/1');
@@ -67,6 +69,7 @@ const tests = {
     await page.waitForSelector('.node-tip');
   },
   async 'views and search'(page) {
+    assert.equal((await fetch(`${base}/api/search?q=constructor`)).status, 200, 'a word that is also a name in JavaScript');
     await page.goto(`${base}/caching/3`); await ready(page);
     await page.mouse.move(900, 600); await page.waitForFunction(() => document.querySelector('.logo').style.getPropertyValue('--look-y')); // The eye in the logo follows the pointer.
     await page.click('.nav [data-nav=practice]'); await page.click('[data-ex=s-caching]'); await page.waitForSelector('[data-opt]');
@@ -129,7 +132,7 @@ const tests = {
   },
   async 'glossary: search, empty result and lesson link'(page) {
     await page.goto(`${base}/glossary`); await page.waitForSelector('html:not(.is-starting) #gl-find');
-    for (const width of [320, 340, 390, 1200, 1301, 1440]) { await page.setViewportSize({ width, height: 800 }); assert.ok(await page.evaluate(() => document.querySelector('#theme-btn').getBoundingClientRect().right <= innerWidth - 8 && Math.max(...['.nav', '.brand'].map((s) => document.querySelector(s).getBoundingClientRect().right)) <= document.querySelector('.search').getBoundingClientRect().left), `header fits at ${width}`); }
+    for (const width of [320, 340, 390, 1200, 1250, 1301, 1440, 1560, 1920]) { await page.setViewportSize({ width, height: 800 }); assert.ok(await page.evaluate(() => document.querySelector('#theme-btn').getBoundingClientRect().right <= innerWidth - 8 && Math.max(...['.nav', '.brand'].map((s) => document.querySelector(s).getBoundingClientRect().right)) <= document.querySelector('.search').getBoundingClientRect().left), `header fits at ${width}`); }
     await page.fill('#gl-find', 'quorum'); assert.equal(await page.locator('.gl__word:visible').count(), 1);
     await page.fill('#gl-find', 'zzzz'); assert.ok(await page.locator('.gl__none').isVisible());
     await page.fill('#gl-find', 'quorum'); await page.click('.gl__word:visible a'); await page.waitForURL(/\/[\w-]+\/\d+$/);
@@ -152,8 +155,12 @@ const tests = {
   },
   async 'build it yourself: wrong, then right'(page) {
     await page.goto(`${base}/build/load-balancing`); await page.waitForSelector('html:not(.is-starting) .bld__part');
+    assert.ok(await page.locator('.nav [data-nav=build].is-active').isVisible(), 'the menu shows Build');
+    const hint = () => page.evaluate(() => getComputedStyle(document.querySelector('#canvas'), '::after').content);
+    assert.match(await hint(), /Choose a part/);
     const { parts, links } = JSON.parse(await page.locator('#page-data').textContent()).item, ids = Object.keys(parts);
     for (const id of ids) await page.click(`[data-part="${id}"]`);
+    assert.equal(await hint(), 'none');
     await page.click('[data-do=check]');
     assert.match(await page.locator('.bld__faults').innerText(), /does not belong/);
     for (const id of ids.filter((x) => x.startsWith('extra'))) await page.click(`[data-part="${id}"]`);
@@ -176,6 +183,25 @@ const tests = {
     assert.equal(await page.locator('#iv-score').innerText(), '100%');
     await page.click('#iv-save'); await page.waitForSelector('#iv-start');
     assert.equal((await saved(page, 'mockScores'))['mock-url-shortener'].score, 100);
+  },
+  async 'system dark theme and the page for unknown addresses'(page) {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${base}/caching/3`); await ready(page); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.click('#theme-btn'); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    await page.reload(); await ready(page); assert.notEqual(await page.locator('html').getAttribute('data-theme'), 'dark', 'the choice of the reader wins');
+    await page.goto(`${base}/nope/1`); await page.waitForSelector('.lost');
+    for (const path of ['/practice', '/build', '/glossary', '/#search']) assert.ok(await page.locator(`.lost a[href="${path}"]`).isVisible(), path);
+    await page.goto('about:blank');
+    await page.goto(`${base}/#search`); await page.waitForSelector('.sx__input');
+  },
+  async 'phone: a button shows the parts that are out of view'(page) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${base}/caching/3`); await ready(page);
+    const out = () => page.evaluate(() => { const b = document.querySelector('#canvas').getBoundingClientRect(); return [...document.querySelectorAll('#canvas .ent[tabindex]')].filter((e) => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2; return x < b.left || x > b.right; }).length; });
+    assert.ok(await out() > 0);
+    assert.equal(await page.locator('#fit').innerText(), 'See all 4');
+    await page.click('#fit'); await page.waitForTimeout(600);
+    assert.equal(await out(), 0); assert.ok(await page.locator('#fit').isHidden());
   },
   async 'old links and saved place'(page) {
     await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
@@ -248,7 +274,7 @@ for (const [name, run] of Object.entries(tests)) {
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => e.message.includes('test report') || errors.push(e.message));
   // Firefox writes an error with an empty address when the page changes while the offline worker loads a file. The reader sees nothing.
-  page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && !m.text().includes('Failed to load ‘’. A ServiceWorker') && errors.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && !m.text().includes('Failed to load ‘’. A ServiceWorker') && !m.location().url.endsWith('/nope/1') && errors.push(m.text()));
   if (!name.includes('without')) await page.addInitScript(() => { window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
   try { await run(page, context); assert.deepEqual(errors, []); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}: ${error.message.slice(0, 400)}`); if (process.env.GITHUB_ACTIONS) console.log(`::error::${name}: ${error.message.slice(0, 400).replace(/\n/g, ' ')}`); }
   await context.close();
