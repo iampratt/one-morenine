@@ -384,8 +384,20 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 /* Six menu items need more room in the header */
 @media (1200px<=width<1560px){.nav{gap:2px;margin-inline-start:12px}.topbar .nav__item{padding-inline:10px}.topbar .nav__item.is-active{padding-inline:12px}.search{flex:0 1 250px;width:auto;min-width:0}.search__hint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
 #gl-find::placeholder{color:inherit;opacity:.7}
-@media (width<=380px){.brand__name{font-size:17px}.brand{gap:6px}}
 /* The logo is a 9 with an eye. The eye looks at the pointer and blinks. */
 .logo__eye{translate:var(--look-x,0) var(--look-y,0);transition:translate .12s;transform-origin:30px 23px}
 @media (prefers-reduced-motion:no-preference){.logo__eye{animation:logo-blink 6s infinite}.brand:hover .logo__eye{animation-duration:1.2s}}
 @keyframes logo-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+@media (width<=380px){.brand__name{font-size:15.5px}.brand{gap:5px}.logo{width:30px;height:30px}:root[data-layout=stack] .topbar{padding-inline:10px}:root:not([data-layout=desktop]) .menu-btn{margin-inline-end:7px}:root[data-layout=stack] .topbar .theme-btn{margin-inline-start:7px}}
+/* First page at night */
+:root[data-theme=dark] .window[data-section=start] .page{--ink:#fffaf0;color:#fffaf0;background:#1c2333}
+:root[data-theme=dark] :is(.ld-hero,.ld-ways){background:#1c2333}
+:root[data-theme=dark] .ld-hero :is(h1,.ld-hero__go p,.ld-up p){-webkit-text-stroke-color:#1c2333}
+:root[data-theme=dark] .ld-up .is-low b{color:#ff8d7e}
+:root[data-theme=dark] .ld-tape{background:#ffd84a;color:#000}
+:root[data-theme=dark] .ld-grow{background:color-mix(in oklab,var(--ground) 26%,#141a28)}
+:root[data-theme=dark] .ld-button{background:#28314a}
+:root[data-theme=dark] .ld-wall{background:#222a3f}:root[data-theme=dark] .ld-wall__row{border-color:#5a6688}
+:root[data-theme=dark] .ld-end{background:#54264a}
+:root[data-theme=dark] .ld-link{color:inherit}
+:root[data-theme=dark] .ld :is(a,button,input):focus-visible{outline-color:#fffaf0}

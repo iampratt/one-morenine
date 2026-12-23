@@ -37,7 +37,7 @@ Z 11111 00001 00010 00100 01000 10000 11111
 9 01110 10001 10001 01111 00001 00001 01110`.split('\n').map((line) => { const [ch, ...rows] = line.split(' '); return [ch, rows]; }));
 // Top, left side and right side of each colour.
 export const PAINT = [['#ff6a4d', '#c93d22', '#a32b13'], ['#a8d8ff', '#5ea6e0', '#3c82bd'], ['#ff9dc4', '#dd5f93', '#b53f71'], ['#5fe39a', '#2fae68', '#1d8a4e'], ['#ffffff', '#cfcfcf', '#9f9f9f'], ['#b5a4ff', '#7f69e0', '#5e48bd']];
-const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
+const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], NIGHT = ['#46547a', '#303b5a', '#222b44'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
 export const WORDS = ['1 MORE', 'NINE'];
 const TALL = 1.7, PAD = 26;
 
@@ -88,9 +88,10 @@ export function createField(canvas, { still, words = WORDS, texts = [], paints =
   function draw() {
     ctx.clearRect(0, 0, w, h);
     ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+    const floor = document.documentElement.dataset.theme === 'dark' ? NIGHT : FLOOR;
     for (const k of order) {
       if (k.z < 0.12 && !k.down) continue;
-      box(px(k.c, k.r), py(k.c, k.r) - k.fall * u, Math.max(k.z, 0.12), k.down ? DEAD : k.hot > 0 ? HOT : k.paint);
+      box(px(k.c, k.r), py(k.c, k.r) - k.fall * u, Math.max(k.z, 0.12), k.down ? DEAD : k.hot > 0 ? HOT : k.paint === FLOOR ? floor : k.paint);
     }
     for (const b of bits) box(b.x, b.y, b.s * 1.4, b.paint, b.s);
   }
