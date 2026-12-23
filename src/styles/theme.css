@@ -389,15 +389,29 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 @media (prefers-reduced-motion:no-preference){.logo__eye{animation:logo-blink 6s infinite}.brand:hover .logo__eye{animation-duration:1.2s}}
 @keyframes logo-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
 @media (width<=380px){.brand__name{font-size:15.5px}.brand{gap:5px}.logo{width:30px;height:30px}:root[data-layout=stack] .topbar{padding-inline:10px}:root:not([data-layout=desktop]) .menu-btn{margin-inline-end:7px}:root[data-layout=stack] .topbar .theme-btn{margin-inline-start:7px}}
-/* First page at night */
-:root[data-theme=dark] .window[data-section=start] .page{--ink:#fffaf0;color:#fffaf0;background:#1c2333}
-:root[data-theme=dark] :is(.ld-hero,.ld-ways){background:#1c2333}
-:root[data-theme=dark] .ld-hero :is(h1,.ld-hero__go p,.ld-up p){-webkit-text-stroke-color:#1c2333}
+/* First page at night: a dark city. Each colour becomes a light. */
+:root[data-theme=dark] .window[data-section=start]{--night:#0b0e1c}
+:root[data-theme=dark] .window[data-section=start] .page{--ink:#fffaf0;color:#fffaf0;background:var(--night)}
+:root[data-theme=dark] .window[data-section=start] .topbar{--ink:#fffaf0;background:var(--night);border-bottom-color:#ffd84a}
+:root[data-theme=dark] .window[data-section=start] .topbar :is(.brand__name,.brand__name span,.nav__item){color:#fffaf0}
+:root[data-theme=dark] .window[data-section=start] .topbar .nav__item:hover{color:#000}
+:root[data-theme=dark] :is(.ld-hero,.ld-ways,.ld-wall,.ld-end){background:var(--night)}
+:root[data-theme=dark] .ld-hero :is(h1,.ld-hero__go p,.ld-up p){-webkit-text-stroke-color:var(--night)}
 :root[data-theme=dark] .ld-up .is-low b{color:#ff8d7e}
-:root[data-theme=dark] .ld-tape{background:#ffd84a;color:#000}
-:root[data-theme=dark] .ld-grow{background:color-mix(in oklab,var(--ground) 26%,#141a28)}
-:root[data-theme=dark] .ld-button{background:#28314a}
-:root[data-theme=dark] .ld-wall{background:#222a3f}:root[data-theme=dark] .ld-wall__row{border-color:#5a6688}
-:root[data-theme=dark] .ld-end{background:#54264a}
+:root[data-theme=dark] .ld-tape{background:var(--night);border-color:#ffd84a}
+:root[data-theme=dark] .ld-grow{background:color-mix(in oklab,var(--ground) 15%,var(--night))}
+:root[data-theme=dark] .ld-grow h2 b{color:var(--ground);transition:color .45s}
+:root[data-theme=dark] .ld-grow__stage .stage{border:4px solid var(--ground)!important;box-shadow:10px 10px 0 color-mix(in oklab,var(--ground) 45%,#000)!important}
+:root[data-theme=dark] .ld-button{background:radial-gradient(circle at 50% 60%,#8f1500 0,#3a0c14 30%,var(--night) 62%);border-color:#000}
+:root[data-theme=dark] .ld-ways a{background:color-mix(in oklab,var(--ground) 17%,var(--night));border-color:var(--ground);color:#fffaf0;box-shadow:12px 12px 0 color-mix(in oklab,var(--ground) 45%,#000);transition:transform .14s,box-shadow .14s,background .14s,color .14s}
+:root[data-theme=dark] .ld-ways b{color:var(--ground)}
+:root[data-theme=dark] .ld-ways a:hover{background:var(--ground);color:#000;box-shadow:6px 6px 0 color-mix(in oklab,var(--ground) 45%,#000)}:root[data-theme=dark] .ld-ways a:hover b{color:#000}
+:root[data-theme=dark] .ld-ways a:active{box-shadow:0 0 0 #000}
+:root[data-theme=dark] .ld-wall{border-top-color:#2b3563}:root[data-theme=dark] .ld-wall__row{border-color:#2b3563}:root[data-theme=dark] .ld-wall__row h3{color:var(--key)}
+:root[data-theme=dark] .ld-wall a{background:color-mix(in oklab,var(--key) 15%,var(--night));border-color:var(--key);color:#fffaf0;box-shadow:0 6px 0 color-mix(in oklab,var(--key) 45%,#000)}
+:root[data-theme=dark] .ld-wall a:hover{background:var(--key);color:#000;box-shadow:0 11px 0 color-mix(in oklab,var(--key) 45%,#000)}:root[data-theme=dark] .ld-wall a:active{box-shadow:0 0 0 #000}
+:root[data-theme=dark] .ld-end{border-top-color:#2b3563}
+:root[data-theme=dark] .ld-end .ld-word i{color:var(--lit);text-shadow:0 .025em 0 color-mix(in oklab,var(--lit) 45%,#000),0 .05em 0 color-mix(in oklab,var(--lit) 45%,#000)}
+.ld-word i{--lit:#ffd84a}.ld-word i:nth-child(5n+2){--lit:#a8d8ff}.ld-word i:nth-child(5n+3){--lit:#ff9dc4}.ld-word i:nth-child(5n+4){--lit:#5fe39a}.ld-word i:nth-child(5n){--lit:#ff8d7e}
 :root[data-theme=dark] .ld-link{color:inherit}
 :root[data-theme=dark] .ld :is(a,button,input):focus-visible{outline-color:#fffaf0}

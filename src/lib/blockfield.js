@@ -37,7 +37,10 @@ Z 11111 00001 00010 00100 01000 10000 11111
 9 01110 10001 10001 01111 00001 00001 01110`.split('\n').map((line) => { const [ch, ...rows] = line.split(' '); return [ch, rows]; }));
 // Top, left side and right side of each colour.
 export const PAINT = [['#ff6a4d', '#c93d22', '#a32b13'], ['#a8d8ff', '#5ea6e0', '#3c82bd'], ['#ff9dc4', '#dd5f93', '#b53f71'], ['#5fe39a', '#2fae68', '#1d8a4e'], ['#ffffff', '#cfcfcf', '#9f9f9f'], ['#b5a4ff', '#7f69e0', '#5e48bd']];
-const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], NIGHT = ['#46547a', '#303b5a', '#222b44'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
+const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], NIGHT = ['#33406e', '#222b50', '#171d3a'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
+// At night, the top of a block stays bright and the sides go dark.
+const SKY = [11, 14, 28], dim = (hex, part) => `rgb(${SKY.map((v, i) => Math.round(v + (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) - v) * part))})`;
+const dark = new Map(PAINT.map((p) => [p, [p[0], dim(p[1], 0.62), dim(p[2], 0.5)]]));
 export const WORDS = ['1 MORE', 'NINE'];
 const TALL = 1.7, PAD = 26;
 
@@ -46,14 +49,15 @@ export function createField(canvas, { still, words = WORDS, texts = [], paints =
   let w = 0, h = 0, u = 10, ox = 0, oy = 0, order = [], frame = 0, last = 0, seen = true, pointer = null, touched = false, health = 100, pressed = null, outage = false;
   const key = (c, r) => c * 1000 + r;
   for (let c = -PAD; c < 36 + PAD; c++) for (let r = -PAD; r < 16 + PAD; r++) cells.set(key(c, r), { c, r, z: 0, v: 0, fall: 0, down: 0, base: 0, paint: FLOOR });
-  let solid = [];
+  let solid = [], letters = [];
   // Puts one or two words of six letters on the field. The blocks fall from the sky.
   function setWords(lines) {
     for (const k of cells.values()) Object.assign(k, { base: 0, paint: FLOOR, down: 0, wait: 0, fall: 0 });
     lines.forEach((word, line) => [...word].forEach((ch, i) => FONT[ch]?.forEach((row, y) => [...row].forEach((on, x) => {
-      if (on === '1') Object.assign(cells.get(key(i * 6 + x + Math.floor((36 - word.length * 6) / 2) + (lines.length > 1 ? line * 3 : 1), y + (lines.length > 1 ? line * 9 : 4))), { paint: paints[(i + line * 2) % paints.length], base: TALL });
+      if (on === '1') Object.assign(cells.get(key(i * 6 + x + Math.floor((36 - word.length * 6) / 2) + (lines.length > 1 ? line * 3 : 1), y + (lines.length > 1 ? line * 9 : 4))), { paint: paints[(i + line * 2) % paints.length], base: TALL, letter: line * 6 + i });
     }))));
     solid = [...cells.values()].filter((k) => k.base);
+    letters = [...new Set(solid.map((k) => k.letter))].map((id) => solid.filter((k) => k.letter === id)).map((own) => ({ own, c: own.reduce((n, k) => n + k.c, 0) / own.length, r: own.reduce((n, k) => n + k.r, 0) / own.length, paint: own[0].paint }));
     const now = performance.now();
     for (const k of solid) if (still()) k.z = k.base; else Object.assign(k, { z: k.base, v: 0, drop: 0, wait: now + 100 + k.c * 20 + k.r * 16 + Math.random() * 120, fall: 46 });
     if (still() && w) draw(); else wake();
@@ -85,13 +89,45 @@ export function createField(canvas, { still, words = WORDS, texts = [], paints =
     }
     ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(x, y - b - t); ctx.lineTo(x + a, y - t); ctx.lineTo(x, y + b - t); ctx.lineTo(x - a, y - t); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  function light(x, y, size, color, alpha) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.globalAlpha = alpha;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
+    g.addColorStop(0, color); g.addColorStop(1, `${color}00`);
+    ctx.fillStyle = g; ctx.fillRect(-size, -size, size * 2, size * 2); ctx.restore();
+  }
+  // The night ground: a street grid, the light of each letter and the lamp of the pointer.
+  function ground() {
+    const x = pointer ? px(pointer.c, pointer.r) : w / 2, y = pointer ? py(pointer.c, pointer.r) : h / 2, g = ctx.createRadialGradient(x, y, 0, x, y, 26 * u);
+    g.addColorStop(0, pointer ? '#8fa2f0' : '#3d4a85'); g.addColorStop(1, '#1b2242');
+    ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath();
+    for (let c = -PAD - 0.5; c < 36 + PAD; c += 2) { ctx.moveTo(px(c, -PAD), py(c, -PAD)); ctx.lineTo(px(c, 16 + PAD), py(c, 16 + PAD)); }
+    for (let r = -PAD - 0.5; r < 16 + PAD; r += 2) { ctx.moveTo(px(-PAD, r), py(-PAD, r)); ctx.lineTo(px(36 + PAD, r), py(36 + PAD, r)); }
+    ctx.stroke();
+    for (const l of letters) light(px(l.c, l.r), py(l.c, l.r), 9 * u, l.paint[0], 0.42 * l.own.filter((k) => !k.down && k.fall < 1).length / l.own.length);
+    if (pointer) light(x, y, 8 * u, '#ffe9a3', 0.3);
+  }
+  // Two windows on each side that no other block hides. Some go off and on again.
+  function windows(k, now) {
+    const x = px(k.c, k.r), y = py(k.c, k.r) - k.fall * u, t = k.z * u;
+    for (const side of [-1, 1]) {
+      const next = cells.get(side < 0 ? key(k.c - 1, k.r) : key(k.c, k.r + 1));
+      if (next?.base && !next.down) continue;
+      for (const row of [0, 1]) {
+        const a = x + side * u * 0.7, b = x + side * u * 0.3, top = y - t + t * (row ? 0.56 : 0.16), tall = t * 0.26;
+        ctx.fillStyle = Math.sin(k.c * 12.9 + k.r * 78.2 + row * 37 + side * 5 + now / 5000) > -0.45 ? '#ffe9a3' : '#10142a';
+        ctx.beginPath(); ctx.moveTo(a, top + u * 0.15); ctx.lineTo(b, top + u * 0.35); ctx.lineTo(b, top + u * 0.35 + tall); ctx.lineTo(a, top + u * 0.15 + tall); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
   function draw() {
     ctx.clearRect(0, 0, w, h);
+    const night = document.documentElement.dataset.theme === 'dark', now = performance.now();
+    if (night) ground();
     ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
-    const floor = document.documentElement.dataset.theme === 'dark' ? NIGHT : FLOOR;
     for (const k of order) {
       if (k.z < 0.12 && !k.down) continue;
-      box(px(k.c, k.r), py(k.c, k.r) - k.fall * u, Math.max(k.z, 0.12), k.down ? DEAD : k.hot > 0 ? HOT : k.paint === FLOOR ? floor : k.paint);
+      box(px(k.c, k.r), py(k.c, k.r) - k.fall * u, Math.max(k.z, 0.12), k.down ? DEAD : k.hot > 0 ? HOT : !night ? k.paint : k.paint === FLOOR ? NIGHT : dark.get(k.paint) || k.paint);
+      if (night && k.base && !k.down && k.z > 0.8) windows(k, now);
     }
     for (const b of bits) box(b.x, b.y, b.s * 1.4, b.paint, b.s);
   }
@@ -148,9 +184,11 @@ export function createField(canvas, { still, words = WORDS, texts = [], paints =
   const first = demo && setTimeout(() => { if (!touched && seen && !still()) hit({ c: 24, r: 8 }); }, 3600);
   canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerleave', leave); canvas.addEventListener('pointerdown', press); addEventListener('pointerup', release); addEventListener('pointercancel', release);
   document.addEventListener('visibilitychange', wake);
+  const theme = new MutationObserver(() => { if (w) draw(); });
+  theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
   const sizes = new ResizeObserver(size), sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); });
   setWords(words); sizes.observe(canvas); sight.observe(canvas); size(); wake();
-  return { setWords, stop() { clearTimeout(first); removeEventListener('pointerup', release); removeEventListener('pointercancel', release); cancelAnimationFrame(frame); frame = -1; sizes.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', wake); } };
+  return { setWords, stop() { clearTimeout(first); removeEventListener('pointerup', release); removeEventListener('pointercancel', release); cancelAnimationFrame(frame); frame = -1; theme.disconnect(); sizes.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', wake); } };
 }
 
 // Two lines of six letters from the text of the reader.
