@@ -355,7 +355,7 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 .ld-ways a:hover .is-bar{transform:translateY(calc(var(--i)*-7px))}.ld-ways a:hover .is-float{animation-duration:.4s}.ld-ways a:hover .is-flame{animation-duration:.25s}
 @keyframes ld-flame{to{transform:translateY(-13px)}}@keyframes ld-float{to{transform:translateY(-26px)}}@keyframes ld-tick{0%,16%,to{transform:none}8%{transform:translateY(-15px)}}
 .ld-word{display:inline-block;white-space:nowrap}.ld-word i{display:inline-block;font-style:normal;cursor:crosshair}.ld-word .is-hit{animation:ld-drop 1.5s cubic-bezier(.5,0,.8,.6)}
-@keyframes ld-drop{45%{transform:translateY(75vh) rotate(var(--turn));opacity:1}46%{transform:translateY(-90vh);opacity:0}50%{opacity:1}80%{transform:none}88%{transform:translateY(-16px)}to{transform:none}}.ld-end{overflow:clip}
+@keyframes ld-drop{45%{transform:translateY(100vh) rotate(var(--turn));animation-timing-function:step-end}46%{transform:translateY(-100vh)}80%{transform:none}88%{transform:translateY(-16px)}to{transform:none}}.ld-end{overflow:clip}
 .is-down .ld-button{animation:ld-shake .09s 8 alternate}@keyframes ld-shake{from{transform:translate(-7px,4px)}to{transform:translate(8px,-5px)}}
 :root[data-layout=stack] .ld-ways a{min-height:330px}:root[data-layout=stack] .ld-art{height:170px}
 @media (prefers-reduced-motion:reduce){.ld-art g,.is-down .ld-button{animation:none!important}}

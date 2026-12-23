@@ -191,6 +191,14 @@ const tests = {
     assert.match(await page.locator('#ld-count').innerText(), /^10,000,000$/);
     await page.click('#ld-kill'); await page.waitForSelector('.ld-down:not([hidden])'); await page.waitForSelector('.ld-why');
     assert.equal(await page.locator('.is-falling').count(), 0);
+    // A letter of the last line goes below the page and comes back from above. It must not show between the two.
+    const flash = await page.evaluate(() => {
+      const end = document.querySelector('.ld-end').getBoundingClientRect(), i = document.querySelectorAll('#ld-last i')[8]; i.style.setProperty('--turn', '40deg'); i.classList.add('is-hit');
+      const [fall] = i.getAnimations(); fall.pause();
+      const seen = [0.45, 0.4525, 0.455, 0.4575, 0.4599].filter((at) => { fall.currentTime = 1500 * at; const r = i.getBoundingClientRect(); return r.top < end.bottom && r.bottom > end.top; });
+      i.classList.remove('is-hit'); return seen;
+    });
+    assert.deepEqual(flash, [], 'a falling letter does not flash');
     await page.click('.nav [data-nav=practice]'); await page.waitForSelector('[data-ex]');
     await page.goBack(); await page.waitForSelector('.ld-hero');
     const ground = () => page.evaluate(() => getComputedStyle(document.querySelector('.ld-hero')).backgroundColor), day = await ground();
