@@ -55,11 +55,16 @@ const clash = (list, others) => {
 };
 
 const steps = [];
-for (const dx of [0, 8, -8, 16, -16, 26, -26, 38, -38, 52, -52]) for (const dy of [0, -7, 7, -14, 14, -21, 21, -28, 28, -36, 36]) steps.push([dx, dy]);
+for (const dx of [0, 8, -8, 16, -16, 26, -26, 38, -38, 52, -52, 66, -66, 80, -80]) for (const dy of [0, -7, 7, -14, 14, -21, 21, -28, 28, -36, 36]) steps.push([dx, dy]);
 steps.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
-// Finds a small move for the labels of each part, so that no label is on the text of another part.
-export function placeLabels(arts) {
+// A thin box round each line of an arrow.
+const lines = (points) => points.slice(1).map(([x, y], i) => { const [u, v] = points[i], l = Math.hypot(x - u, y - v) || 1, a = (y - v) / l, b = (u - x) / l; return [[u + a, v + b], [x + a, y + b], [x - a, y - b], [u - a, v - b]]; });
+
+// Finds a small move for the labels of each part, so that no label is on a block, on an arrow or on the text of another part.
+export function placeLabels(arts, paths = {}) {
+  const solids = Object.values(arts).map((art) => art.solid).filter(Boolean), arrows = Object.values(paths).flatMap(lines);
+  const covers = (q) => solids.reduce((sum, s) => { const d = depth(q, s); return d > 4 ? sum + 40 + d * 8 : sum; }, 0) + arrows.reduce((sum, a) => sum + (depth(q, a) > 0.5 ? 50 : 0), 0);
   const items = Object.entries(arts).map(([id, art]) => ({ id, body: textQuads(art.body), over: textQuads(art.over), at: [0, 0] }));
   for (let turn = 0; turn < 2; turn++) for (const it of items) {
     if (!it.over.pills.length) continue;
@@ -71,7 +76,7 @@ export function placeLabels(arts) {
       texts.push(...o.over.texts.map((q) => move(q, o.at)));
       pills.push(...o.over.pills.map((q) => move(q, o.at)));
     }
-    const cost = (at) => clash(it.over.pills.map((q) => grow(move(q, at))), texts) + clash(it.over.pills.map((q) => grow(move(q, at))), pills);
+    const cost = (at) => clash(it.over.pills.map((q) => grow(move(q, at))), texts) + clash(it.over.pills.map((q) => grow(move(q, at))), pills) + it.over.pills.reduce((sum, q) => sum + covers(move(q, at)), 0);
     let best = cost(it.at);
     if (!best) continue;
     for (const at of steps) {

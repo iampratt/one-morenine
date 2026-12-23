@@ -41,9 +41,10 @@ const SPREAD = { 'load-balancing': 1.06, stateless: 1.06, indexes: 1.06, pubsub:
 for (const [id, k] of Object.entries(SPREAD)) for (const step of lessons[id].steps) step.scene = spreadScene(step.scene, k);
 // Small moves of single parts, in pixels to the right and down, for the same reason.
 const MOVES = {
-  pubsub: { inv: [-14, -14] }, 'latency-throughput': { q: [56, 42], srv: [0, -14] }, 'batch-stream': { proc: [-28, 14] }, 'net-tcp-udp': { rq: [42, 0], r: [-28, -14] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
-  'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -21] }, 'frontend-architecture': { l: [0, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0] },
-  'iac-environments': { b: [-14, 14] }, 'design-chat': { notifier: [56, 28], chat: [0, -14], g2: [-14, 0] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] }, 'design-google-maps': { q: [30, 0] },
+  pubsub: { inv: [-14, -14], shoppers: [-14, 0], wait: [-28, 0] }, 'latency-throughput': { q: [56, 42], srv: [0, -14] }, 'batch-stream': { proc: [-28, 14], w1: [-28, 0], w2: [0, 14] }, sagas: { ho: [0, 14], fl: [-14, -14] }, 'net-tcp-udp': { c: [-14, 0], rq: [42, 0], r: [-28, -14] }, 'net-l4-l7-bgp': { p2: [0, -14] }, 'db-locks-vacuum': { m: [14, -21] },
+  'lld-patterns-core': { f: [0, -42] }, 'rag-hybrid-rerank': { b: [-28, -21] }, 'frontend-architecture': { l: [0, -14] }, 'browser-rendering': { c: [-42, -14] }, files: { jq: [0, 56] }, 'design-url-shortener': { k1: [14, 0], cache: [14, -28] }, 'design-news-feed': { k1: [14, 0], graph: [28, -7] },
+  'iac-environments': { b: [-14, 14], r: [0, 28] }, 'design-chat': { notifier: [98, 14], chat: [0, -14], g2: [7, 0], cara: [28, 14] }, 'design-youtube': { e1: [0, 14] }, 'design-fraud-detection': { v: [28, 0] }, 'design-google-maps': { q: [30, 0] },
+  stateless: { st: [28, -14], os: [28, -14] }, microservices: { mdb: [28, -14] }, encryption: { alice: [-42, 14], router: [-20, 0], db: [28, 0], kms: [28, 0] }, indexes: { root: [14, -21], b1: [42, -21], b2: [42, -21], b3: [42, -21] }, 'timeouts-retries': { shoppers: [-14, 0], order: [-6, 0], pay: [42, -7] }, cicd: { build: [7, -28], test: [21, 7], reg: [42, 14], stg: [42, 0], prod: [42, 0] },
 };
 for (const [id, moves] of Object.entries(MOVES)) for (const step of lessons[id].steps) step.scene = moveParts(step.scene, moves);
 
@@ -69,6 +70,9 @@ for (const [id, [k, ns]] of Object.entries(NAMES)) for (const step of lessons[id
   step.scene = k === 1 ? step.scene : spreadScene(step.scene, k);
   for (const e of Object.values(step.scene.entities)) e.ns = ns;
 }
+// More height, so that each arrow has a visible line. The values are the smallest that pass scripts/check-labels.mjs.
+const ROOM = { pubsub: 1.2, microservices: 1.06, 'batch-stream': 1.12, 'hardware-numbers': 1.2, sharding: 1.04, 'rate-limiting': 1.04, observability: 1.06, 'os-processes-threads': 1.12, 'os-virtual-memory': 1.04, 'net-tcp-udp': 1.06, 'net-http-evolution': 1.04, 'domain-modeling': 1.16, 'lld-parking-lot': 1.04, 'lld-elevator': 1.14, 'lld-splitwise': 1.12, 'db-query-planner': 1.04, 'db-locks-vacuum': 1.04, 'blameless-postmortems': 1.04, 'cloud-finops': 1.16, 'web-api-security': 1.08, 'supply-chain-security': 1.12, 'local-first-sync': 1.04, 'cdc-pipelines': 1.12, 'data-lakehouse': 1.14, 'pipeline-orchestration': 1.04, 'realtime-analytics': 1.04, 'llm-fundamentals': 1.16, 'llm-inference': 1.06, 'llm-serving-scale': 1.04, 'ai-routing-economics': 1.04, 'post-training-finetuning': 1.04, 'rag-hybrid-rerank': 1.18, 'multimodal-voice-ai': 1.06, 'mcp-multi-agent': 1.06, 'feature-stores': 1.16, 'api-integrations': 1.08, 'webhooks-sync': 1.16, 'enterprise-auth': 1.12, 'multi-tenancy': 1.04, 'customer-migrations': 1.12, 'containers-k8s': 1.04, 'cloud-networking': 1.16, 'iac-environments': 1.04, 'onprem-airgap': 1.04, 'fde-discovery': 1.14, 'vertical-slice': 1.08, 'production-hardening': 1.14, 'enterprise-security-review': 1.14, platformization: 1.16, 'design-youtube': 1.18, 'design-payments': 1.04, 'design-collab-docs': 1.14, 'design-notifications': 1.08, 'design-instagram': 1.04, 'design-rate-limiter': 1.16, 'design-google-maps': 1.04, 'design-web-crawler': 1.12, 'design-enterprise-copilot': 1.1, 'design-observability-platform': 1.06, 'design-customer-sync-hub': 1.08, 'first-principles-debugging': 1.04, 'spec-driven-ai': 1.12, 'avoiding-skill-decay': 1.04, 'technical-writing-rfcs': 1.12, 'engineering-judgment': 1.14, 'product-impact-leadership': 1.18 };
+for (const [id, k] of Object.entries(ROOM)) for (const step of lessons[id].steps) step.scene = spreadScene(step.scene, k);
 // A part that was not in the step before is new. The diagram shows it in green.
 for (const { steps } of Object.values(lessons)) steps.forEach(({ scene }, i) => {
   const before = steps[i - 1]?.scene.entities;
@@ -94,8 +98,10 @@ const withScenes = (s) => ({ ...s, start: { ...s.start, scene: sceneAt(s.start.s
 export const exercises = [...PRACTICE_CORE, ...EXTRA_PRACTICE, ...scenarios(lessons).map(withScenes)];
 const practiceRefs = Object.fromEntries(Object.values(exercises).map((x) => [`practice/${x.id}`, { title: x.title }]));
 addRefs(practiceRefs);
-const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14], cache: [-28, -14] }, 'bad-deploy': { lb: [14, -14] }, 'prompt-injection': { tool: [14, 14] }, 'pinned-state': { db: [0, -21] } };
+const PRACTICE_MOVES = { 'hot-shard': { app: [0, -14], cache: [-28, -14] }, 'bad-deploy': { users: [42, 21], lb: [14, 0] }, 'prompt-injection': { agent: [-42, -21], doc: [-28, -14], tool: [28, 42], mail: [28, 0] }, 'pinned-state': { db: [0, -21] } };
 for (const e of exercises) if (PRACTICE_MOVES[e.id]) for (const o of [e.start, ...(e.options || [])]) if (o?.scene?.entities) o.scene = moveParts(o.scene, PRACTICE_MOVES[e.id]);
+const PRACTICE_ROOM = { 'hot-shard': 1.12, 'bad-deploy': 1.1, 'ai-pr-bug': 1.1 };
+for (const e of exercises) if (PRACTICE_ROOM[e.id]) for (const o of [e.start, ...(e.options || [])]) if (o?.scene?.entities) o.scene = spreadScene(o.scene, PRACTICE_ROOM[e.id]);
 practiceView.exercises.splice(0, Infinity, ...exercises);
 // Without this, the Workers block hides the name of the storage.
 for (const stage of blueprints.saas.stages) stage.scene = moveParts(stage.scene, { w: [0, 56], q: [0, 56] });

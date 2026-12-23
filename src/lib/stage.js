@@ -21,6 +21,9 @@ function trimTo(points, art, gap, trim, lift = 0) {
   const crosses = near.slice(1).some(([u, v], i) => { const [x, y] = near[i]; for (let k = 0; k <= 40; k++) { const a = x + (u - x) * k / 40, b = y + (v - y) * k / 40; if (a > x0 - 3 && a < x1 + 3 && b > y0 && b < y1 + 3) return true; } return false; });
   return crosses ? trim(points, art.poly, gap) : near;
 }
+// The length of an arrow, and the least length that shows a line and not only the heads.
+export const lineLength = (points) => points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - points[i][0], y - points[i][1]), 0);
+export const roomFor = (link) => (link.heads === `both` ? 34 : 22);
 function depthOf(e2) {
   if (e2.type === `zone` || e2.type === `ring`) return -1e4;
   if (e2.type === `queue`) return -1e3;
@@ -267,13 +270,13 @@ export var Stage = class {
       let t3 = shapes[n3.type](n3);
       arts[e3] = t3, s2[e3] = t3.poly, l2(t3.bounds), n3.type === `zone` ? a2.push(t3.poly) : r2.push(t3.bounds), ip(n3, t3.poly, t3.bounds, i2);
     }
-    const placed = placeLabels(arts);
-    for (const q of placed.pills) l2([q[0][0] - 2, q[0][1] - 2, q[2][0] + 2, q[2][1] + 4]);
     let u2 = [], d2 = [], paths = {};
     for (let [t3, r3] of Object.entries(e2.links || {})) {
       let e3 = r3.pts.map((e4) => iso(...hp(e4, n2)));
       e3 = trimTo(e3, arts[r3.from], 3, trimStart, t2[r3.from]?.lift), r3.to && (e3 = trimTo(e3, arts[r3.to], r3.heads === `none` ? 3 : 4, trimEnd, t2[r3.to]?.lift)), paths[t3] = e3, u2.push(...Zf(e3)), r3.label && d2.push({ id: t3, pts: e3, t: r3.labelAt ?? 0.5, label: r3.label });
     }
+    const placed = placeLabels(arts, paths);
+    for (const q of placed.pills) l2([q[0][0] - 2, q[0][1] - 2, q[2][0] + 2, q[2][1] + 4]);
     for (let [e3, t3] of u2) r2.push([e3 - 3, t3 - 3, e3 + 3, t3 + 3]), l2([e3 - 3, t3 - 3, e3 + 3, t3 + 3]);
     let f2 = [], p2 = {}, solid = Object.entries(s2).filter(([k, poly]) => poly && ![`zone`, `ring`].includes(t2[k].type)).map(([, poly]) => poly);
     for (let e3 of d2) {

@@ -104,7 +104,7 @@ l b 2,0 green layers L2 + L3|4–12 ns
 m b 2,1 yellow component DRAM|100 ns
 n d 3,1 database NVMe · 100 µs
 h d 4,1 clock HDD · 10 ms
-w b 4,0 orange globe Other Region|70–150 ms
+w b 4.2,0 orange globe Other Region|70–150 ms
 c2 b 0,-1 blue cpu Core 2|writes B
 g b 1,2.3 purple sparkles GPU|tensor cores
 v b 2.3,2.3 green zap HBM3e|8 TB/s
@@ -197,7 +197,7 @@ m>n write 1.4
 p b 0,1 blue box Process A|own heap
 t b 1,0 green flow Thread 1|own stack
 t2 b 1,2 green flow Thread 2|own stack
-h d 1.2,1 layers shared heap
+h d 1.7,1 layers shared heap
 k b 2.4,1 orange settings Kernel|scheduler
 c b 3.6,0 yellow cpu Core 0|warm cache
 c2 b 3.6,2 yellow cpu Core 1|warm cache
