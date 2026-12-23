@@ -384,3 +384,4 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 /* Six menu items need more room in the header */
 @media (1200px<=width<1560px){.nav{gap:2px;margin-inline-start:12px}.topbar .nav__item{padding-inline:10px}.topbar .nav__item.is-active{padding-inline:12px}.search{flex:0 1 250px;width:auto;min-width:0}.search__hint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
 #gl-find::placeholder{color:inherit;opacity:.7}
+@media (width<=380px){.brand__name{font-size:17px}.brand{gap:6px}}

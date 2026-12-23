@@ -128,7 +128,7 @@ const tests = {
   },
   async 'glossary: search, empty result and lesson link'(page) {
     await page.goto(`${base}/glossary`); await page.waitForSelector('html:not(.is-starting) #gl-find');
-    for (const width of [1200, 1301, 1440]) { await page.setViewportSize({ width, height: 800 }); assert.ok(await page.evaluate(() => document.querySelector('#theme-btn').getBoundingClientRect().right <= innerWidth - 8 && document.querySelector('.nav').getBoundingClientRect().right <= document.querySelector('.search').getBoundingClientRect().left), `header fits at ${width}`); }
+    for (const width of [340, 390, 1200, 1301, 1440]) { await page.setViewportSize({ width, height: 800 }); assert.ok(await page.evaluate(() => document.querySelector('#theme-btn').getBoundingClientRect().right <= innerWidth - 8 && Math.max(...['.nav', '.brand'].map((s) => document.querySelector(s).getBoundingClientRect().right)) <= document.querySelector('.search').getBoundingClientRect().left), `header fits at ${width}`); }
     await page.fill('#gl-find', 'quorum'); assert.equal(await page.locator('.gl__word:visible').count(), 1);
     await page.fill('#gl-find', 'zzzz'); assert.ok(await page.locator('.gl__none').isVisible());
     await page.fill('#gl-find', 'quorum'); await page.click('.gl__word:visible a'); await page.waitForURL(/\/[\w-]+\/\d+$/);
