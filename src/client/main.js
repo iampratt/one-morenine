@@ -501,13 +501,16 @@ function toast(text, name = 'sparkles') {
   toastTimer = setTimeout(() => toastBox.classList.remove('is-on'), 2800);
 }
 
+// Starts the search server while the reader types. The number stops an answer from the cache.
+const wakeSearch = () => fetch(`/api/search?t=${Date.now()}`).catch(() => {});
 async function openSearch() {
   if (!search) {
+    wakeSearch();
     const get = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
     search = Promise.all([import('../lib/search.js'), get('/data/lessons')]).then(([{ createSearch }, start]) => createSearch({
       start, find: (q) => get(`/api/search?q=${encodeURIComponent(q.slice(0, 80))}`),
       getState: () => ({ lessonId: state.lesson?.id, step: state.step, done: state.done, recent: state.recent }),
-      onPick: (path) => go(path),
+      onPick: (path) => go(path), onOpen: wakeSearch,
     }));
     search.catch(() => { search = null; });
   }

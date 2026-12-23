@@ -8,7 +8,7 @@ export var searchKey = /Mac|iPhone|iPad/.test(navigator.platform || navigator.us
 var qp = [msg(`load balancer`), msg(`cache`), msg(`replication`), msg(`consistent hashing`), msg(`rate limit`), msg(`websocket`), msg(`sagas`), msg(`quorum`)];
 var dm = (e2, t2) => `/${e2}/${t2 + 1}`;
 var fm = (e2) => `${e2.num} · ${tr(e2.title)}`;
-export function createSearch({ getState: e2, onPick: t2, start: p2, find: a2 }) {
+export function createSearch({ getState: e2, onPick: t2, start: p2, find: a2, onOpen }) {
   let c2 = document.createElement(`div`);
   c2.className = `sx`, c2.hidden = true, c2.innerHTML = `
     <div class="sx__backdrop"></div>
@@ -132,7 +132,7 @@ export function createSearch({ getState: e2, onPick: t2, start: p2, find: a2 }) 
     let turn = ++ask, q = l2.value.trim();
     clearTimeout(timer), enter = false;
     if (!q) return m2 = null, te2();
-    d2.hidden = false;
+    d2.hidden = false, f2.textContent = tr(`Searching…`);
     timer = setTimeout(async () => {
       let answer = null;
       try { answer = await a2(q); } catch { answer = `error`; }
@@ -150,7 +150,7 @@ export function createSearch({ getState: e2, onPick: t2, start: p2, find: a2 }) 
   function ie2(e3 = ``) {
     if (_2) l2.select();
     else {
-      _2 = true, clearTimeout(v2), c2.hidden = false, l2.value = e3, look();
+      onOpen(), _2 = true, clearTimeout(v2), c2.hidden = false, l2.value = e3, look();
       c2.offsetWidth, c2.classList.add(`is-open`), l2.focus();
     }
   }
