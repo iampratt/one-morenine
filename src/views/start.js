@@ -124,8 +124,12 @@ export function show(ctx) {
 
   // The page leans with the scroll speed, and the lesson keys rise near the pointer.
   const all = page.firstElementChild, wall = page.querySelector('.ld-wall'), keys = [...wall.querySelectorAll('a')];
+  // Only visible parts lean. A value on the full page would make the browser compute each element again.
+  const leaning = [...page.querySelectorAll('.ld h2, .ld-ways a, .ld-wall__row h3, .ld-tape div')].map((el, i) => ({ el, turn: el.closest('.ld-tape') ? 0.4 : i % 2 ? -1.4 : 1 }));
+  const inView = new Set(), watcher = new IntersectionObserver((list) => { for (const e of list) { if (e.isIntersecting) inView.add(e.target); else { inView.delete(e.target); e.target.style.rotate = ''; } } }, { rootMargin: '80px' });
+  leaning.forEach(({ el }) => watcher.observe(el));
   let lean = 0, place = null, swing = 0, wave = 0, at2 = null;
-  const settle = () => { lean *= 0.88; if (Math.abs(lean) < 0.02) lean = 0; all.style.setProperty('--lean', lean.toFixed(3)); swing = lean ? requestAnimationFrame(settle) : 0; };
+  const settle = () => { lean *= 0.88; if (Math.abs(lean) < 0.02) lean = 0; for (const { el, turn } of leaning) if (inView.has(el)) el.style.rotate = lean ? `${(lean * turn).toFixed(3)}deg` : ''; swing = lean ? requestAnimationFrame(settle) : 0; };
   const tilt = () => { const top = all.getBoundingClientRect().top; if (place !== null && !still()) { lean = Math.max(-3.2, Math.min(3.2, lean + (place - top) / 160)); swing ||= requestAnimationFrame(settle); } place = top; };
   document.addEventListener('scroll', tilt, { capture: true, passive: true });
   const rise = () => {
@@ -136,7 +140,7 @@ export function show(ctx) {
   const over = (e) => { if (e.pointerType === 'touch' || still()) return; at2 = e.type === 'pointerleave' ? null : { x: e.clientX, y: e.clientY }; wave ||= requestAnimationFrame(rise); };
   wall.addEventListener('pointermove', over); wall.addEventListener('pointerleave', over);
   wall.addEventListener('pointerover', (e) => { const i = keys.indexOf(e.target.closest('a')); if (i >= 0) beep(NOTES[i % NOTES.length], NOTES[i % NOTES.length], 0.22, 'triangle', 0.12); });
-  stops.push(() => { document.removeEventListener('scroll', tilt, { capture: true }); cancelAnimationFrame(swing); cancelAnimationFrame(wave); });
+  stops.push(() => { document.removeEventListener('scroll', tilt, { capture: true }); watcher.disconnect(); cancelAnimationFrame(swing); cancelAnimationFrame(wave); });
 
   // The button takes the full page down. A replica then takes over.
   const kill = env.one('#ld-kill'), down = env.one('#ld-down');
