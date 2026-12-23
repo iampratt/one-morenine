@@ -20,6 +20,7 @@ The names of the parts are below the blocks. `node scripts/check-labels.mjs` fin
 |---|---|
 | `app/` | Routes: the pages, `/data/…` (page data as JSON) and the sitemap |
 | `src/server/pages.js` | Finds the data of an address and makes its HTML |
+| `src/server/search.js` | The search. It reads `search-index.js`, which `npm run index` makes. `npm run dev` and `npm run build` do this first. Git does not keep the file |
 | `src/content/` | Lessons, exercises, questions, sources. No code |
 | `src/lib/` | Diagram engine (`stage.js`), HTML templates, icons |
 | `src/views/` | Practice, Blueprints, Cheatsheets, Interview |
