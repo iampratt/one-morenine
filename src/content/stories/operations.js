@@ -24,7 +24,7 @@ c>p2 poison 1.4
 2 +g
 cut c>p1 c>p2
 link g>p1 g>p2
-g #g same bytes everywhere
+g #g same digest
 p1 = Cloud|same image
 p2 = Customer|same image
 c>g write 1.6

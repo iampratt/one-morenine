@@ -96,7 +96,7 @@ const deepModules = lesson(
       chapter: 'solution',
       title: 'Deep modules pack rich power behind tiny interfaces',
       body: [
-        'Think of a tall, narrow iceberg: a tiny API on top, substantial machinery below. Unix file I/O is the gold standard — five verbs (<code>open</code>, <code>read</code>, <code>write</code>, <code>lseek</code>, <code>close</code>) conceal page caches, disk scheduling, permissions, and crash-safe journaling.',
+        'Think of a tall, narrow iceberg: a tiny API on top, substantial machinery below. Unix file I/O is the gold standard — five verbs (<code>open</code>, <code>read</code>, <code>write</code>, <code>lseek</code>, <code>close</code>) conceal page caches, disk scheduling, and permissions. Durability is not hidden: you must call <code>fsync</code>.',
         'Measure module value by <b>benefit delivered minus interface cost</b>.',
       ],
       changes: ['+ Narrow, high-leverage interface', '+ Rich internals hidden below'],
@@ -164,7 +164,7 @@ const deepModules = lesson(
       chapter: 'technique',
       title: 'Pull complexity downward so callers stay simple',
       body: [
-        'It is far better for one module author to solve a tricky problem once than for twenty callers to handle it poorly. Choose sensible defaults internally — like automatic retry with jitter or connection pooling — instead of dumping 14 configuration flags onto every consumer.',
+        'It is far better for one module author to solve a tricky problem once than for twenty callers to handle it poorly. Choose sensible defaults internally — like connection pooling, or retry with jitter (random delay) for idempotent requests (GET, or with an idempotency key) — instead of dumping 14 configuration flags onto every consumer.',
         'Only expose a knob when callers genuinely know something the module cannot.',
       ],
       changes: ['~ Defaults & retries moved inside'],
@@ -543,7 +543,7 @@ const lldSolid = lesson(
       chapter: 'problem',
       title: 'LSP breaks when subtypes lie about their contract',
       body: [
-        'Classic <span class="term">Liskov Substitution</span> bug: <code>Square extends Rectangle</code> overrides <code>setWidth(w)</code> to mutate height too, breaking callers expecting <code>area === w * h</code>.',
+        'Classic <span class="term">Liskov Substitution</span> bug: <code>Square extends Rectangle</code> overrides <code>setWidth(w)</code> to mutate height too, breaking callers that call <code>setWidth(5)</code>, then <code>setHeight(4)</code>, and expect area 20 (they get 16).',
         'Backend twin: <code>ReadOnlyFile extends File</code> throwing <code>UnsupportedOperationException</code> inside <code>write()</code>. Callers can no longer trust the base type.',
       ],
       metrics: { rework: 'high', forkCount: 'many', coupling: 'tight', quality: 'broken' },
@@ -727,7 +727,7 @@ const lldSolid = lesson(
       title: 'Spot over-abstraction: wait for the Rule of Three',
       body: [
         'Over-applying SOLID spawns <code>IUserFactoryProvider</code> soup — 28 files for one implementation nobody can trace. Every extra interface adds indirection tax.',
-        'Follow the <b>Rule of Three</b>: introduce an interface only for <b>(1)</b> external I/O (DB, HTTP, clock), <b>(2)</b> a volatile business policy, or <b>(3)</b> two real implementations today.',
+        'Follow the <b>Rule of Three</b>: wait for the third similar case before you extract a shared abstraction. Separately, a port (interface) is worth it at external I/O or a volatile business policy.',
       ],
       callout: {
         kind: 'insight',
@@ -741,7 +741,7 @@ const lldSolid = lesson(
           card: panel({ x: 0, y: -9 }, 'When an Interface Earns Its Keep', [
             '= External I/O: DB, HTTP, clock, queue',
             '= Volatile rule: fees, ranking, discounts',
-            '= 2+ concrete implementations right now',
+            '= Shared abstraction: third similar case',
             '! Skip for DTOs & single-impl glue',
           ], { icon: 'scale', w: 250 }),
         },
@@ -1343,8 +1343,8 @@ const refactoringLegacy = lesson(
       chapter: 'technique',
       title: 'Extract & Override isolates hidden singletons in 3 lines',
       body: [
-        'If a constructor calls <code>new SmsGateway()</code> or <code>Date.now()</code> directly, extract that single expression into a protected helper (<code>makeGateway()</code>). In your test file, subclass the legacy class and override just that one method to return a fake.',
-        'Zero production signature changes — instant testability.',
+        'If a method calls <code>new SmsGateway()</code> or <code>Date.now()</code> directly, extract that single expression into a protected helper (<code>makeGateway()</code>). In your test file, subclass the legacy class and override just that one method to return a fake.',
+        'For calls in a constructor, pass the object in instead (Parameterize Constructor): an override there is unsafe or ignored.',
       ],
       metrics: { defectEsc: 'caught', confidence: 'proven', rework: 'low', quality: 'verified' },
       scene: {
@@ -1641,7 +1641,7 @@ const lldPatternsCore = lesson(
       title: 'Decorator stacks behaviors with zero subclass explosion',
       body: [
         'Avoid inventing <code>RetryingLoggedCachedClient</code> subclasses for every combo. A <span class="term">Decorator</span> implements the <b>exact same interface</b> it wraps, adding one layer — retries, timeouts, metrics, or caching — so behaviors stack cleanly like Russian dolls.',
-        'Order matters: put <code>Retry</code> outside <code>Timeout</code>, not inside.',
+        'Put a per-attempt <code>Timeout</code> inside <code>Retry</code>, and one total deadline outside it. Retry only idempotent calls (safe to repeat).',
       ],
       changes: ['+ Composable middleware stack'],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'small', quality: 'verified' },
@@ -2342,7 +2342,7 @@ const lldParkingLot = lesson(
       title: 'Entry issues ticket; Exit pays idempotently then frees',
       body: [
         '<b>Entry:</b> validate lot open → allocate & atomically mark spot <code>OCCUPIED</code> → persist <code>Ticket</code> → decrement board count → open barrier.',
-        '<b>Exit:</b> calculate fee → charge payment with <code>idempotencyKey = ticketId</code> → <i>only on success</i> mark ticket <code>PAID</code>, push spot back to heap, emit Observer event, lift gate.',
+        '<b>Exit:</b> calculate fee → charge (one key per attempt: <code>ticketId</code> + attempt number) → <i>only on success</i> mark ticket <code>PAID</code> (once only), free the spot, notify observers, lift gate.',
       ],
       metrics: { doubleBook: '0', p95: 8, coupling: 'isolated', quality: 'verified' },
       scene: {
@@ -2630,7 +2630,7 @@ const lldElevator = lesson(
       chapter: 'solution',
       title: 'Min-Heap & Max-Heap (TreeSets) power O(log n) LOOK dispatch',
       body: [
-        'Give each car two sorted sets/heaps: <code>upSet</code> (min-heap for floors ≥ current going UP) and <code>downSet</code> (max-heap for floors ≤ current going DOWN), plus <code>pendingNextSweep</code> for requests already behind the car.',
+        'Give each car two sorted sets/heaps: <code>upSet</code> (min-heap: UP calls ahead) and <code>downSet</code> (max-heap: all DOWN calls), plus <code>pendingNextSweep</code> for UP calls behind. The car turns at the furthest stop of either set.',
         'Sorted sets deduplicate repeated button mashing and yield the next stop in <b>O(log n)</b> with zero wasted sweeps.',
       ],
       changes: ['+ upMinHeap / downMaxHeap (TreeSet)', '+ pendingNextSweep buffer'],
@@ -2642,10 +2642,10 @@ const lldElevator = lesson(
           dn: db(4, 0, { r: 1.7, h: 34, glyph: 'listOrdered', label: 'downMax [2, 1]' }),
           nxt: db(4, 9, { r: 1.6, h: 30, glyph: 'clock', label: 'pendingNextSweep' }),
           card: panel({ x: 14, y: -1 }, 'Why Two Heaps?', [
-            '= Insert/dedupe: O(log n)',
-            '= Next stop peek: O(1) / pop O(log n)',
-            '= Zero shaft reversals mid-sweep',
-            '# Behind-car call -> pendingNextSweep',
+            '= upSet: UP calls ahead; downSet: DOWN calls',
+            '= Insert/pop O(log n); peek O(1)',
+            '= Turn at the furthest stop of either set',
+            '# UP call behind -> pendingNextSweep',
           ], { icon: 'layers', w: 205 }),
         },
         links: {
@@ -2661,7 +2661,7 @@ const lldElevator = lesson(
       chapter: 'technique',
       title: 'Step-by-step LOOK sweep: zero trips to an empty roof',
       body: [
-        'Car starts at <b>F3 moving UP</b>; requests arrive for <code>{F5, F9, F2, F7, F4}</code>. <code>upMin</code> holds <code>[4, 5, 7, 9]</code>; <code>downMax</code> holds <code>[2]</code>. The car visits <code>3→4→5→7→9</code>.',
+        'Car starts at <b>F3 moving UP</b>; UP calls arrive at <code>F4, F5, F7, F9</code> and a DOWN call at <code>F2</code>. <code>upMin</code> holds <code>[4, 5, 7, 9]</code>; <code>downMax</code> holds <code>[2]</code>. The car visits <code>3→4→5→7→9</code>.',
         'Unlike strict <b>SCAN</b> (which climbs empty to top floor F20), <span class="term">LOOK</span> reverses right at F9 and serves F2 next.',
       ],
       metrics: { p95: 11, rework: 'low', coupling: 'isolated', quality: 'verified' },
@@ -2713,7 +2713,7 @@ const lldElevator = lesson(
       chapter: 'technique',
       title: 'Door, weight, and emergency interrupts preempt normal loops',
       body: [
-        'Model hardware safety as highest-priority guards: an <b>obstacle sensor</b> reopens closing doors, an <b>overweight sensor</b> halts motion and sounds alert, and <b>fire/emergency recall</b> drains queued stops and sends every car straight to ground floor with doors open.',
+        'Model hardware safety as highest-priority guards: an <b>obstacle sensor</b> reopens closing doors, an <b>overweight sensor</b> halts motion and sounds alert, and <b>fire/emergency recall</b> drains queued stops and sends every car nonstop to the recall floor (or an alternate floor if the fire is there), then opens and holds the doors.',
         'Safety checks sit outside the Strategy layer so no policy can bypass them.',
       ],
       metrics: { p95: 10, rework: 'low', coupling: 'isolated', quality: 'guarded' },
@@ -2721,7 +2721,7 @@ const lldElevator = lesson(
         entities: {
           s1: block(-11, 0, { s: 3.4, h: 34, color: 'yellow', glyph: 'window', label: ['Obstacle', 'reopen door'] }),
           s2: block(0, 0, { s: 3.4, h: 34, color: 'orange', glyph: 'gauge', label: ['Max Weight', 'block motion'] }),
-          s3: block(11, 0, { s: 3.6, h: 38, color: 'orange', glyph: 'siren', label: ['Fire Recall', 'preempt to F1'], tags: [{ text: 'highest priority', tone: 'red' }] }),
+          s3: block(11, 0, { s: 3.6, h: 38, color: 'orange', glyph: 'siren', label: ['Fire Recall', 'to recall floor'], tags: [{ text: 'highest priority', tone: 'red' }] }),
         },
         links: {
           a: link('s1', 's2', ['s1', 's2'], { style: 'dashed' }),
@@ -2790,7 +2790,7 @@ const lldElevator = lesson(
             '= Invariant: never skip queued floor in path',
             '= Invariant: every accepted call gets served',
             '= Edge: duplicate hall presses deduped',
-            '= Edge: overweight halts; fire recalls F1',
+            '= Edge: overweight halts; fire recalls to safe floor',
             '= Load: 1k concurrent presses -> 0 lost',
           ], { icon: 'listChecks', w: 268 }),
         },
@@ -3347,7 +3347,7 @@ const lldSplitwise = lesson(
           g: block(-10, 0, { s: 4.0, h: 44, color: 'green', glyph: 'zap', label: ['Greedy Heaps', 'O(n log n) default'] }),
           np: block(10, 0, { s: 4.0, h: 40, color: 'purple', glyph: 'sigma', label: ['Exact Min', 'NP-hard · n ≤ 15'] }),
           card: panel({ x: 0, y: -9 }, 'Greedy vs Optimal', [
-            '= Example: {-6, -4, +5, +5} vs disjoint pairs',
+            '= {-7,-6,+2,+5,+6}: greedy 4 moves, best 3',
             '= Greedy: fast, deterministic, <= n - 1 txns',
             '! Exact:  O(2^n) bitmask DP; small groups only',
           ], { icon: 'scale', w: 260 }),

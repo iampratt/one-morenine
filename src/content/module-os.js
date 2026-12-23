@@ -27,7 +27,7 @@ const osProcessesThreads = makeLesson(
   [['req', 'work / syscall'], ['res', 'ready / reply'], ['ping', 'context switch'], ['slow', 'thrashing']],
   [
     { text: 'Processes isolate virtual memory; threads share the heap', step: 0 },
-    { text: 'Goroutines & coroutines shrink stacks to ~2 KB for massive scale', step: 2 },
+    { text: 'Goroutines and virtual threads use ~2 KB stacks for massive scale', step: 2 },
     { text: 'User space vs kernel space traps cost 100–500 ns per syscall', step: 4 },
     { text: 'Context switching pollutes L1/L2/TLB caches and stalls CPUs', step: 7 },
     { text: 'Match multi-process, thread pools, or M:N schedulers to workload', step: 10 },
@@ -91,11 +91,11 @@ const osProcessesThreads = makeLesson(
     {
       short: 'Proc vs green', chapter: 'insight', title: 'Process vs OS thread vs green thread (2 KB stack)',
       body: [
-        'OS threads reserve <b>1–8 MB</b> stacks and depend on the kernel scheduler — 100k threads exhaust RAM.',
-        '<b>Goroutines</b>, virtual threads, and async tasks multiplex <b>~2 KB growable user-space stacks</b> onto a few OS threads (M:N), serving 100k+ concurrent I/O tasks easily.',
+        'OS threads each reserve <b>1–8 MB</b> of address space for a stack. RAM is used only for touched pages, but 100k threads still strain memory, thread limits and the scheduler.',
+        '<b>Goroutines</b> and virtual threads use small growable stacks (~2 KB at start); async tasks keep only their saved state. Many tasks share a few OS threads (M:N).',
       ],
-      callout: { kind: 'tip', text: '100k goroutines × 2 KB ≈ 200 MB vs 100k OS threads × 2 MB ≈ 200 GB.' },
-      changes: ['+ M:N user-space scheduler', '~ Stack size: 2 MB → 2 KB (1,000× smaller)'],
+      callout: { kind: 'tip', text: '100k goroutines × 2 KB ≈ 200 MB. 100k OS threads × 2 MB reserve ≈ 200 GB of address space, not RAM.' },
+      changes: ['+ M:N user-space scheduler', '~ Reserved stack: 2 MB → 2 KB (1,000× smaller)'],
       metrics: { p95: 10, isolation: 'scoped', throughput: 42000, errors: 0 },
       scene: {
         entities: {
@@ -103,9 +103,9 @@ const osProcessesThreads = makeLesson(
           zKern: zone(8, 18, -9, 9, 'OS CORES'),
           tasks: crowd(-16, -7, -6, 6, 12, '100k goroutines'),
           sched: block(1, 0, { s: 4.0, h: 46, color: 'green', glyph: 'workflow', label: ['M:N Scheduler', 'work-stealing'], tags: [{ text: '2 KB stack', tone: 'green' }] }),
-          cores: block(13, 0, { s: 4.0, h: 46, color: 'blue', glyph: 'cpu', label: ['4 OS Threads', 'pinned to cores'], cpu: 0.74 }),
+          cores: block(13, 0, { s: 4.0, h: 46, color: 'blue', glyph: 'cpu', label: ['4 OS Threads', 'on 4 cores'], cpu: 0.74 }),
           card: panel({ x: 0, y: 0, z: 0, dx: -400, dy: -220 }, 'Scale Comparison', [
-            'Process    ~50 ms spawn · isolated',
+            'Process    ~1 ms spawn · isolated',
             'OS Thread  ~50 µs spawn · 1–8 MB',
             '= Goroutine  ~2 µs spawn · 2 KB',
           ], { icon: 'scale' }),
@@ -150,7 +150,7 @@ const osProcessesThreads = makeLesson(
     {
       short: 'Syscall trap', chapter: 'technique', title: 'User space (ring 3) vs Kernel space (ring 0)',
       body: [
-        'Apps run in <b>user space (ring 3)</b>; sockets, files, and memory ops trap via <code>syscall</code> into <b>kernel space (ring 0)</b>.',
+        'Apps run in <b>user space (ring 3)</b>; sockets, files, and memory mapping (<code>mmap</code>) need a <code>syscall</code> into <b>kernel space (ring 0)</b>.',
         'A function call takes <b>~1–2 ns</b> vs <b>~100–500 ns</b> for a syscall trap (saving registers, validating pointers, KPTI). Batch syscalls whenever possible.',
       ],
       callout: { kind: 'warn', text: 'Linux vDSO maps clock_gettime() into user space to avoid ring 0 traps in hot loops.' },
@@ -175,7 +175,7 @@ const osProcessesThreads = makeLesson(
     {
       short: 'fork & CoW', chapter: 'technique', title: 'How fork() stays fast with Copy-on-Write',
       body: [
-        '<b>Copy-on-Write (CoW)</b> keeps <code>fork()</code> fast (~50–200 µs): it clones only page tables and marks physical frames <b>read-only</b>.',
+        '<b>Copy-on-Write (CoW)</b> keeps <code>fork()</code> fast for small processes: it copies only page tables and marks memory <b>read-only</b>. For a big heap, fork itself pauses (about 10 ms per GB).',
         'Both processes read shared RAM until one writes, triggering a minor fault that copies just that <b>4 KB page</b>.',
       ],
       changes: ['+ Read-only shared pages on fork()', '~ Copy only modified 4 KB pages'],
@@ -251,10 +251,10 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Thrashing', chapter: 'problem', title: '10,000 OS threads burn CPU just swapping stacks',
+      short: 'Thrashing', chapter: 'problem', title: '10,000 runnable threads queue up and lose their cache',
       body: [
-        '10,000 runnable OS threads on 4 cores reserve <b>10–80 GB</b> of stacks and pack the run queue.',
-        'Every time slice thrashes L1/L2 caches: CPU hits <b>96%</b> mostly in kernel scheduling while throughput collapses.',
+        '10,000 runnable OS threads on 4 cores reserve <b>10–80 GB</b> of address space for stacks and pack the run queue.',
+        'The CPU looks busy at <b>96%</b>, but each thread waits long for its turn, and cache misses eat much of each time slice. Throughput collapses.',
       ],
       changes: ['− 10k runnable threads on 4 cores', '− Tail latency explodes 50×'],
       metrics: { p95: 620, isolation: 'shared', throughput: 600, errors: 4 },
@@ -262,7 +262,7 @@ const osProcessesThreads = makeLesson(
         entities: {
           t: crowd(-16, -7, -6, 6, 12, '10k OS threads'),
           q: queue(-2, 0, 6, [1, 0], { gap: 1.1 }),
-          cpu: block(10, 0, { s: 4.4, h: 48, color: 'orange', glyph: 'cpu', label: ['4 CPU Cores', 'scheduler thrash'], cpu: 0.96, heat: 0.9, tags: [{ text: '70% sys time!', tone: 'red' }] }),
+          cpu: block(10, 0, { s: 4.4, h: 48, color: 'orange', glyph: 'cpu', label: ['4 CPU Cores', 'cache misses'], cpu: 0.96, heat: 0.9, tags: [{ text: 'long waits!', tone: 'red' }] }),
         },
         links: {
           tq: link('t', 'q', ['t', 'q']),
@@ -373,7 +373,7 @@ const osLocksDeadlocks = makeLesson(
         '<code>balance -= 100</code> compiles to <b>Load → Subtract → Store</b>. If two threads interleave, both read <code>$500</code> and write <code>$400</code> — $100 vanishes silently.',
         'Unsynchronized check-then-act logic creates non-deterministic <b>race conditions</b> that pass unit tests and corrupt prod.',
       ],
-      callout: { kind: 'warn', text: 'Racing threads with ≥1 write is undefined behavior in C/C++/Rust.' },
+      callout: { kind: 'warn', text: 'Unsynchronized, non-atomic access with at least one write (a data race) is undefined behavior in C, C++ and unsafe Rust.' },
       metrics: { lockWait: 0, errors: 50, throughput: 12000, p95: 8 },
       scene: {
         entities: {
@@ -689,13 +689,13 @@ const osEventLoopAsync = makeLesson(
       short: 'C10K wall', chapter: 'problem', title: 'Thread-per-connection collapses at 10,000 sockets',
       body: [
         'In the classic blocking model, every accepted TCP socket gets its own OS thread parked inside <code>read()</code> waiting on slow mobile clients.',
-        'At 10k idle sockets (the <b>C10K problem</b>), 2 MB thread stacks reserve ~20 GB RAM and bury the scheduler even though 99% of sockets sit completely silent.',
+        'At 10k idle sockets (the <b>C10K problem</b>), 2 MB thread stacks reserve ~20 GB of address space. Real RAM is the touched pages plus a kernel stack per thread. The scheduler still struggles even though 99% of sockets sit completely silent.',
       ],
       metrics: { conns: 10000, p95: 480, throughput: 1200, errors: 6 },
       scene: {
         entities: {
           sock: crowd(-16, -8, -6, 6, 12, '10k idle clients'),
-          thr: block(1, 0, { s: 4.2, h: 46, color: 'orange', glyph: 'layers', label: ['10k Blocked Threads', '~20 GB stacks!'], heat: 0.82, tags: [{ text: '99% idle', tone: 'red' }] }),
+          thr: block(1, 0, { s: 4.2, h: 46, color: 'orange', glyph: 'layers', label: ['10k Blocked Threads', '~20 GB reserved'], heat: 0.82, tags: [{ text: '99% idle', tone: 'red' }] }),
           cpu: block(12, 0, { s: 3.8, h: 42, color: 'orange', glyph: 'cpu', label: ['CPU Cores', 'context churn'], cpu: 0.88 }),
         },
         links: {
@@ -791,7 +791,7 @@ const osEventLoopAsync = makeLesson(
     {
       short: 'Loop anatomy', chapter: 'technique', title: 'Inside the loop: microtasks can starve I/O',
       body: [
-        'Event loops cycle: <b>Timers → <code>epoll_wait</code> → I/O Callbacks → Check/Close</b>.',
+        'In Node.js the loop cycles: <b>Timers → <code>epoll_wait</code> → I/O Callbacks → Check/Close</b>.',
         '<b>Microtasks</b> (<code>Promise.then</code>, <code>nextTick</code>) drain fully between callbacks — recursive microtasks starve network I/O.',
       ],
       callout: { kind: 'warn', text: 'Yield with setImmediate() in heavy async recursion so epoll I/O can run.' },
@@ -840,7 +840,7 @@ const osEventLoopAsync = makeLesson(
       short: 'Offload pool', chapter: 'solution', title: 'Offload CPU work to a bounded worker pool',
       body: [
         'Keep the loop for fast I/O dispatch; move bcrypt, PDFs, or big JSON to bounded <b>worker pools</b> (<code>worker_threads</code>, Tokio <code>spawn_blocking</code>).',
-        'Node’s <b>libuv</b> uses a hidden 4-thread pool for DNS and disk file I/O because <code>epoll</code> lacks async regular files.',
+        'Node’s <b>libuv</b> uses a hidden 4-thread pool for file I/O and <code>getaddrinfo</code> (DNS lookup), which both block, and for some crypto and zlib work.',
       ],
       changes: ['+ CPU jobs routed to worker_threads', '~ Event loop stays < 5 ms p95'],
       metrics: { conns: 50000, p95: 13, throughput: 35000, errors: 0 },
@@ -917,8 +917,8 @@ const osEventLoopAsync = makeLesson(
     {
       short: 'Real systems', chapter: 'tradeoff', title: 'How production servers scale event loops across cores',
       body: [
-        'One loop uses one CPU core. Scale horizontally with <b>multi-reactor</b> loops pinned per core via <code>SO_REUSEPORT</code> so the kernel distributes accepts with zero lock contention.',
-        '<b>Nginx</b> runs 1 worker process per core. <b>Redis</b> keeps commands single-threaded with I/O threads for parsing. <b>Tokio/Netty</b> schedule async tasks across N work-stealing loops.',
+        'One loop uses one CPU core. Scale horizontally with <b>multi-reactor</b> loops, often one per core, via <code>SO_REUSEPORT</code> so the kernel distributes accepts with zero lock contention.',
+        '<b>Nginx</b> runs 1 worker process per core. <b>Redis</b> keeps commands single-threaded with I/O threads for parsing. <b>Tokio</b> runs N worker threads with work stealing; <b>Netty</b> runs several event loops.',
       ],
       metrics: { conns: 200000, p95: 8, throughput: 110000, errors: 0 },
       scene: {
@@ -930,7 +930,7 @@ const osEventLoopAsync = makeLesson(
           card: panel({ x: 0, y: 0, z: 0, dx: -165, dy: -225 }, 'Multi-Reactor', [
             'Nginx   1 proc/core + epoll',
             'Redis   1 cmd core + I/O threads',
-            '= Tokio   N pinned loops + steal',
+            '= Tokio   N workers + stealing',
           ], { icon: 'server' }),
         },
         links: {
@@ -1249,7 +1249,7 @@ const osVirtualMemory = makeLesson(
       short: 'OOM killer', chapter: 'problem', title: 'VSS vs RSS vs cgroup limit — meet the OOM killer',
       body: [
         'Track <b>VSS</b> (reserved), <b>RSS</b> (physical RAM), and <b>cgroup limit</b> (container RSS + page cache).',
-        'Crossing the limit wakes the <b>OOM killer</b> — uncatchable <code>SIGKILL</code> (<b>exit 137</b>).',
+        'At the limit the kernel drops page cache first. If that is not enough, the <b>OOM killer</b> sends an uncatchable <code>SIGKILL</code> (<b>exit 137</b>).',
       ],
       callout: { kind: 'warn', text: 'Cap JVM/Go heaps at ~70–80% of container memory for stacks and page cache.' },
       metrics: { p95: 9999, hitRate: 0, storage: 'EXIT 137', errors: 100 },
@@ -1335,7 +1335,7 @@ const osFilesystemsIo = makeLesson(
         'Naive file serving copies bytes <b>4 times</b> (Disk → Kernel → User → Socket → NIC) wasting CPU and cache.',
         '<b><code>sendfile()</code></b> uses <b>DMA</b> to stream straight from <b>page cache → NIC</b>, skipping user space and cutting CPU <b>70%+</b>.',
       ],
-      callout: { kind: 'insight', text: 'Kafka and Nginx saturate 100 Gbps NICs on modest CPUs via sendfile() DMA.' },
+      callout: { kind: 'insight', text: 'Without TLS (or, for Nginx, with kernel TLS), Kafka and Nginx can fill 100 Gbps network cards on modest CPUs via sendfile().' },
       changes: ['+ sendfile() DMA: Page Cache → NIC', '− 2 CPU copies & 2 context switches gone'],
       metrics: { diskPattern: 'DMA direct', throughput: 120000, p95: 2, errors: 0 },
       scene: {
@@ -1389,7 +1389,7 @@ const osFilesystemsIo = makeLesson(
     {
       short: 'splice & kTLS', chapter: 'technique', title: 'splice(), MSG_ZEROCOPY, and the TLS catch',
       body: [
-        'For socket → socket proxies, use <b><code>splice()</code></b> or <b><code>MSG_ZEROCOPY</code></b>.',
+        'For socket → socket proxies, use <b><code>splice()</code></b> (through a kernel pipe). For large sends from your own buffers, use <b><code>MSG_ZEROCOPY</code></b>.',
         'User-space TLS (OpenSSL) breaks zero-copy; <b>kTLS</b> offloads AES-GCM encryption into the kernel or smartNIC.',
       ],
       metrics: { diskPattern: 'kTLS zero-copy', throughput: 95000, p95: 3, errors: 0 },
@@ -1524,7 +1524,7 @@ const osFilesystemsIo = makeLesson(
       short: 'Ring buffers', chapter: 'technique', title: 'Ring buffers power io_uring queues & low-latency logs',
       body: [
         'A <b>ring buffer</b> (circular buffer) is a fixed power-of-two array with atomic <code>head</code> and <code>tail</code> indices wrapping via bitwise mask (<code>idx &amp; (N-1)</code>) — giving <b>zero malloc/GC</b>, bounded memory, and lock-free single-producer/single-consumer handoff.',
-        'In Linux <b><code>io_uring</code></b>, shared SQ/CQ ring buffers let DBs (RocksDB, ScyllaDB, Postgres 18+) keep 64+ async NVMe reads in flight with near-zero syscalls — the exact same design behind LMAX Disruptor and ultra-low-latency telemetry/WAL loggers that never stall on heap allocations.',
+        'In Linux <b><code>io_uring</code></b>, shared SQ/CQ ring buffers let DBs (RocksDB, ScyllaDB, Postgres 18 with <code>io_method = io_uring</code>) keep 64+ async NVMe reads in flight with near-zero syscalls — the exact same design behind LMAX Disruptor and ultra-low-latency telemetry/WAL loggers that never stall on heap allocations.',
       ],
       metrics: { diskPattern: 'io_uring ring', throughput: 140000, p95: 2, errors: 0 },
       scene: {
@@ -1552,7 +1552,7 @@ const osFilesystemsIo = makeLesson(
       short: 'SSD & TRIM', chapter: 'tradeoff', title: 'SSD internals: 4 KB pages, 4 MB erase blocks & TRIM',
       body: [
         'SSDs overwrite <b>4 KB pages</b> only after erasing entire <b>2–4 MB blocks</b> via the Flash Translation Layer (FTL) garbage collector.',
-        'Enable OS <b><code>TRIM</code></b> (<code>discard</code>) and keep ~20% free space so deleted blocks are reclaimed early instead of causing sudden GC latency cliffs.',
+        'Run <b><code>TRIM</code></b> on a schedule (<code>fstrim.timer</code>, weekly) and keep ~20% free space so deleted blocks are reclaimed early, not during sudden GC latency cliffs.',
       ],
       metrics: { diskPattern: 'FTL + TRIM', throughput: 92000, p95: 4, errors: 0 },
       scene: {
@@ -1574,7 +1574,7 @@ const osFilesystemsIo = makeLesson(
         `<ul class="takeaways">
           <li><code>write()</code> hits RAM <b>page cache</b>; call <code>fsync()</code> / <code>fdatasync()</code> for durability.</li>
           <li><b><code>sendfile()</code> DMA</b> cuts CPU 70%+ skipping user-space copies.</li>
-          <li><b>WAL + group commit</b> amortize <code>fsync()</code> across 100+ sequential tx.</li>
+          <li><b>WAL + group commit</b> amortize <code>fsync()</code> across many concurrent transactions.</li>
           <li><b>Ring buffers</b> power lock-free <code>io_uring</code> SQ/CQ queues &amp; low-latency logs.</li>
         </ul>`,
       ],

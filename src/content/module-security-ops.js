@@ -615,14 +615,14 @@ const cloudFinops = lesson(
       title: 'Blend Savings Plans for baselines and Spot for bursts',
       body: [
         'Use <b>Reserved Instances / Savings Plans</b> to discount steady 24/7 baseline compute 30–60%—never commit 100%, or you pay for empty headroom when architectures shrink.',
-        'Run fault-tolerant batch, CI, and stateless workers on <b>Spot / Preemptible</b> nodes (up to 90% off), draining gracefully on 2-minute interruption notices.',
+        'Run fault-tolerant batch, CI, and stateless workers on <b>Spot / Preemptible</b> nodes (up to 90% off), draining gracefully on a short interruption notice (AWS 2 min; Azure and Google Cloud about 30 s).',
       ],
       metrics: { unitCost: '−61%', cost: 72000, p95: 58, errors: 0.2 },
       scene: {
         entities: {
           base: block(-12, 3, { s: 3.8, h: 34, color: 'green', glyph: 'lock', label: ['Baseline (65%)', 'Savings Plan'], tags: [{ text: '−45% rate', tone: 'green' }] }),
           od: block(0, 3, { s: 3.4, h: 28, color: 'blue', glyph: 'activity', label: ['On-Demand (15%)', 'shock absorber'] }),
-          spot: block(12, 3, { s: 3.8, h: 38, color: 'purple', glyph: 'zap', label: ['Spot Pool (20%)', 'batch / CI'], tags: [{ text: '2m reclaim', tone: 'amber' }] }),
+          spot: block(12, 3, { s: 3.8, h: 38, color: 'purple', glyph: 'zap', label: ['Spot Pool (20%)', 'batch / CI'], tags: [{ text: 'short notice', tone: 'amber' }] }),
           card: panel({ x: 0, y: 0, z: 0, dx: -159, dy: -331 }, 'Optimal Compute Mix', [], {
             icon: 'gauge',
             chart: 'stack',
@@ -1223,7 +1223,7 @@ const supplyChainSecurity = lesson(
       title: 'Dependency confusion and typosquatting hijack installs',
       body: [
         'In <b>dependency confusion</b>, an attacker registers a higher version of your private internal package name on a public registry; careless package managers pull the public impostor automatically.',
-        '<b>Typosquatting</b> exploits one-character mistakes (<code>reqeusts</code>). Use scoped namespaces, private-registry precedence, and strict PR review for new packages.',
+        '<b>Typosquatting</b> exploits one-character mistakes (<code>reqeusts</code>). Reserve internal names publicly, install them from one private index only (pip has no index priority), and review new packages.',
       ],
       metrics: { exposure: 'wide', privilege: 'everything', secrets: 'env vars', secReview: 'blocked' },
       scene: {

@@ -470,7 +470,7 @@ r>v write 1.4
 m = Partition List|by month
 s0 = 2024-01 · DROP
 s3 = 2026-12
-s0 #g gone in 1 ms
+s0 #g gone in seconds
 s3 #g reads only this
 u>r>s3 res 3
 12 +l +a
@@ -555,7 +555,7 @@ u>r>a>da res 2
 u>r>b>db res 2
 u>r>c>dc res 2
 8 -p
-r = Anycast|moves in < 1 s
+r = Anycast|moves in tens of s
 a !!
 a #a DNS sends users here
 u>r>b>db res 2
@@ -626,7 +626,7 @@ u>a req 1
 cut u>a
 g = Sliding Log|exact, much RAM
 g2 = Sliding Count|2 numbers
-g2 #g 99.997% correct
+g2 #g approximate
 x>g kill 3
 u>g2>a res 2
 4

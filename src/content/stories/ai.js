@@ -23,13 +23,13 @@ f>m poison 3
 cut u>f
 link u>t t>f
 t = Input|1× price
-f = Output|3–5× price
+f = Output|5–6× price
 f #a short answers
 u>t>f req 2
 f>m poison 1.4
 3 -t +s +e +g +r
 cut f>m t>f
-s = Too Small|3 tries: $0.09
+s = Too Small|3 tries: $0.018+fix
 s #r costs more
 f = Right Size|1 try: $0.03
 f #g cheaper
@@ -47,7 +47,7 @@ r>f heavy 0.8
 s>e res 1.4
 5 +c
 link c>r
-c #g −90% input cost
+c #g cheap cached reads
 r #a fixed text first, user last
 u>g>r req 2.4
 c>r res 2
@@ -97,7 +97,7 @@ s>e res 0.6
 12
 g #g limits
 r #g routes
-c #g −90%
+c #g cheap reads
 m #g per solved task
 u>g>r req 2.4
 r>s req 2
@@ -511,7 +511,7 @@ links p>e e>w w>v v>m m>s s>p
 1 +i +z +m
 link i>z z>m
 i #a 2 × 2 parts
-z #a 765 tokens
+z #a GPT-4o: 765
 i>z req 1.6
 z>m req 2
 2 +o

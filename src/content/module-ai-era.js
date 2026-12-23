@@ -173,17 +173,17 @@ const firstPrinciplesDebugging = lesson(
       chapter: 'technique',
       title: 'Spot hot frames instantly with flamegraphs',
       body: [
-        'Intuition is terrible at guessing where CPU or wall time goes. Capture a <span class="term">flamegraph</span> (perf, pprof, py-spy, Chrome DevTools): vertical height is call-stack depth; <b>horizontal width is time spent</b>.',
+        'Capture a <span class="term">flamegraph</span> (perf, pprof, py-spy): height is call-stack depth, <b>width is sample share</b>, sorted by name. DevTools flame charts put time on x. To see waits, use a wall-clock or off-CPU profile.',
         'Ignore tall narrow spikes — chase the wide flat plateau eating 65% of the request.',
       ],
       metrics: { locate: '10 min', confidence: 'proven', defectEsc: 'caught', cognitiveLoad: 'low' },
       scene: {
         entities: {
           prof: block(-12, 0, { s: 4.0, h: 44, color: 'blue', glyph: 'flame', label: ['Profiler', 'pprof / perf'] }),
-          fg: block(2, 0, { s: 4.4, h: 46, color: 'orange', glyph: 'chartLine', label: ['Flamegraph', 'width = time'], tags: [{ text: '65% regex', tone: 'amber' }] }),
+          fg: block(2, 0, { s: 4.4, h: 46, color: 'orange', glyph: 'chartLine', label: ['Flamegraph', 'width = samples'], tags: [{ text: '65% regex', tone: 'amber' }] }),
           card: panel({ x: 2, y: 0, z: 0, dx: -135, dy: -225 }, 'How to Read a Flamegraph', [
             'Y-axis  = stack depth (caller → callee)',
-            'X-axis  = % time (alphabetical order!)',
+            'X-axis  = sample share, sorted by name',
             '= Fix the widest leaf frame first',
           ]),
         },
@@ -200,7 +200,7 @@ const firstPrinciplesDebugging = lesson(
       chapter: 'technique',
       title: 'Go one layer down: strace, tcpdump, curl -v, ss',
       body: [
-        'When app logs lie or hang silently, ask the kernel what actually happened. <code>curl -v</code> exposes DNS/TLS timing, <code>ss -tnp</code> reveals exhausted sockets or stuck queues, <code>strace</code> prints real syscalls/file errors, and <code>tcpdump</code> captures exact wire packets.',
+        'When app logs lie or hang silently, ask the kernel what actually happened. <code>curl -w \'%{time_namelookup} %{time_appconnect}\'</code> shows DNS and TLS time, <code>ss -tnp</code> reveals exhausted sockets or stuck queues, <code>strace</code> prints syscalls and file errors (it slows the process: be brief in production), and <code>tcpdump</code> captures exact wire packets.',
         'The kernel never hallucinates.',
       ],
       callout: {
@@ -212,7 +212,7 @@ const firstPrinciplesDebugging = lesson(
         entities: {
           app: block(-12, 0, { s: 3.6, h: 40, color: 'slab', glyph: 'server', label: ['Hung App', 'No logs'] }),
           kern: block(0, 0, { s: 4.2, h: 46, color: 'green', glyph: 'activity', label: ['OS Forensics', 'strace · ss'], tags: [{ text: 'ground truth', tone: 'green' }] }),
-          net: block(12, 0, { s: 3.8, h: 42, color: 'blue', glyph: 'network', label: ['Wire Tools', 'curl -v · pcap'] }),
+          net: block(12, 0, { s: 3.8, h: 42, color: 'blue', glyph: 'network', label: ['Wire Tools', 'curl -w · pcap'] }),
         },
         links: {
           ak: link('app', 'kern', ['app', 'kern']),
@@ -228,7 +228,7 @@ const firstPrinciplesDebugging = lesson(
       chapter: 'technique',
       title: 'Database forensics: EXPLAIN ANALYZE and lock views',
       body: [
-        'A “slow endpoint” is frequently one missing index or a stuck transaction. Run <code>EXPLAIN (ANALYZE, BUFFERS)</code> to compare estimated vs actual rows and spot sequential scans or disk spills.',
+        'A “slow endpoint” is frequently one missing index or a stuck transaction. Run <code>EXPLAIN (ANALYZE, BUFFERS)</code> to compare estimated vs actual rows. <code>ANALYZE</code> runs the query for real: for a write, use <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK</code>.',
         'Check <code>pg_stat_activity</code> and lock-wait views before touching application code.',
       ],
       metrics: { locate: '8 min', confidence: 'proven', defectEsc: 'caught', cognitiveLoad: 'low' },

@@ -431,7 +431,7 @@ export const FDE_LESSONS = {
           "A <span class=\"term\">vertical slice</span> wires real customer data → core logic/LLM → minimal UI in <b>2–3 days</b>.",
           "Skip SSO, styling, and scale; prove the hardest risk on real inputs immediately.",
         ],
-        callout: {"kind":"insight","text":"<b>Hardcode the edges, never fake the core.</b> Real rows and latency; stub login."},
+        callout: {"kind":"insight","text":"<b>Hardcode the edges, never fake the core.</b> Real rows and latency. Before real data: written approval, only needed fields, approved model, no public URL with a stub login."},
         changes: ["+ Day-3 slice on real data"],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"validated","errors":0},
         scene: {
@@ -508,7 +508,7 @@ export const FDE_LESSONS = {
         chapter: "technique",
         title: "Stub the edges behind clean interfaces — swap later",
         body: [
-          "Keep velocity clean by wrapping non-core edges in tiny adapters: local SQLite, static env token, dry-run JSON sink.",
+          "Keep velocity clean by wrapping non-core edges in tiny adapters: local SQLite, static env token (never on a public URL over real data), dry-run JSON sink.",
           "Swap stubs for real infra later without touching core logic.",
           "Leave clear <code>TODO(harden)</code> notes naming the prod swap (SQLite → Postgres, token → OIDC) so stubs never silently ship.",
         ],
@@ -838,7 +838,7 @@ export const FDE_LESSONS = {
         title: "Rail 1c: Make retries safe with Idempotency-Key",
         body: [
           "Webhooks duplicate and users double-tap Submit. Enforce a unique <span class=\"term\">Idempotency-Key</span> in Postgres or Redis so retries return the stored result with zero duplicate side effects.",
-          "Expire idempotency records safely (e.g., 24–72 h TTL) and return <code>409 Conflict</code> if the same key carries a mismatched payload.",
+          "Expire idempotency records safely (e.g., 24–72 h TTL) and claim the key with a unique insert before the side effect. Return, for example, <code>422</code> for a different payload and <code>409</code> while the first runs.",
         ],
         changes: ["+ Unique Idempotency-Key"],
         metrics: {"avail":99.8,"mttr":"15 min","errors":0.2,"secReview":"pending"},
@@ -1125,7 +1125,7 @@ export const FDE_LESSONS = {
         chapter: "solution",
         title: "Every read, export & role change logged immutably",
         body: [
-          "Stream <code>who, action, resource, IP, timestamp, request_id</code> to append-only <b>S3 Object Lock (WORM)</b> storage so no admin can rewrite history.",
+          "Stream <code>who, action, resource, IP, timestamp, request_id</code> to append-only <b>S3 Object Lock in compliance mode (WORM)</b> so no admin can rewrite history.",
           "Export audit streams straight into the customer’s SIEM (Splunk, Sentinel, Datadog) when requested during procurement.",
         ],
         callout: {"kind":"insight","text":"Log both sensitive <b>reads</b> and admin mutations — never log passwords or raw tokens."},

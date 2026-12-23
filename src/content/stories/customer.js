@@ -138,7 +138,7 @@ a>o write 1.6
 a>n write 1.6
 4 +k +f
 link o>k n>k f>a
-k #g 48 h with no difference
+k #a gaps until backfill
 o>k ping 1.4
 n>k ping 1.4
 u>a>o req 1.4
@@ -401,7 +401,7 @@ k d 1.4,-0.5 key used keys
 t b 1.4,1.7 purple activity Telemetry|logs + traces
 p b 1.4,2.8 purple bell SLO Page|users feel it
 z d 2.8,2.8 package tested backup
-f b 0,1.9 yellow toggle Flag|off in 5 s
+f b 0,1.9 yellow toggle Flag|off in seconds
 links u>a a>v
 1 +u +a
 cut a>v
@@ -538,7 +538,7 @@ k #g customer can stop it
 a>d res 2
 k>d ping 1.4
 7
-g #g left the company? out in 5 s
+g #g left the company? out in seconds
 u>g>a res 2
 a>d res 1
 8

@@ -178,7 +178,8 @@ d<>k mine 1
 cut u>p
 u = users
 b #g reads the weights once
-d = Decode|620 tokens/s
+d = Decode|2,000 tokens/s
+w = 2 GPUs, FP8: 70 GB
 u>b>p req 3
 w>d mine 1
 p>d res 4

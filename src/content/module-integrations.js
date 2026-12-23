@@ -132,7 +132,7 @@ export const INTEGRATIONS_LESSONS = {
             "acl": block(-3, 0, {"color":"green","glyph":"puzzle","s":4.4,"h":48,"label":["ACL","v2 Mapper"],"tags":[{"text":"keep raw + map","tone":"green"}]}),
             "raw": db(10, -6, {"r":1.9,"h":42,"glyph":"layers","label":"Raw Vault","tags":[{"text":"JSONB / S3","tone":"violet"}]}),
             "cdb": db(10, 6, {"r":2,"h":44,"glyph":"database","label":"Canonical DB","tags":[{"text":"mapping_v2","tone":"green"}]}),
-            "info": panel({}, "Schema Replay SQL", ["ALTER TABLE records","# re-run mapper locally","= 0 upstream ERP calls","WHERE mapping_ver < 2"], {"corner":"tr","icon":"code"}),
+            "info": panel({}, "Schema Replay SQL", ["SELECT raw_payload FROM records","WHERE mapping_ver < 2;","# re-run mapper, then update","= 0 upstream ERP calls"], {"corner":"tr","icon":"code"}),
           },
           links: {
             "ea": link("erp", "acl", ["erp","acl"], {"heads":"end","label":"raw XML/JSON"}),
@@ -335,7 +335,7 @@ export const INTEGRATIONS_LESSONS = {
         title: "Make every sync write safely repeatable",
         body: [
           "Dropped ACKs mean workers inevitably send the same order twice. Blind <code>INSERT</code>s create duplicate invoices.",
-          "Add a unique index on <code>(tenant_id, source, external_id)</code> and run version-guarded <span class=\"term\">upserts</span> (<code>WHERE excluded.source_updated_at &gt; target.source_updated_at</code>). Send <code>Idempotency-Key</code> on outbound writes.",
+          "Index <code>(tenant_id, source, external_id)</code> as unique and run version-guarded <span class=\"term\">upserts</span> (<code>WHERE excluded.source_updated_at &gt; target.source_updated_at</code>). Outbound, send an idempotency key; if the ERP ignores it, store your reference there and check before a retry.",
         ],
         callout: {"kind":"insight","text":"Separate <b>omitted field</b> (leave alone) from <b>explicit null</b> (clear value) so partial updates never erase phone numbers."},
         changes: ["+ Unique (tenant, source, ext_id)","+ Version-guarded upsert"],
@@ -618,7 +618,7 @@ export const INTEGRATIONS_LESSONS = {
         title: "When YOU are the webhook sender",
         body: [
           "When <i>you</i> send webhooks, arbitrary callback URLs invite <span class=\"term\">SSRF</span> — attackers point you at <code>http://169.254.169.254/latest/meta-data/</code> to steal cloud IAM keys.",
-          "Enforce HTTPS, resolve DNS and block RFC1918/link-local IPs on every redirect, set 5 s timeouts, isolate slow endpoints per partition, and auto-disable after 72 h of failures.",
+          "Enforce HTTPS, allow only public IPs (block private, loopback and link-local, IPv4 and IPv6), do not follow redirects, sign each delivery, set 5 s timeouts, isolate slow endpoints per partition, and auto-disable after 72 h of failures.",
         ],
         callout: {"kind":"warn","text":"Pin the resolved IP at socket connect to defeat <b>DNS rebinding</b> to <code>127.0.0.1</code>."},
         changes: ["+ SSRF egress proxy","+ Per-endpoint queue + auto-disable"],
@@ -872,18 +872,18 @@ export const INTEGRATIONS_LESSONS = {
         title: "SCIM removes users even before they log in again",
         body: [
           "SSO only fires <i>at login</i>. Terminating Alice in Okta still leaves a 7-day session cookie active inside your app.",
-          "<span class=\"term\">SCIM 2.0</span> pushes lifecycle changes directly to <code>/scim/v2/Users</code>. <code>PATCH {\"active\": false}</code> disables the user and kills every live token in under 5 s.",
+          "<span class=\"term\">SCIM 2.0</span> pushes lifecycle changes directly to <code>/scim/v2/Users</code>. <code>PATCH {\"active\": false}</code> disables the user. Your app cuts sessions within seconds of the call, but the IdP can send it minutes later (Entra: about 40 min).",
         ],
         callout: {"kind":"tip","text":"Soft-delete deactivated users to preserve document ownership and audit history."},
-        changes: ["+ SCIM 2.0 endpoints","+ < 5 s session revocation"],
-        metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.1,"p95":190},
+        changes: ["+ SCIM 2.0 endpoints","+ Session revocation in seconds"],
+        metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.1,"p95":190},
         scene: {
           entities: {
             "idp": block(-13, 0, {"color":"purple","glyph":"idCard","s":4.2,"h":46,"label":["Okta / HR","source of truth"]}),
-            "scim": block(0, 0, {"color":"green","glyph":"userCheck","s":4.2,"h":46,"label":["SCIM 2.0","PATCH active:false"],"tags":[{"text":"< 5 s offboard","tone":"green"}]}),
+            "scim": block(0, 0, {"color":"green","glyph":"userCheck","s":4.2,"h":46,"label":["SCIM 2.0","PATCH active:false"],"tags":[{"text":"seconds after call","tone":"green"}]}),
             "dir": db(13, -6, {"r":1.8,"h":38,"glyph":"users","label":"Users DB","tags":[{"text":"soft disable","tone":"green"}]}),
             "sess": db(13, 6, {"r":1.8,"h":38,"glyph":"lock","label":"Sessions / Tokens","tags":[{"text":"kill instantly","tone":"red"}]}),
-            "seq": panel({}, "SCIM 2.0 Offboard (<5s)", [], {"corner":"tr","icon":"userCheck","chart":"seq","actors":["Okta / HR","SCIM API","Users DB","Sessions"],"messages":[{"from":0,"to":1,"label":"PATCH active:false","tone":"red"},{"from":1,"to":2,"label":"soft disable","tone":"amber"},{"from":1,"to":3,"label":"revoke tokens","tone":"red"},{"from":1,"to":0,"label":"200 OK","tone":"green","dashed":true}]}),
+            "seq": panel({}, "SCIM 2.0 Offboard", [], {"corner":"tr","icon":"userCheck","chart":"seq","actors":["Okta / HR","SCIM API","Users DB","Sessions"],"messages":[{"from":0,"to":1,"label":"PATCH active:false","tone":"red"},{"from":1,"to":2,"label":"soft disable","tone":"amber"},{"from":1,"to":3,"label":"revoke tokens","tone":"red"},{"from":1,"to":0,"label":"200 OK","tone":"green","dashed":true}]}),
           },
           links: {
             "is": link("idp", "scim", ["idp","scim"], {"heads":"end","label":"deprovision"}),
@@ -932,11 +932,11 @@ export const INTEGRATIONS_LESSONS = {
         title: "Prefer OIDC + Authorization Code + PKCE for new apps",
         body: [
           "For modern apps, <span class=\"term\">OIDC</span> replaces XML with JWTs over HTTPS. Always use <b>Authorization Code + PKCE (<code>S256</code>)</b> — never Implicit flow.",
-          "Generate fresh <code>state</code> (CSRF) and <code>nonce</code> (replay) values per login, load keys from the IdP JWKS URI, and verify <code>iss</code>, <code>aud</code>, <code>exp</code>, and <code>email_verified</code>.",
+          "Generate fresh <code>state</code> (CSRF) and <code>nonce</code> (replay) values per login, load keys from the IdP JWKS URI, and verify <code>iss</code>, <code>aud</code>, <code>exp</code>. Key the account on <code>iss</code> + <code>sub</code> (user ID); do not rely on the email claim.",
         ],
         callout: {"kind":"insight","text":"Allowlist signing algorithms (<code>RS256</code> / <code>ES256</code>) — never accept <code>alg: \"none\"</code> or RS256→HS256 confusion."},
         changes: ["+ Auth Code + PKCE (S256)","+ JWKS cache + alg allowlist"],
-        metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.1,"p95":170},
+        metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.1,"p95":170},
         scene: {
           entities: {
             "user": device(-14, 0, {"w":6,"d":6,"label":"browser"}),
@@ -965,9 +965,9 @@ export const INTEGRATIONS_LESSONS = {
           "<span class=\"term\">Home Realm Discovery (HRD)</span> inspects <code>bob@acme.com</code> and redirects straight to Acme’s IdP — hiding passwords once <b>Enforce SSO</b> is on.",
           "Require a <b>DNS TXT record</b> proving domain ownership before binding <code>@acme.com</code>, or a trial attacker can hijack real logins.",
         ],
-        callout: {"kind":"warn","text":"Never auto-link SSO to an existing password account by email without DNS verification and <code>email_verified: true</code>."},
+        callout: {"kind":"warn","text":"Reject a login whose email domain is not verified for that tenant’s connection. Never auto-link accounts by email alone."},
         changes: ["+ DNS TXT verification","+ HRD routing + SSO enforce"],
-        metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.05,"p95":165},
+        metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.05,"p95":165},
         scene: {
           entities: {
             "u": device(-14, 0, {"w":6,"d":6,"label":"bob@acme.com"}),
@@ -997,12 +997,12 @@ export const INTEGRATIONS_LESSONS = {
           "<span class=\"term\">JIT provisioning</span> creates accounts on first SSO login — simple for mid-market, but you can’t pre-assign teams or detect departures.",
           "Enterprises make <b>SCIM the source of truth</b> and disable JIT creation when SCIM is active.",
         ],
-        callout: {"kind":"insight","text":"Bind users to immutable IdP <code>externalId</code>, never email — name changes shouldn’t duplicate accounts."},
-        metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.05,"p95":165},
+        callout: {"kind":"insight","text":"Key logins on <code>iss</code> + <code>sub</code> and SCIM records on <code>externalId</code>, never email — name changes shouldn’t duplicate accounts."},
+        metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.05,"p95":165},
         scene: {
           entities: {
             "jit": block(-11, -5, {"color":"yellow","glyph":"user","s":4,"h":42,"label":["JIT Only","no offboard"]}),
-            "scim": block(-11, 5, {"color":"green","glyph":"userCheck","s":4,"h":42,"label":["SCIM 2.0","bind externalId"],"tags":[{"text":"recommended","tone":"green"}]}),
+            "scim": block(-11, 5, {"color":"green","glyph":"userCheck","s":4,"h":42,"label":["SCIM 2.0","sync externalId"],"tags":[{"text":"recommended","tone":"green"}]}),
             "dir": db(7, 0, {"r":2.1,"h":44,"glyph":"users","label":"Tenant Directory","tags":[{"text":"stable UUID key","tone":"green"}]}),
           },
           links: {
@@ -1048,14 +1048,14 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Revocation",
         chapter: "technique",
-        title: "Kill active JWTs globally in under 5 seconds",
+        title: "Kill active JWTs globally within seconds",
         body: [
           "Long-lived 24 h stateless JWTs survive SCIM deactivation because APIs skip DB lookups.",
           "Use <b>5–15 min access tokens</b> plus a Redis <code>auth_version</code> / <code>revoked_before</code> check bumped on deactivation — rejecting older JWTs instantly.",
         ],
         callout: {"kind":"insight","text":"Revoke <b>API keys, OAuth grants, and open WebSockets</b> during SCIM offboarding too."},
         changes: ["+ 10-min access JWTs","+ Redis auth_version kill"],
-        metrics: {"offboard":"instant (< 2 s)","isolation":"strict","errors":0.05,"p95":145},
+        metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.05,"p95":145},
         scene: {
           entities: {
             "scim": block(-13, 0, {"color":"green","glyph":"userCheck","s":4,"h":42,"label":["SCIM Kill","user_id=42"]}),
@@ -1226,7 +1226,7 @@ export const INTEGRATIONS_LESSONS = {
             "b": device(-14, 5, {"w":6,"d":6,"label":"Tenant B"}),
             "api": block(-2, 0, {"color":"green","glyph":"shield","s":4.2,"h":46,"label":["Middleware","SET LOCAL tenant"],"tags":[{"text":"from JWT claim","tone":"green"}]}),
             "db": db(12, 0, {"r":2.2,"h":46,"glyph":"lock","label":"Postgres RLS","tags":[{"text":"FORCE policy ON","tone":"green"}]}),
-            "sql": panel({}, "RLS Policy SQL", ["ALTER TABLE docs ENABLE ROW LEVEL SECURITY;","CREATE POLICY iso ON docs USING","= (tenant_id = current_setting('app.tid')::uuid)"], {"corner":"tr","icon":"database"}),
+            "sql": panel({}, "RLS Policy SQL", ["ALTER TABLE docs ENABLE ROW LEVEL SECURITY;","ALTER TABLE docs FORCE ROW LEVEL SECURITY;","CREATE POLICY iso ON docs USING","= (tenant_id = current_setting('app.tenant_id')::uuid)"], {"corner":"tr","icon":"database"}),
           },
           links: {
             "aa": link("a", "api", ["a","api"], {"heads":"end"}),
@@ -1413,7 +1413,7 @@ export const INTEGRATIONS_LESSONS = {
         chapter: "technique",
         title: "Data residency: EU stays in Frankfurt, US stays in Virginia",
         body: [
-          "GDPR and bank rules demand <b>data residency</b>. A global control plane checks <code>region: \"eu-central-1\"</code> and routes traffic to the regional data plane.",
+          "GDPR limits transfers out of the EU. Some contracts and national or sector rules demand <b>data residency</b> (data stays in one region). A global control plane checks <code>region: \"eu-central-1\"</code> and routes traffic to the regional data plane.",
           "Keep logs, backups, DLQs, and LLM inference inside the same region — forming blast-radius-isolated <b>Cells</b>.",
         ],
         callout: {"kind":"insight","text":"Regional Cells double as fault isolation: a US-East outage never touches EU tenants."},
@@ -1439,10 +1439,10 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Offboarding",
         chapter: "technique",
-        title: "Instant tenant deletion via crypto-shredding",
+        title: "Tenant deletion via crypto-shredding",
         body: [
           "Under GDPR Article 17, deleting live Postgres rows is easy — scrubbing 90 days of immutable snapshots is brutal.",
-          "Encrypt each tenant’s sensitive data with its own KMS-wrapped <span class=\"term\">DEK</span>. Deleting that single key (<span class=\"term\">crypto-shredding</span>) renders live rows and all backups unreadable instantly.",
+          "Encrypt each tenant’s sensitive data with its own KMS-wrapped <span class=\"term\">DEK</span>. Keep wrapped keys in a separate store, outside long-lived backups. Erasure (<span class=\"term\">crypto-shredding</span>) is complete when every key copy is gone; delete plaintext copies too.",
         ],
         callout: {"kind":"tip","text":"Emit a signed deletion certificate when crypto-shredding — auditors love verifiable erasure."},
         metrics: {"isolation":"dedicated","cost":4300,"errors":0,"p95":78},
@@ -1450,7 +1450,7 @@ export const INTEGRATIONS_LESSONS = {
           entities: {
             "req": device(-14, 0, {"w":6,"d":6,"label":"GDPR Erasure"}),
             "kms": block(-1, -5, {"color":"orange","glyph":"key","s":4.2,"h":46,"label":["KMS Key","Acme DEK"],"tags":[{"text":"destroy key","tone":"red"}]}),
-            "bak": db(12, -5, {"r":1.9,"h":40,"glyph":"layers","label":"90d Backups","tags":[{"text":"unreadable bytes","tone":"green"}]}),
+            "bak": db(12, -5, {"r":1.9,"h":40,"glyph":"layers","label":"90d Backups","tags":[{"text":"no key, no read","tone":"green"}]}),
             "cert": block(12, 6, {"color":"green","glyph":"check","s":3.6,"h":36,"label":["Proof Cert","signed receipt"]}),
           },
           links: {
@@ -1539,7 +1539,7 @@ export const INTEGRATIONS_LESSONS = {
       {"text":"Why weekend \"big bang\" cutovers ruin Mondays","step":0},
       {"text":"Phase 1: Expand schema with lock-safe additive DDL","step":1},
       {"text":"Phase 2: Dual-write + CDC ordering guarantees","step":2},
-      {"text":"Phase 3: Shadow-read diffing & instant rollback cutover","step":3},
+      {"text":"Shadow-read diffing while users stay on Old","step":3},
       {"text":"Throttled backfill with version guards & delete tombstones","step":5},
       {"text":"Canary ramp, reverse sync & final contract cleanup","step":8},
     ],
@@ -1629,20 +1629,20 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Shadow read",
         chapter: "solution",
-        title: "Compare reads live, then flip a feature flag",
+        title: "Compare reads live while users stay on Old",
         body: [
-          "Enable <span class=\"term\">shadow reads</span>: read both DBs, return <b>Old</b> to users, and diff JSON payloads asynchronously.",
-          "Fix mapper bugs until drift hits <b>0.00%</b> for 48 h, then cut reads to New while keeping Old warm for 1-second rollback.",
+          "Enable <span class=\"term\">shadow reads</span>: read both DBs, return <b>Old</b> to users, and diff payloads asynchronously. No read cutover yet.",
+          "Expect gaps until backfill (step 6) and checksums (step 7) finish. Then require <b>0.00%</b> drift for 48 h before any read ramp.",
         ],
         callout: {"kind":"tip","text":"Log only mismatched IDs and field names — never full PII payloads."},
-        changes: ["+ Async shadow comparator","+ Flag cutover + warm rollback"],
+        changes: ["+ Async shadow comparator","+ Mismatch dashboard"],
         metrics: {"cutover":"zero","dataLoss":"0","errors":0,"p95":48},
         scene: {
           entities: {
             "app": block(-12, 0, {"color":"green","glyph":"server","s":4.2,"h":46,"label":["App","Shadow Read"]}),
-            "old": db(4, -6, {"r":1.9,"h":40,"glyph":"database","label":"Old DB","tags":[{"text":"rollback warm","tone":"paper"}]}),
-            "newd": db(4, 6, {"r":1.9,"h":40,"glyph":"database","label":"New DB","tags":[{"text":"serves 100%","tone":"green"}]}),
-            "diff": block(15, 0, {"color":"blue","glyph":"check","s":3.6,"h":38,"label":["Diff Check","0.00% drift"],"tags":[{"text":"48h clean","tone":"green"}]}),
+            "old": db(4, -6, {"r":1.9,"h":40,"glyph":"database","label":"Old DB","tags":[{"text":"serves users","tone":"paper"}]}),
+            "newd": db(4, 6, {"r":1.9,"h":40,"glyph":"database","label":"New DB","tags":[{"text":"shadow reads only","tone":"green"}]}),
+            "diff": block(15, 0, {"color":"blue","glyph":"check","s":3.6,"h":38,"label":["Diff Check","goal 0.00%"],"tags":[{"text":"then 48h clean","tone":"green"}]}),
           },
           links: {
             "ao": link("app", "old", ["app","old"], {"heads":"end","style":"dashed","label":"shadow"}),
@@ -1720,7 +1720,7 @@ export const INTEGRATIONS_LESSONS = {
         title: "Handle tombstones & run checksum reconciliation",
         body: [
           "Backfills copy existing rows, missing deletes that fired mid-migration. Propagate <b>delete tombstones</b> to prevent ghost rows in New DB.",
-          "Run range-bucketed <b>count + XXHash/MD5 checksums</b> (10k ID chunks) and auto-repair mismatched buckets before cutover.",
+          "Run range-bucketed <b>count + XXHash/MD5 checksums</b> (10k ID chunks) and auto-repair mismatched buckets before any read ramp.",
         ],
         metrics: {"cutover":"zero","dataLoss":"0","errors":0,"p95":49},
         scene: {
@@ -1748,7 +1748,7 @@ export const INTEGRATIONS_LESSONS = {
         title: "Ramp reads 1% → 10% → 50% → 100% safely",
         body: [
           "Jumping 0% → 100% hits cold buffer caches and unindexed plans simultaneously.",
-          "Pre-warm New DB with shadow reads, then ramp live traffic by <b>tenant hash</b> (<code>1% → 10% → 50% → 100%</code>), gating each step on p95, errors, and CPU.",
+          "Pre-warm New DB with shadow reads, then ramp live traffic by <b>tenant hash</b> (<code>1% → 10% → 50% → 100%</code>), gating each step on p95, errors, and CPU. Writes still hit Old first until step 9.",
         ],
         callout: {"kind":"tip","text":"Move internal tenants and low-risk SMBs first — enterprise VIPs go last."},
         changes: ["+ Tenant-hash canary ramp","+ Automated SLO gates"],
@@ -1758,7 +1758,7 @@ export const INTEGRATIONS_LESSONS = {
             "app": block(-12, 0, {"color":"blue","glyph":"split","s":4.2,"h":46,"label":["Read Flag","10% → 50% → 100%"]}),
             "old": db(5, -6, {"r":1.8,"h":38,"glyph":"database","label":"Old DB","tags":[{"text":"50% traffic","tone":"paper"}]}),
             "newd": db(5, 6, {"r":2,"h":42,"glyph":"database","label":"New DB","tags":[{"text":"50% · p95 46ms","tone":"green"}]}),
-            "panel": panel({}, "Canary Ramp Plan", ["= 1%   internal tenants (2h)","= 10%  SMB tier (24h)","= 50%  general pool (24h)","= 100% full cutover"], {"corner":"tr","icon":"trendingUp"}),
+            "panel": panel({}, "Canary Ramp Plan", ["= 1%   internal tenants (2h)","= 10%  SMB tier (24h)","= 50%  general pool (24h)","= 100% all reads on New"], {"corner":"tr","icon":"trendingUp"}),
           },
           links: {
             "ao": link("app", "old", ["app","old"], {"heads":"both","label":"50%"}),
@@ -1773,10 +1773,10 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Reverse sync",
         chapter: "solution",
-        title: "Keep a reverse-sync safety net after cutover",
+        title: "Move writes to New, keep a reverse-sync net",
         body: [
-          "If a rare billing bug fires 6 h post-cutover and you stopped syncing Old DB, rolling back loses 6 h of customer writes.",
-          "Flip replication to <b>reverse sync (New → Old)</b> during a 1–2 week soak window so rollback stays genuinely lossless.",
+          "Now move writes: New becomes primary. Without sync back to Old, a billing bug 6 h later means rollback loses 6 h of writes.",
+          "Start <b>reverse sync (New → Old)</b> at the same moment, for a 1–2 week soak window so rollback stays genuinely lossless.",
         ],
         callout: {"kind":"insight","text":"Tag rows with an origin marker so bidirectional CDC never ping-pongs infinitely."},
         changes: ["+ New DB authoritative","+ Reverse sync (New → Old)"],
@@ -1857,7 +1857,7 @@ export const INTEGRATIONS_LESSONS = {
         chapter: "recap",
         title: "The zero-downtime Expand-and-Contract playbook",
         body: [
-          "Five phases: <b>1. Expand</b> (lock-safe DDL), <b>2. Dual-write / CDC</b>, <b>3. Backfill + Checksum</b> (guards + tombstones), <b>4. Shadow-read & Canary</b> (0.00% drift + reverse sync), <b>5. Contract</b>.",
+          "Five phases: <b>1. Expand</b> (lock-safe DDL), <b>2. Dual-write / CDC</b>, <b>3. Backfill + Checksum</b> (guards + tombstones), <b>4. Shadow reads → read ramp → move writes</b> (with reverse sync), <b>5. Contract</b>.",
           "<b>Interview takeaway:</b> zero downtime matters less than making every step <i>provably correct and instantly reversible</i>.",
         ],
         metrics: {"cutover":"zero","dataLoss":"0","errors":0,"p95":42},
@@ -1866,7 +1866,7 @@ export const INTEGRATIONS_LESSONS = {
             "p1": block(-18, 0, {"color":"blue","glyph":"layers","s":3.1,"h":34,"label":["1. Expand","additive"]}),
             "p2": block(-9, 0, {"color":"yellow","glyph":"workflow","s":3.1,"h":36,"label":["2. CDC /","Dual W"]}),
             "p3": block(0, 0, {"color":"purple","glyph":"hash","s":3.1,"h":38,"label":["3. Backfill","Checksum"]}),
-            "p4": block(9, 0, {"color":"green","glyph":"check","s":3.1,"h":42,"label":["4. Shadow","Ramp"]}),
+            "p4": block(9, 0, {"color":"green","glyph":"check","s":3.1,"h":42,"label":["4. Ramp +","Writes"]}),
             "p5": block(18, 0, {"color":"slab","glyph":"packageCheck","s":3.1,"h":44,"label":["5. Contract","Archive"]}),
           },
           links: {

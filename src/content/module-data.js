@@ -268,7 +268,7 @@ const cdcPipelines = {
       chapter: 'technique',
       title: 'Cap slot WAL, send heartbeats, page on lag',
       body: [
-        'Never ship Debezium without three guardrails: cap retained WAL with <code>max_slot_wal_keep_size = 50GB</code>, emit a <b>60 s heartbeat</b> so quiet tables advance the slot LSN, and page on-call when lag crosses 5 GB or 5 minutes.',
+        'Never ship Debezium without three guardrails: cap retained WAL with <code>max_slot_wal_keep_size = 50GB</code> (past it, the slot breaks and you must re-snapshot; alert well below), emit a <b>60 s heartbeat</b> so quiet tables advance the slot LSN, and page on-call when lag crosses 5 GB or 5 minutes.',
       ],
       changes: ['+ max_slot_wal_keep_size=50GB', '+ 60 s heartbeat table', '+ Prometheus lag alert'],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 14, errors: 0.1 },
@@ -389,7 +389,7 @@ const cdcPipelines = {
       title: 'When to pick polling vs dual-write vs WAL CDC',
       body: [
         'Use <b>WAL CDC + Schema Registry + data contracts + Outbox</b> for live pipelines feeding search, caches, lakehouses, or AI indexes.',
-        '<b>Checklist:</b> WAL keep-size cap, 60 s heartbeat, backward-compat contracts, LSN-guarded upserts, and DLQ alerts.',
+        '<b>Checklist:</b> WAL keep-size cap (alert before it), 60 s heartbeat, backward-compat contracts, LSN-guarded upserts, and DLQ alerts.',
       ],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0 },
       scene: {
@@ -646,7 +646,7 @@ const dataLakehouse = {
       chapter: 'technique',
       title: 'Time travel and instant zero-copy rollback',
       body: [
-        'Iceberg retains previous manifest pointers, turning every commit into a queryable <b>snapshot</b>. Reproduce last month’s ML dataset verbatim with <code>FOR SYSTEM_TIME AS OF</code>, inspect sudden KPI jumps, or roll back a botched job in <b>&lt;1 s</b> by flipping the table pointer back to <code>v41</code>.',
+        'Iceberg retains previous manifest pointers, turning every commit into a queryable <b>snapshot</b>. Reproduce an ML dataset from any snapshot you still retain (tag the ones to keep) with <code>FOR SYSTEM_TIME AS OF</code>, inspect sudden KPI jumps, or roll back a botched job in <b>&lt;1 s</b> by flipping the table pointer back to <code>v41</code>.',
       ],
       metrics: { scanCost: '160 MB pruned', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
@@ -756,7 +756,7 @@ const dataLakehouse = {
       title: 'Bin-pack compaction, sort keys & Glacier tiering',
       body: [
         'Run scheduled off-peak <b>compaction</b> to bin-pack tiny files into sorted <b>256 MB Parquet files</b> clustered on hot filter columns like <code>tenant_id</code>.',
-        'Pair with <code>expire_snapshots</code> (retain 7 d), orphan-file GC, and S3 lifecycle rules shifting partitions &gt;90 d to <b>Glacier Instant Retrieval</b> (~80% cheaper).',
+        'Pair with <code>expire_snapshots</code> (retain 7 d; tagged snapshots stay), orphan-file GC, and S3 lifecycle rules shifting partitions &gt;90 d to <b>Glacier Instant Retrieval</b> (~80% cheaper).',
       ],
       changes: ['+ Rewrite-data-files compaction', '+ Snapshot expiry + orphan GC', '+ S3 90-day cold tiering'],
       metrics: { scanCost: '90 MB (3 files)', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
@@ -1259,10 +1259,10 @@ const piiGovernance = {
     {
       short: 'Crypto-shred',
       chapter: 'solution',
-      title: 'Crypto-shredding makes GDPR deletes instant',
+      title: 'Crypto-shredding simplifies GDPR deletes',
       body: [
         'Hunting through 400 immutable S3 backups to erase one user is slow and error-prone. Encrypt each user’s vault record with a unique <b>per-user DEK</b> wrapped in KMS.',
-        'On GDPR deletion, <b>destroy that single key</b> (<span class="term">crypto-shredding</span>) — rendering every backup, archive, and replica copy permanently unreadable.',
+        'Keep the wrapped keys in a separate store, outside long-lived backups. <b>Destroy the key</b> (<span class="term">crypto-shredding</span>): erasure is complete when every key copy is gone. Delete plaintext copies.',
       ],
       callout: {
         kind: 'insight',
@@ -1318,7 +1318,7 @@ const piiGovernance = {
       chapter: 'tradeoff',
       title: 'Hashing vs encryption vs vault tokenization',
       body: [
-        'Use <b>salted SHA-256</b> only for one-way dedupe/joins (never unsalted — emails fall to rainbow tables). Use <b>format-preserving encryption (FPE)</b> for legacy fixed-width fields. Choose <b>vault tokens + per-user DEK</b> for maximum isolation and instant GDPR shredding.',
+        'For one-way dedupe/joins, use a <b>keyed hash</b> (HMAC-SHA-256) with the key in a KMS; the result is still personal data. Use <b>format-preserving encryption (FPE)</b> for legacy fixed-width fields. Choose <b>vault tokens + per-user DEK</b> for maximum isolation and instant GDPR shredding.',
       ],
       metrics: { piiRisk: 'tokenized', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
@@ -1333,7 +1333,7 @@ const piiGovernance = {
             chart: 'bars',
             bars: [
               { label: 'Plain hash (no salt)', from: 0, to: 0.22, tone: 'red', note: 'crackable!' },
-              { label: 'Salted SHA-256', from: 0, to: 0.58, tone: 'amber', note: '1-way joins' },
+              { label: 'HMAC-SHA-256', from: 0, to: 0.58, tone: 'amber', note: '1-way joins' },
               { label: 'FPE (same format)', from: 0, to: 0.72, tone: 'blue', note: 'legacy slots' },
               { label: 'Vault token + DEK', from: 0, to: 0.96, tone: 'green', bold: true, note: 'best + shred' },
             ],
@@ -1380,7 +1380,7 @@ const piiGovernance = {
       chapter: 'technique',
       title: 'Row-level security & regional residency pinning',
       body: [
-        'Enterprise contracts prohibit cross-tenant leaks and EU rules often keep health or payroll data inside <code>eu-central-1</code>. Enforce <b>Row-Level Security</b> (<code>tenant_id = current_tenant()</code>) natively in the engine and pin storage + compute inside regional VPCs.',
+        'Enterprise contracts prohibit cross-tenant leaks and some contracts or national rules keep health or payroll data inside <code>eu-central-1</code>. Enforce <b>Row-Level Security</b> (<code>tenant_id = current_tenant()</code>) natively in the engine and pin storage + compute inside regional VPCs.',
       ],
       metrics: { piiRisk: 'masked', isolation: 'dedicated', errors: 0, quality: 'verified' },
       scene: {
@@ -1720,7 +1720,7 @@ const realtimeAnalytics = {
       chapter: 'technique',
       title: 'MergeTree compaction & handling CDC updates',
       body: [
-        'ClickHouse’s <span class="term">MergeTree</span> continuously merges sorted parts in the background like an LSM-tree. Pair CDC streams with <b><code>ReplacingMergeTree(updated_at)</code></b> (plus <code>argMax</code> or <code>FINAL</code> queries) to deduplicate newer row versions cleanly.',
+        'ClickHouse’s <span class="term">MergeTree</span> continuously merges sorted parts in the background like an LSM-tree. Pair CDC streams with <b><code>ReplacingMergeTree(version, is_deleted)</code></b>, with version = the source LSN (log position), so deletes apply too. Query with <code>FINAL</code>.',
       ],
       metrics: { p95: 62, scanCost: '18 MB pruned', syncLag: '2 s', dbLoad: 12 },
       scene: {
@@ -1746,7 +1746,7 @@ const realtimeAnalytics = {
       chapter: 'solution',
       title: 'Pre-aggregate hot windows with materialized views',
       body: [
-        'Instead of re-summing 500M raw events on every chart load, an <code>AggregatingMergeTree</code> materialized view updates hourly and daily totals incrementally at insert time — serving 1,000 concurrent dashboards from 40 KB rows in <b>~22 ms</b>.',
+        'An <code>AggregatingMergeTree</code> materialized view updates totals at insert time, serving dashboards from 40 KB rows in <b>~22 ms</b>. It counts every inserted row, so a CDC update counts twice. Feed it append-only events; for updated rows, send sign/delta rows or use a refreshable view over <code>FINAL</code>.',
       ],
       changes: ['+ Incremental hourly/daily rollup MV'],
       metrics: { p95: 22, scanCost: '40 KB rollup', syncLag: '2 s', dbLoad: 10 },
@@ -1757,7 +1757,7 @@ const realtimeAnalytics = {
           dash: crowd(10, 17, -6, 6, 7, '1,000 dashboards'),
         },
         links: {
-          rm: link('raw', 'mv', ['raw', 'mv'], { label: 'on INSERT' }),
+          rm: link('raw', 'mv', ['raw', 'mv'], { label: 'append-only INSERT' }),
           md: link('mv', 'dash', ['mv', 'dash'], { heads: 'both', label: '40 KB' }),
         },
         flows: [
@@ -1769,25 +1769,25 @@ const realtimeAnalytics = {
     {
       short: 'Approx counts',
       chapter: 'technique',
-      title: 'HyperLogLog counts unique users in 12 KB',
+      title: 'HyperLogLog counts unique users in kilobytes',
       body: [
-        'Exact <code>COUNT(DISTINCT user_id)</code> across 10B events holds every seen ID in RAM (tens of GBs). <span class="term">HyperLogLog</span> (Redis <code>PFCOUNT</code>, ClickHouse <code>uniqCombined()</code>) estimates uniques within <b>±1% using 12 KB</b> — and sketches merge cheaply across hours and days.',
+        'Exact <code>COUNT(DISTINCT user_id)</code> across 10B events holds every seen ID in RAM (tens of GBs). <span class="term">HyperLogLog</span> (Redis <code>PFCOUNT</code>, ClickHouse <code>uniqCombined()</code>) estimates uniques cheaply: Redis uses about <b>12 KB (0.81% standard error)</b>, ClickHouse up to about 96 KB — and sketches merge cheaply across hours and days.',
       ],
       callout: {
         kind: 'tip',
         text: 'Use HLL for analytics; keep exact counts strictly for billing invoices.',
       },
-      metrics: { p95: 18, scanCost: '12 KB sketch', syncLag: '2 s', dbLoad: 8 },
+      metrics: { p95: 18, scanCost: '≤96 KB sketch', syncLag: '2 s', dbLoad: 8 },
       scene: {
         entities: {
           ev: crowd(-18, -11, -5, 5, 8, '10B user IDs'),
-          hll: block(-2, 0, { s: 4.2, h: 44, color: 'purple', glyph: 'hash', label: ['HyperLogLog', 'uniqState()'], cpu: 0.15, tags: [{ text: '12 KB · ±1%', tone: 'green' }] }),
+          hll: block(-2, 0, { s: 4.2, h: 44, color: 'purple', glyph: 'hash', label: ['HyperLogLog', 'uniqState()'], cpu: 0.15, tags: [{ text: '≤96 KB sketch', tone: 'green' }] }),
           hr: db(12, -6, { r: 1.7, h: 34, glyph: 'sigma', label: 'Hourly HLL', tags: [{ text: 'mergeable', tone: 'violet' }] }),
           wk: device(12, 6, { label: '7-day uniques', tags: [{ text: '18 ms exact-ish', tone: 'green' }] }),
         },
         links: {
           eh: link('ev', 'hll', ['ev', 'hll']),
-          hh: link('hll', 'hr', ['hll', 'hr'], { label: '12 KB' }),
+          hh: link('hll', 'hr', ['hll', 'hr'], { label: 'sketch' }),
           hw: link('hr', 'wk', ['hr', 'wk'], { label: 'uniqMerge()' }),
         },
         flows: [

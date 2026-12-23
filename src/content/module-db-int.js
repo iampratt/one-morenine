@@ -125,8 +125,8 @@ const dbBtreeLsm = L(
       chapter: 'technique',
       title: 'WAL + group commit + checkpoints guarantee crash recovery',
       body: [
-        'Before modifying any B+Tree page, engines append sequentially to a <b>WAL (Write-Ahead Log)</b>. <b>Group commit</b> batches concurrent transactions into a single <code>fdatasync()</code>, turning ~1k into 50k+ durable tx/s.',
-        'Periodic <b>checkpoints</b> flush dirty RAM pages to disk and record a safe LSN — bounding crash recovery replay to seconds instead of re-reading the entire history.',
+        'Before modifying any B+Tree page, engines append sequentially to a <b>WAL (Write-Ahead Log)</b>. <b>Group commit</b> batches concurrent transactions into a single <code>fdatasync()</code>, turning ~1k (on a disk with 1 ms fsync) into 50k+ durable tx/s.',
+        'Periodic <b>checkpoints</b> flush dirty RAM pages to disk and record a safe log position. Crash recovery then replays only the work since the last checkpoint (seconds to minutes).',
       ],
       metrics: { diskPattern: 'seq WAL + ckpt', p95: 3, writes: 64000, reads: 95000 },
       scene: {
@@ -465,8 +465,8 @@ const dbQueryPlanner = L(
       chapter: 'problem',
       title: 'Wrong composite index order forces a 5 GB Seq Scan',
       body: [
-        'An index on <code>(created_at, tenant_id)</code> cannot seek <code>WHERE tenant_id = 42 AND created_at &gt; ...</code> because rows sort by date first.',
-        'Rule: <b>Equality (<code>=</code>) first, Range (<code>&gt;, BETWEEN</code>) second, Sort (<code>ORDER BY</code>) last.</b>',
+        'An index on <code>(created_at, tenant_id)</code> cannot seek (jump straight to the rows for) <code>WHERE tenant_id = 42 AND created_at &gt; ...</code> because rows sort by date first.',
+        'Rule: <b>equality (<code>=</code>) columns first, then the sort column (<code>ORDER BY</code>), then the range (<code>&gt;, BETWEEN</code>).</b> If the range keeps very few rows, range before sort can win: check <code>EXPLAIN</code>.',
       ],
       callout: {
         kind: 'warn',
@@ -528,8 +528,8 @@ const dbQueryPlanner = L(
       chapter: 'setup',
       title: 'Read EXPLAIN (ANALYZE, BUFFERS) from the bottom leaf node up',
       body: [
-        'Plain <code>EXPLAIN</code> prints estimates; <b><code>EXPLAIN (ANALYZE, BUFFERS)</code></b> actually executes the query and prints real wall-clock time, loop counts, and 8 KB shared-buffer hits vs disk reads.',
-        'Always compare estimated <code>rows=</code> against <code>actual rows × loops</code> — a 100× mismatch means the planner built its entire join tree on wrong assumptions.',
+        'Plain <code>EXPLAIN</code> prints estimates; <b><code>EXPLAIN (ANALYZE, BUFFERS)</code></b> runs the query and prints real time, loop counts, and pages read from memory or disk. It really runs writes: wrap them in <code>BEGIN … ROLLBACK</code>.',
+        'Compare estimated <code>rows=</code> with <code>actual rows</code>: both are per loop. Multiply by loops only for total work. A 100× gap means the planner chose its plan on wrong numbers.',
       ],
       metrics: { p95: 42, scanCost: '12 MB cached', dbLoad: 24, errors: 0 },
       scene: {
@@ -638,7 +638,7 @@ const dbQueryPlanner = L(
       chapter: 'technique',
       title: 'Nested Loop Join: unbeatable for tiny outer × indexed inner',
       body: [
-        'For each outer row, Postgres probes the inner table — typically via a B-Tree primary key index. Joining <b>15 orders</b> to 10M users executes 15 seeks (&lt;1 ms). Watch out when bad stats feed 200k outer rows: O(N × M) melts CPU.',
+        'For each row of the first (outer) table, Postgres looks up the second (inner) table, usually by index. Joining <b>15 orders</b> to 10M users takes 15 lookups (&lt;1 ms). If stale statistics hide 200k outer rows, 200k lookups are far slower than one hash join.',
       ],
       metrics: { p95: 4, scanCost: '120 KB pruned', dbLoad: 12, errors: 0 },
       scene: {
@@ -718,15 +718,15 @@ const dbQueryPlanner = L(
       chapter: 'insight',
       title: 'Master E-S-R: Equality → Sort → Range + Partial Indexes',
       body: [
-        'Order composite B-Tree keys strictly: <b>Equality (<code>=</code>) → Sort (<code>ORDER BY</code>) → Range (<code>&gt;, BETWEEN</code>)</b>, because a range before the sort column breaks its order. Left-prefix rule: <code>(a, b, c)</code> serves <code>(a)</code> and <code>(a, b)</code>, rarely <code>(b, c)</code>.',
+        'Order multi-column index keys: <b>Equality (<code>=</code>) → Sort (<code>ORDER BY</code>) → Range (<code>&gt;, BETWEEN</code>)</b>, because a range before the sort column breaks its order. A very selective range can win first: check <code>EXPLAIN</code>. <code>(a, b, c)</code> serves <code>(a)</code> and <code>(a, b)</code>, rarely <code>(b, c)</code>.',
         'A <b>partial index</b> (<code>ON jobs(run_at) WHERE status = \'pending\'</code>) indexes only the 1% live rows — staying tiny in RAM and fast to vacuum.',
       ],
       metrics: { p95: 3, scanCost: '8 KB partial', dbLoad: 10, errors: 0 },
       scene: {
         entities: {
           e: block(-13, 0, { s: 3.6, h: 38, color: 'green', glyph: 'target', label: ['1. Equality', 'tenant_id = ?'], tags: [{ text: 'first', tone: 'green' }] }),
-          r: block(-1, 0, { s: 3.6, h: 38, color: 'blue', glyph: 'chartLine', label: ['2. Range', 'created_at > ?'], tags: [{ text: 'second', tone: 'violet' }] }),
-          s: block(11, 0, { s: 3.6, h: 38, color: 'purple', glyph: 'listOrdered', label: ['3. Sort / INC', 'ORDER BY / +col'], tags: [{ text: 'last', tone: 'amber' }] }),
+          r: block(-1, 0, { s: 3.6, h: 38, color: 'blue', glyph: 'chartLine', label: ['2. Sort', 'ORDER BY id'], tags: [{ text: 'second', tone: 'violet' }] }),
+          s: block(11, 0, { s: 3.6, h: 38, color: 'purple', glyph: 'listOrdered', label: ['3. Range / INC', 'created_at > ?'], tags: [{ text: 'last', tone: 'amber' }] }),
         },
         links: {
           er: link('e', 'r', ['e', 'r']),
@@ -785,7 +785,7 @@ const dbQueryPlanner = L(
           card: panel({ x: 9, y: 0, z: 0, dx: -15, dy: -62 }, 'EXPLAIN Triage', [
             '= Check actual vs est rows',
             '= Check Buffers hit vs read',
-            '= Composite: = → > → ORDER',
+            '= Composite: = → ORDER → >',
             '# Watch Hash Batches > 1',
             '! Kill N+1 & LOWER(col)',
           ], { icon: 'listChecks', w: 215 }),
@@ -856,7 +856,7 @@ const dbMvccIsolation = L(
       title: 'Snapshot visibility decides which tuple version you see',
       body: [
         'Snapshots store <code>snap.xmin</code>, <code>snap.xmax</code>, and active <code>xip[]</code>.',
-        'A tuple is visible iff <code>xmin</code> committed before the snapshot (not in <code>xip[]</code>) and <code>xmax</code> is 0, aborted, or committed after.',
+        'A tuple is visible iff <code>xmin</code> committed before the snapshot (not in <code>xip[]</code>) and <code>xmax</code> (the deleting transaction) is 0, aborted, still running at snapshot time, or committed after.',
       ],
       metrics: { lockWait: 0, errors: 0, p95: 6, conflicts: 0 },
       scene: {
@@ -867,7 +867,7 @@ const dbMvccIsolation = L(
           card: panel({ x: 9, y: 0, z: 0, dx: -10, dy: -56 }, 'Visibility Rule', [
             '= xmin committed & < snap',
             '= xmin NOT in active xip[]',
-            '= xmax empty / aborted / > snap',
+            '= xmax 0 / aborted / running / > snap',
             '# Zero reader-writer blocking',
           ], { icon: 'shield', w: 215 }),
         },
@@ -1422,9 +1422,9 @@ const dbLocksVacuum = L(
     {
       short: 'Idle in tx',
       chapter: 'problem',
-      title: 'One forgotten “idle in transaction” pins xmin & kills VACUUM',
+      title: 'One forgotten “idle in transaction” can pin xmin and block VACUUM',
       body: [
-        'One forgotten psql tab left <code>idle in transaction</code> pins the cluster’s global <b><code>xmin</code> horizon</b>. Autovacuum wakes up, assumes that session might still read newer versions, and <b>skips every dead tuple created since</b> — ballooning bloat across every table.',
+        'A psql tab left <code>idle in transaction</code> that holds a snapshot or has written data holds back the <b><code>xmin</code> horizon</b> (the oldest row version still needed). Autovacuum must keep old row versions, so tables in that database <b>bloat</b> (grow with dead rows).',
       ],
       callout: {
         kind: 'warn',
@@ -1435,7 +1435,7 @@ const dbLocksVacuum = L(
         entities: {
           idle: block(-13, -5, { s: 3.8, h: 40, color: 'orange', glyph: 'hourglass', label: ['idle in tx', 'xmin=401 (2h!)'], heat: 0.85, tags: [{ text: 'pins horizon!', tone: 'red' }] }),
           vac: block(-13, 5, { s: 3.8, h: 38, color: 'yellow', glyph: 'ban', label: ['Autovacuum', '0 rows removed'] }),
-          tbl: db(4, 0, { r: 2.3, h: 48, glyph: 'database', label: 'Cluster Bloat', cpu: 0.78, heat: 0.8, tags: [{ text: 'can’t reclaim', tone: 'red' }] }),
+          tbl: db(4, 0, { r: 2.3, h: 48, glyph: 'database', label: 'Database Bloat', cpu: 0.78, heat: 0.8, tags: [{ text: 'can’t reclaim', tone: 'red' }] }),
         },
         links: {
           it: link('idle', 'tbl', ['idle', 'tbl'], { label: 'pins 401' }),

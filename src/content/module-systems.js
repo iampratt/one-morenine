@@ -42,7 +42,7 @@ export const SYSTEMS_LESSONS = {
     legend: [["req","ride request"],["ping","GPS ping"],["res","driver match"],["write","trip ledger"],["poison","race / fail"],["queue","stream event"]],
     goals: [
       {"text":"Why 250k/s GPS writes shatter a relational SQL table","step":0},
-      {"text":"Geohash vs H3 hex grids: constant neighbor distance in RAM","step":1},
+      {"text":"Geohash vs H3 hex grids: near-equal neighbors in RAM","step":1},
       {"text":"Atomic dispatch leases & fencing tokens stop double-booking","step":3},
       {"text":"City sharding, road-graph ETA & streaming surge pricing","step":5},
       {"text":"Separate ephemeral GPS memory from the durable SQL trip ledger","step":9},
@@ -74,17 +74,17 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Geo cells",
         chapter: "solution",
-        title: "Geohash vs H3 Hex Grid: constant neighbor distance",
+        title: "Geohash vs H3 Hex Grid: near-equal neighbor distance",
         body: [
-          "Encode <code>(lat, lng)</code> into a <span class=\"term\">spatial cell ID</span>. <b>Geohash</b> grids use rectangles (8 neighbors — corners sit <b>much farther</b> than edges). Uber’s <b>H3 hex grid</b> gives <b>6 equidistant neighbors</b>, eliminating boundary skew.",
-          "“Drivers within 2 km” becomes <b>7 O(1) Redis RAM lookups</b> (center + 6 hex neighbors) with a 15 s TTL so offline cars auto-expire.",
-          "Compare the two: Geohash strings share prefix hierarchy nicely for SQL LIKE queries, while H3 hexes keep every neighbor cell at identical center-to-center distance — zero diagonal corner distortion at airport or city boundaries.",
+          "Turn <code>(lat, lng)</code> into a <span class=\"term\">cell ID</span>. <b>Geohash</b> cells are rectangles: corner neighbors are farther than edge neighbors. <b>H3</b> (Uber’s hex grid) has 6 neighbors at nearly equal distance.",
+          "At resolution 7 (edge about 1.4 km), “within 2 km” reads <b>7 Redis sets</b>. Set members have no TTL, so store last-ping times and drop old ones.",
         ],
         callout: {"kind":"insight","text":"Ephemeral GPS beats backups: if a shard dies, live pings refill it in 4 s."},
-        changes: ["+ Location service + H3 encoder","+ Redis geo grid (15 s TTL)","+ 7-cell neighbor match"],
+        changes: ["+ Location service + H3 encoder","+ Redis geo grid (15 s freshness)","+ 7-cell neighbor match"],
         metrics: {"matchMs":140,"doubleBook":"0","dbLoad":18,"p95":160},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Ride App: Requirements", ["Do: request, match, track a trip, pay", "Match < 1 s · never double-book", "Dispatch available 99.99%", "Scale: 1M drivers, one ping each 4 s", "# Out of scope: pooling, ratings"], {"icon":"chart"}),
             "hotZone": zone(-4, 16, 2, 11, "HOT LOCATION RAM", {"color":"blue"}),
             "drivers": crowd(-17, -10, 2, 10, 10, "drivers (4 s ping)"),
             "riders": crowd(-17, -10, -10, -2, 6, "riders"),
@@ -141,12 +141,13 @@ export const SYSTEMS_LESSONS = {
         title: "Reserve each driver with an atomic 15-second lease",
         body: [
           "Claim the driver atomically in single-threaded Redis: <code>SET driver:42 trip_id NX PX 15000</code>. Only one worker wins.",
-          "If declined or timed out, TTL auto-releases the driver in 15 s.",
+          "A decline deletes the lease at once. A timeout expires it in 15 s. An accept marks the driver busy.",
         ],
         changes: ["+ Atomic SET NX PX 15000 lease","+ Auto-release on timeout"],
         metrics: {"matchMs":185,"doubleBook":"0","dbLoad":22,"p95":220},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /rides {pickup, dropoff} → ride_id", "POST /drivers/me/location {lat, lng, ts}", "POST /offers/{id}/accept → 200 or 409", "GET /rides/{id} → state, driver, eta"], {"icon":"layers"}),
             "m1": block(-11, -6, {"color":"green","glyph":"check","s":3.8,"h":40,"label":["Match #1","WINNER"],"tags":[{"text":"lease OK","tone":"green"}]}),
             "m2": block(-11, 6, {"color":"slab","glyph":"ban","s":3.8,"h":40,"label":["Match #2","try next"],"dim":0.25,"tags":[{"text":"NX rejected","tone":"gray"}]}),
             "lock": db(2, 0, {"r":2.1,"h":44,"glyph":"lock","label":"Dispatch Lock","cpu":0.22,"tags":[{"text":"SET NX 15 s","tone":"green"}]}),
@@ -171,8 +172,8 @@ export const SYSTEMS_LESSONS = {
         chapter: "tradeoff",
         title: "When a lock holder pauses, add fencing tokens",
         body: [
-          "If Match #1 pauses in GC past 15 s, its lease expires and Match #2 books Bob — then Match #1 wakes and overwrites the trip.",
-          "Attach a monotonic <span class=\"term\">fencing token</span> (<code>epoch = 104</code>) to every lease; the Trip DB rejects stale writes.",
+          "If Match #1 pauses (a memory cleanup stop) past 15 s, its lease expires and Match #2 books Bob. Then Match #1 wakes and overwrites the trip.",
+          "Give each lease a <b>fencing token</b>: a number from <code>INCR</code> on a per-driver counter. The trip DB rejects a lower number.",
         ],
         callout: {"kind":"tip","text":"Locks cut duplicate work; fencing tokens + DB constraints guarantee safety."},
         changes: ["+ Monotonic fencing epoch","+ DB rejects stale writes"],
@@ -201,7 +202,7 @@ export const SYSTEMS_LESSONS = {
         chapter: "technique",
         title: "Shard location state by city to stay local",
         body: [
-          "SF riders never need Tokyo cars. Partition the H3 grid by <b>metro / region</b> behind a geo-router — cutting latency under 20 ms and isolating outages per city.",
+          "SF riders never need Tokyo cars. Partition the H3 grid by <b>metro / region</b> behind a geo-router — so requests stay near the rider and an outage stays in one city.",
         ],
         changes: ["+ Metro geo-router","+ Independent city H3 shards"],
         metrics: {"matchMs":165,"doubleBook":"0","dbLoad":16,"p95":195},
@@ -331,6 +332,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"matchMs":240,"doubleBook":"0","dbLoad":24,"p95":290},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model (partition by city)", ["trips(trip_id PK, rider, driver, state, epoch)", "UNIQUE(driver) while the trip is active", "drivers(driver_id PK, city, vehicle)", "Redis cell:{h3} → driver + last ping", "Redis lease:driver:{id} → trip (15 s)"], {"icon":"layers"}),
             "hotZone": zone(-16, -5, -8, 8, "EPHEMERAL RAM", {"color":"blue"}),
             "durZone": zone(0, 17, -9, 9, "DURABLE LEDGER", {"color":"green"}),
             "geo": db(-11, -5, {"r":1.8,"h":38,"glyph":"boxes","label":"Redis H3","tags":[{"text":"disposable","tone":"paper"}]}),
@@ -357,9 +359,10 @@ export const SYSTEMS_LESSONS = {
         chapter: "insight",
         title: "Outage drill: what if the Redis H3 cluster dies?",
         body: [
-          "If a city’s Redis H3 shard dies, skip stale backups — boot an empty shard and let live GPS pings repopulate it in <b>4–8 s</b>. Active rides stay intact in Postgres.",
+          "If a city’s Redis shard dies, boot an empty shard. Live pings refill the locations in 4–8 s.",
+          "The driver leases are lost too. The trip DB allows one active trip per driver (a unique index), so a double offer cannot become a double booking.",
         ],
-        callout: {"kind":"warn","text":"Design ephemeral caches to rebuild straight from live traffic."},
+        callout: {"kind":"warn","text":"Rebuild locations from live traffic. Never keep your only safety check in a cache."},
         metrics: {"matchMs":680,"doubleBook":"0","dbLoad":26,"p95":820},
         scene: {
           entities: {
@@ -385,8 +388,8 @@ export const SYSTEMS_LESSONS = {
         chapter: "recap",
         title: "End-to-end ride-sharing architecture",
         body: [
-          "Keep 250k/s GPS pings in city-sharded <b>H3 hex RAM</b> (6 equidistant neighbors). Guard dispatch with <b>atomic leases + fencing tokens</b>, rank via road-graph ETA, stream surge pricing, and commit trips in SQL.",
-          "<b>Trade-offs:</b> H3 beats square Geohash for uniform radius search; sequential offers cut rider wait vs broadcast noise.",
+          "Keep 250k/s GPS pings in city-sharded <b>H3 hex RAM</b> (6 near-equal neighbors). Guard dispatch with <b>atomic leases + fencing tokens</b>, rank via road-graph ETA, stream surge pricing, and commit trips in SQL.",
+          "<b>Trade-offs:</b> H3 beats square Geohash for uniform radius search; one offer at a time avoids accept races, but the rider can wait longer than with a broadcast.",
         ],
         metrics: {"matchMs":240,"doubleBook":"0","dbLoad":24,"p95":290},
         scene: {
@@ -448,7 +451,7 @@ export const SYSTEMS_LESSONS = {
             "creator": device(-14, 0, {"w":6,"d":6,"label":"creator","tags":[{"text":"4 GB raw .mov","tone":"amber"}]}),
             "api": block(0, 0, {"color":"orange","glyph":"server","s":4.3,"h":48,"label":["API","Server"],"cpu":0.98,"heat":0.92,"tags":[{"text":"NIC saturated","tone":"red"}]}),
             "obj": db(13, 0, {"r":2,"h":42,"glyph":"box","label":"Object Store"}),
-            "math": panel({"x":-12,"y":2,"z":0,"dx":-150,"dy":-150}, "VIDEO SCALE MATH", ["~500k hrs uploaded / day","= **1+ PB/day** after ladders","! 100× read-to-write ratio","# Never proxy bytes through API"], {"icon":"sigma","w":235}),
+            "math": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Requirements & Upload Math", ["Do: upload, watch, count views", "Start < 2 s · playback available 99.99%", "500k h/day × 3 GB/h (all sizes) = **1.5 PB/day**", "! 100× more reads than writes", "# Video bytes never cross the API"], {"icon":"chart"}),
           },
           links: {
             "ca": link("creator", "api", ["creator","api"], {"heads":"end","label":"4 GB stream"}),
@@ -471,6 +474,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"uploadMs":"bypass 0%","cdnHit":0,"p95":140,"cost":14500},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /videos {title, size} → id, part URLs", "PUT {part URL} one 10 MB part → ETag", "POST /videos/{id}/complete {ETags}", "GET /videos/{id} → state, manifest URL"], {"icon":"layers"}),
             "creator": device(-14, 0, {"w":6,"d":6,"label":"creator","tags":[{"text":"10 MB chunks","tone":"green"}]}),
             "api": block(0, -8, {"color":"blue","glyph":"key","s":3.8,"h":40,"label":["Upload","API"],"cpu":0.08,"tags":[{"text":"sign URL only","tone":"green"}]}),
             "obj": db(12, 2, {"r":2.2,"h":46,"glyph":"box","label":"Raw Bucket","cpu":0.22,"tags":[{"text":"4 GB direct","tone":"green"}]}),
@@ -528,13 +532,14 @@ export const SYSTEMS_LESSONS = {
         chapter: "technique",
         title: "Adaptive bitrate keeps playback buffer-free",
         body: [
-          "Generate an <span class=\"term\">manifest</span> (HLS <code>.m3u8</code> or DASH <code>.mpd</code>) listing every resolution’s 4-s chunks. Players measure throughput and switch 360p ↔ 1080p seamlessly.",
+          "Generate a <span class=\"term\">manifest</span> (HLS <code>.m3u8</code> or DASH <code>.mpd</code>) listing every resolution’s 4-s chunks. Players measure throughput and switch 360p ↔ 1080p seamlessly.",
           "Short 2 s chunks switch quality faster on spotty mobile; 6 s chunks cache more efficiently on CDNs — 4 s is the common sweet spot.",
         ],
         changes: ["+ .m3u8 manifest generator","+ Client ABR controller"],
         metrics: {"uploadMs":"bypass 0%","cdnHit":62,"p95":280,"cost":18900},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["videos PK video_id: owner, title, state", "uploads PK upload_id: video, parts done", "renditions PK (video_id, height): path", "view_counts PK (video_id, shard): count"], {"icon":"layers"}),
             "out": db(-13, 0, {"r":2.1,"h":44,"glyph":"layers","label":"Origin HLS","tags":[{"text":"4s chunks","tone":"paper"}]}),
             "manifest": block(-1, -7, {"color":"blue","glyph":"file","s":3.8,"h":38,"label":["Manifest",".m3u8"],"tags":[{"text":"bitrate index","tone":"green"}]}),
             "player": device(12, 1, {"w":6,"d":6,"label":"smart player","tags":[{"text":"1080p → 360p → 1080p","tone":"green"}]}),
@@ -562,6 +567,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"uploadMs":"bypass 0%","cdnHit":96,"p95":42,"cost":7200},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Watch Traffic", ["10M viewers × 5 Mbps = **50 Tbps**", "CDN serves 96% of it", "= Origin: 4% × 50 Tbps = **2 Tbps**"], {"icon":"sigma"}),
             "edgeZone": zone(-6, 5, -11, 11, "GLOBAL CDN EDGES", {"color":"green"}),
             "origin": db(-14, 0, {"r":2,"h":42,"glyph":"layers","label":"Origin HLS","cpu":0.14,"tags":[{"text":"4% traffic","tone":"green"}]}),
             "e1": block(-1, -7, {"color":"green","glyph":"globe","s":3.8,"h":40,"label":["CDN Edge","London"],"cpu":0.44,"tags":[{"text":"96% hit","tone":"green"}]}),
@@ -622,10 +628,10 @@ export const SYSTEMS_LESSONS = {
         chapter: "technique",
         title: "Match storage cost to video popularity",
         body: [
-          "1% of videos drive ~80% of traffic. Keep hot segments on edge NVMe, warm videos on standard S3, and cold originals in Glacier — slashing storage bills 70%+.",
-          "Drop stale low-bitrate cold encodes you can regenerate on demand, preserving only the master copy in deep archive.",
+          "A small share of videos gets most views. Keep hot segments on edge disks and warm videos in standard storage.",
+          "For a cold video, keep <b>one playable size</b> online. Keep the master in a cheaper class with fast reads, so you can encode other sizes again on demand.",
         ],
-        changes: ["+ Popularity-driven tiering","+ Glacier cold archive"],
+        changes: ["+ Popularity-driven tiering","+ Cold tier with fast reads"],
         metrics: {"uploadMs":"bypass 0%","cdnHit":97,"p95":40,"cost":4800},
         scene: {
           entities: {
@@ -709,7 +715,7 @@ export const SYSTEMS_LESSONS = {
         body: [
           "Filter F5 refreshes and bots via session keys, IP velocity, and playback heartbeats before updating payouts or trending charts.",
         ],
-        callout: {"kind":"insight","text":"Show fast approximate counts (HyperLogLog); reconcile monetizable views asynchronously."},
+        callout: {"kind":"insight","text":"Show approximate view counts from sharded or batched counters. Use HyperLogLog (a small sketch that counts distinct items) only for unique viewers. Check paid views later."},
         changes: ["+ Session dedupe + bot filter","+ Authoritative audit count"],
         metrics: {"uploadMs":"bypass 0%","cdnHit":96,"p95":44,"cost":4950},
         scene: {
@@ -829,6 +835,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"doubleCharge":"12 / day","reconciled":"mismatch","p95":1400,"errors":4},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Requirements", ["Do: authorize, capture, refund", "Never charge twice · 99.99% · p99 < 2 s", "Each cent is in an append-only ledger", "# Out of scope: fraud scoring, currency exchange"], {"icon":"layers"}),
             "user": device(-14, 0, {"w":6,"d":6,"label":"buyer","tags":[{"text":"clicks Pay ×2","tone":"red"}]}),
             "pay": block(0, 0, {"color":"orange","glyph":"creditCard","s":4.1,"h":44,"label":["Payment","Service"],"cpu":0.42}),
             "psp": block(13, 0, {"color":"purple","glyph":"building","s":4.3,"h":46,"label":["Card","Processor"],"heat":0.78,"tags":[{"text":"charged $200!","tone":"red"}]}),
@@ -847,8 +854,8 @@ export const SYSTEMS_LESSONS = {
         chapter: "solution",
         title: "Idempotency keys make every retry safe",
         body: [
-          "Clients send a UUID <span class=\"term\">Idempotency-Key</span> persisted with <code>UNIQUE(key)</code> <i>before</i> calling the PSP (forwarding the key upstream). Retries return the cached receipt.",
-          "Hash the request body alongside the key and reject mismatched retries with <code>422/409</code> so accidental key reuse never executes the wrong amount.",
+          "Clients send an <code>Idempotency-Key</code> (a unique request ID). Save it with <code>UNIQUE(key)</code> before you call the PSP (payment service provider), and pass it on. Retries get the saved result.",
+          "Reject the same key with a different body. A retry during the first call gets <b>409 in progress</b>. PSPs can delete old keys after about a day.",
         ],
         changes: ["+ Client Idempotency-Key","+ UNIQUE constraint + cached reply"],
         metrics: {"doubleCharge":"0","reconciled":"pending","p95":420,"errors":0.5},
@@ -911,6 +918,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"doubleCharge":"0","reconciled":"0.00 exact","p95":430,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["payments PK id: order, state, amount", "idempotency PK (merchant, key): hash, reply", "entries PK id: txn, account, ±cents", "outbox PK id: event, sent_at"], {"icon":"layers"}),
             "pay": block(-13, 0, {"color":"green","glyph":"creditCard","s":4,"h":44,"label":["Payment","Tx"]}),
             "db": db(-1, 0, {"r":2.1,"h":44,"glyph":"database","label":"Ledger + Outbox","tags":[{"text":"1 ACID tx","tone":"green"}]}),
             "q": queue(8, 0, 4, [1,0], {}),
@@ -971,6 +979,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"doubleCharge":"0","reconciled":"0.00 exact","p95":410,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /payments {order, amount} + Idempotency-Key", "POST /payments/{id}/capture {amount}", "POST /payments/{id}/refunds {amount}", "GET /payments/{id} → state"], {"icon":"layers"}),
             "buyer": device(-14, 0, {"w":6,"d":6,"label":"checkout","tags":[{"text":"hold $100","tone":"amber"}]}),
             "auth": block(-2, -6, {"color":"blue","glyph":"lock","s":3.8,"h":40,"label":["1. Auth","Reserve"]}),
             "inv": block(-2, 6, {"color":"green","glyph":"packageCheck","s":3.8,"h":40,"label":["2. Stock","Confirmed"]}),
@@ -992,8 +1001,8 @@ export const SYSTEMS_LESSONS = {
         chapter: "problem",
         title: "Webhooks arrive late, duplicated, or out of order",
         body: [
-          "3DS/bank webhooks arrive late, duplicated, or out of order. Verify HMAC, insert <code>event_id</code> into an inbox dedupe table, return <code>200</code> fast, and apply asynchronously.",
-          "Store raw webhook payloads for replay, and ignore stale state transitions whose event timestamp precedes the current state.",
+          "3DS (bank check) webhooks arrive late, twice, or out of order. Verify the signature, save <code>event_id</code> in an inbox table, return 200 fast, and apply later.",
+          "Do not order events by timestamp. Accept only legal state moves. When the order is unclear, read the payment from the PSP API.",
         ],
         changes: ["+ HMAC verification","+ Webhook inbox dedupe"],
         metrics: {"doubleCharge":"0","reconciled":"0.00 exact","p95":410,"errors":0.1},
@@ -1023,7 +1032,8 @@ export const SYSTEMS_LESSONS = {
         chapter: "solution",
         title: "Route around PSP outages — never retry in-flight charges blindly",
         body: [
-          "Circuit-break <b>new</b> checkouts from Stripe to Adyen during 503s — never blindly resend an unknown in-flight charge to PSP B!",
+          "When Stripe returns 503s, a circuit breaker sends <b>new</b> checkouts to Adyen. Never blindly resend an unknown charge to PSP B.",
+          "A card token works only at its own PSP. Failover needs a PSP-neutral vault, network tokens (from the card network), or a new card entry.",
         ],
         callout: {"kind":"warn","text":"Fail over new attempts; poll/reconcile unknown in-flight charges on the original PSP."},
         changes: ["+ Multi-PSP router","+ Breaker for new checkouts"],
@@ -1049,15 +1059,16 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Hot account",
         chapter: "problem",
-        title: "Shard hot platform accounts to kill row locks",
+        title: "Split the hot balance row of a platform account",
         body: [
-          "5k checkouts/s hitting one <code>fee_account</code> row serializes Postgres locks. Shard into <code>fee_0 .. fee_15</code> (random write, <code>SUM()</code> read) for 16× throughput.",
-          "Pick bucket count relative to peak TPS — 16 or 64 shards effortlessly remove lock contention while keeping dashboard sums instant.",
+          "Appending ledger entries locks no balance row. But if you also keep a balance row for fast reads, the <code>fee_account</code> row is hot at 5k payments/s.",
+          "Split it into 16 rows and read the <code>SUM</code>, or compute the balance later.",
         ],
-        changes: ["+ 16 sharded fee accounts","~ Total = SUM(buckets)"],
+        changes: ["+ 16 fee balance rows","~ Total = SUM(buckets)"],
         metrics: {"doubleCharge":"0","reconciled":"0.00 exact","p95":380,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Payment Volume", ["10M payments/day ≈ **116/s** average", "Peak (flash sale): 5,000/s", "× 3 ledger rows = 15,000 rows/s at peak", "= 30M rows/day × 200 B = **6 GB/day**"], {"icon":"sigma"}),
             "txs": crowd(-17, -10, -6, 6, 9, "5k checkouts/s"),
             "router": block(-4, 0, {"color":"blue","glyph":"hash","s":3.8,"h":40,"label":["Bucket","Splitter"]}),
             "b0": db(9, -9, {"r":1.6,"h":34,"glyph":"database","label":"fee_0..3","cpu":0.24,"tags":[{"text":"low lock","tone":"green"}]}),
@@ -1201,6 +1212,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"mergeConflicts":"lost edits","syncMs":900,"conns":2,"errors":12},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Requirements", ["Do: edit together, see cursors, work offline", "Others see an edit in < 200 ms · 99.99%", "No confirmed edit is lost", "Scale: 1M editors online, 100 per doc"], {"icon":"layers"}),
             "alice": device(-13, -6, {"w":6,"d":6,"label":"Alice","tags":[{"text":"fix typo","tone":"amber"}]}),
             "bob": device(-13, 6, {"w":6,"d":6,"label":"Bob","tags":[{"text":"add \"at 5pm\"","tone":"amber"}]}),
             "db": db(8, 0, {"r":2.2,"h":46,"glyph":"database","label":"Doc Blob","heat":0.72,"tags":[{"text":"Alice’s edit lost!","tone":"red"}]}),
@@ -1280,13 +1292,14 @@ export const SYSTEMS_LESSONS = {
         chapter: "technique",
         title: "Route all editors of Doc #42 to one room pod",
         body: [
-          "Consistent-hash <code>doc_id</code> so every editor of Doc #42 hits one stateful WebSocket room pod, using Redis pub/sub for cross-pod spillover.",
-          "Use graceful draining on deploys: broadcast reconnect hints so editors shift cleanly to the replacement room pod.",
+          "Consistent-hash <code>doc_id</code> so all editors of Doc #42 reach one WebSocket <b>room pod</b>. Redis pub/sub carries messages between pods.",
+          "OT needs exactly one orderer. So a room holds a <b>lease</b> with a rising epoch number, and the log rejects an old epoch.",
         ],
         changes: ["+ Consistent-hash room router","+ Redis pub/sub bridge"],
         metrics: {"mergeConflicts":"0","syncMs":30,"conns":120000,"errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["GET /docs/{id} → snapshot, seq", "WS /docs/{id}: send op {op_id, base_seq}", "     receive ack {op_id, seq}", "POST /docs/{id}/shares {user, role}"], {"icon":"layers"}),
             "roomZone": zone(3, 21, -10, 10, "STATEFUL WS ROOMS", {"color":"purple"}),
             "users": crowd(-17, -10, -5, 5, 8, "editors"),
             "lb": block(-5, 0, {"color":"purple","glyph":"balancer","s":4,"h":44,"label":["Hash LB","doc_id"],"cpu":0.24}),
@@ -1319,6 +1332,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"mergeConflicts":"0","syncMs":28,"conns":200000,"errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Edit Load", ["1M editors × 2 ops/s = **2M ops/s**", "× 100 B = 200 MB/s to the log", "1M sockets ÷ 50k per pod = **20 pods**", "Cursors: 50 people × 20/s = 1,000/s per doc"], {"icon":"sigma"}),
             "users": crowd(-16, -9, -5, 5, 8, "editors in doc"),
             "gw": block(-1, 0, {"color":"orange","glyph":"wifi","s":4.2,"h":46,"label":["WS Room","Doc #42"],"cpu":0.36}),
             "pub": block(12, -7, {"color":"yellow","glyph":"radio","s":3.9,"h":40,"label":["Presence","RAM only"],"tags":[{"text":"cursors · 20/s","tone":"amber"}]}),
@@ -1341,14 +1355,15 @@ export const SYSTEMS_LESSONS = {
         chapter: "technique",
         title: "Compact 500k keystrokes into a fast snapshot",
         body: [
-          "Background workers compact 500k historical ops into binary S3 <b>snapshots</b>. Opening a doc loads snapshot + last ~100 tail ops in under 80 ms.",
-          "Version snapshot schemas explicitly so older documents still load cleanly years after adding new block types.",
+          "Background workers compact old ops into a snapshot in S3, one each 1,000 edits. Opening a doc loads the snapshot plus at most about 1,000 newer ops.",
+          "Give snapshots a schema version so old documents still load after you add new block types.",
         ],
         changes: ["+ Snapshot compaction","+ S3 snapshots"],
         metrics: {"mergeConflicts":"0","syncMs":28,"conns":200000,"errors":0},
         scene: {
           entities: {
-            "log": db(-12, 0, {"r":1.9,"h":42,"glyph":"scroll","label":"Op Log","tags":[{"text":"tail: ~100 ops","tone":"green"}]}),
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["docs PK doc_id: owner, latest snapshot", "ops PK (doc_id, seq): op_id, author, change", "snapshots PK (doc_id, seq): S3 file", "acl PK (doc_id, user_id): role"], {"icon":"layers"}),
+            "log": db(-12, 0, {"r":1.9,"h":42,"glyph":"scroll","label":"Op Log","tags":[{"text":"tail: ≤ 1k ops","tone":"green"}]}),
             "comp": block(1, 0, {"color":"blue","glyph":"layers","s":4.1,"h":44,"label":["Snapshot","Worker"],"cpu":0.34,"tags":[{"text":"every 1k ops","tone":"amber"}]}),
             "s3": db(14, 0, {"r":2.1,"h":44,"glyph":"box","label":"Snapshots","tags":[{"text":"< 80 ms open","tone":"green"}]}),
           },
@@ -1449,8 +1464,8 @@ export const SYSTEMS_LESSONS = {
         chapter: "insight",
         title: "Outage drill: room pod dies mid-meeting",
         body: [
-          "Flush dirty op batches to durable WAL every 100–250 ms. On pod crash, clients reconnect with jitter and rehydrate <code>snapshot + WAL tail</code> with zero lost keystrokes.",
-          "Run multi-region failover tests verifying editors seamlessly resume from the latest WAL tail with zero duplicate characters.",
+          "Write ops to a durable log (WAL) in batches every 100–250 ms. The server confirms an op only after it is in the log.",
+          "Clients keep each op until then, and send it again after they reconnect. The <code>op_id</code> drops duplicates.",
         ],
         metrics: {"mergeConflicts":"0","syncMs":85,"conns":200000,"errors":0.2},
         scene: {
@@ -1541,7 +1556,7 @@ export const SYSTEMS_LESSONS = {
       {"text":"Decouple product APIs from slow email/SMS vendors","step":0},
       {"text":"Preferences, quiet hours, templates & rate limits","step":1},
       {"text":"Priority queues keep OTPs fast during promo blasts","step":2},
-      {"text":"Multi-vendor failover, DLQs & atomic dedupe keys","step":5},
+      {"text":"Multi-vendor failover, DLQs & dedupe keys","step":5},
       {"text":"Chunked fanout for 50M followers & bounce suppression","step":8},
     ],
     steps: [
@@ -1558,7 +1573,7 @@ export const SYSTEMS_LESSONS = {
           entities: {
             "signup": block(-12, 0, {"color":"blue","glyph":"user","s":4.1,"h":44,"label":["Signup","API"],"cpu":0.72,"heat":0.75,"tags":[{"text":"blocked 4 s","tone":"red"}]}),
             "vendor": block(5, 0, {"color":"orange","glyph":"mail","s":4.4,"h":48,"label":["Email / SMS","Vendor"],"heat":0.88,"tags":[{"text":"slow / 503","tone":"red"}]}),
-            "math": panel({"x":-12,"y":2,"z":0,"dx":-150,"dy":-150}, "DELIVERY SLAs", ["**OTP / Fraud**: < 2 s p99","**Transactional**: < 15 s","! **Marketing**: minutes OK, opt-out strict","# Never call vendors inside API tx"], {"icon":"timer","w":245}),
+            "math": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Requirements", ["Do: push, email, SMS; user preferences", "**OTP**: < 2 s p99 · receipts: < 15 s", "! **Marketing**: minutes OK, opt-out strict", "Never lose an OTP · accept API 99.99%"], {"icon":"layers"}),
           },
           links: {
             "sv": link("signup", "vendor", ["signup","vendor"], {"heads":"end","label":"sync call","fail":0.35}),
@@ -1581,6 +1596,7 @@ export const SYSTEMS_LESSONS = {
         metrics: {"deliveryRate":96,"dedupe":"0","p95":18,"errors":2},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /notifications {event_id, user, template,", "     vars, priority} → 202 Accepted", "PUT /users/{id}/preferences {channel, on}", "GET /notifications/{id} → status per channel"], {"icon":"layers"}),
             "apps": crowd(-17, -10, -5, 5, 6, "app services"),
             "router": block(-2, 0, {"color":"green","glyph":"bell","s":4.4,"h":48,"label":["Notify","Router"],"cpu":0.28,"tags":[{"text":"prefs + quiet hrs","tone":"green"}]}),
             "prefs": db(-2, 9, {"r":1.8,"h":36,"glyph":"settings","label":"User Prefs","tags":[{"text":"opt-in / TZ","tone":"paper"}]}),
@@ -1718,10 +1734,10 @@ export const SYSTEMS_LESSONS = {
       {
         short: "DLQ & replay",
         chapter: "technique",
-        title: "Dead-Letter Queues isolate poison messages",
+        title: "Dead-Letter Queues hold messages that still fail",
         body: [
-          "Park bad phone numbers and expired tokens in a <span class=\"term\">DLQ</span> after 3 retries, with an ops inspect-and-replay tool.",
-          "Expose DLQ depth and oldest-age alerts; silence on failed OTP queues means customers cannot log in.",
+          "Do not retry a permanent error: delete dead push tokens and suppress bad numbers at once. Retry only temporary errors. After 3 tries, move the message to a <b>Dead-Letter Queue</b> (DLQ) for replay.",
+          "Alert on DLQ depth and age: a stuck OTP queue blocks logins.",
         ],
         changes: ["+ DLQ after 3 retries","+ Ops replay tool"],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.3},
@@ -1747,17 +1763,18 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Dedupe",
         chapter: "technique",
-        title: "Atomic event IDs eliminate duplicate spam",
+        title: "Dedupe keys cut duplicate sends",
         body: [
-          "Before calling any vendor, set <code>SET notif:{event_id}:{uid}:{ch} 1 NX EX 86400</code> in Redis to eliminate duplicate OTPs or push banners.",
-          "Include template version or action ID inside the dedupe key so legitimate follow-up reminders still deliver.",
+          "Claim <code>{event_id}:{uid}:{ch}</code> in Redis as <b>sending</b>, with a short TTL. Mark it <b>sent</b> only after the vendor accepts. Release it on failure.",
+          "A duplicate is still possible after a timeout. Pass the vendor an idempotency key, if it has one.",
         ],
-        changes: ["+ 24 h atomic dedupe key"],
+        changes: ["+ Dedupe key: sending → sent"],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.2},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["preferences PK (user_id, channel)", "devices PK (user_id, token)", "notifications PK event_id: user, template", "deliveries PK (event_id, user, channel): status"], {"icon":"layers"}),
             "worker": block(-11, 0, {"color":"green","glyph":"send","s":4,"h":44,"label":["Channel","Worker"]}),
-            "dedupe": db(-11, 9, {"r":1.8,"h":36,"glyph":"key","label":"Dedupe KV","tags":[{"text":"SET NX · 24 h","tone":"green"}]}),
+            "dedupe": db(-11, 9, {"r":1.8,"h":36,"glyph":"key","label":"Dedupe KV","tags":[{"text":"claim → sent","tone":"green"}]}),
             "vendor": block(3, 0, {"color":"blue","glyph":"bell","s":4,"h":42,"label":["APNs / FCM","/ SES"]}),
             "phones": crowd(12, 18, -4, 4, 6, "users"),
           },
@@ -1777,13 +1794,14 @@ export const SYSTEMS_LESSONS = {
         chapter: "problem",
         title: "Breaking news push to 50M followers safely",
         body: [
-          "Never load 50M device tokens synchronously. Read 1k-token ranges, enqueue chunked jobs, and batch HTTP/2 calls to APNs/FCM.",
-          "Prune unregistered APNs/FCM tokens immediately on <code>UNREGISTERED</code> responses to slash wasted fanout work.",
+          "Never load 50M device tokens at once. Read ranges of 1,000, queue one job per range, and send many requests in parallel on shared HTTP/2 connections.",
+          "Delete a token as soon as APNs or FCM says it is <code>UNREGISTERED</code>.",
         ],
         changes: ["+ 1k-token sharded fanout","+ Async bulk push workers"],
         metrics: {"deliveryRate":99.5,"dedupe":"0","p95":22,"errors":0.2},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Fanout Math", ["50M tokens ÷ 1,000 = **50,000 jobs**", "50M sends in 5 min ≈ **167,000/s**", "× 1 KB each ≈ 170 MB/s"], {"icon":"sigma"}),
             "trigger": block(-14, 0, {"color":"orange","glyph":"radio","s":3.8,"h":40,"label":["News","Trigger"],"tags":[{"text":"50M followers","tone":"amber"}]}),
             "fanout": block(-3, 0, {"color":"purple","glyph":"split","s":4.1,"h":44,"label":["Fanout","Sharder"],"cpu":0.42,"tags":[{"text":"1k / batch","tone":"green"}]}),
             "subs": db(-3, 9, {"r":1.8,"h":36,"glyph":"users","label":"Device Tokens"}),
@@ -1860,7 +1878,7 @@ export const SYSTEMS_LESSONS = {
         chapter: "recap",
         title: "Reliable notification architecture",
         body: [
-          "Async router + preferences + isolated priority lanes + templates + atomic dedupe + backup failover + DLQ replay + bounce suppression.",
+          "Async router + preferences + isolated priority lanes + templates + dedupe keys + backup failover + DLQ replay + bounce suppression.",
           "<b>Trade-off:</b> guarantee at-least-once delivery with dedupe keys rather than risking dropped OTP codes via brittle fire-and-forget calls.",
         ],
         callout: {"kind":"insight","text":"Measure end-to-end delivery latency from event emit to device ACK — vendor HTTP 200 only means queued."},

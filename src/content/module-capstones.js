@@ -35,7 +35,7 @@ export const CAPSTONES_LESSONS = {
   "design-enterprise-copilot": {
     id: "design-enterprise-copilot",
     title: "Design an Enterprise AI Copilot",
-    summary: "Architect a SOC 2-ready workplace AI copilot: Okta SSO/SCIM, ACL-first hybrid RAG, per-group semantic cache, PII redaction, microVM tool sandboxes, WORM audit logs, and continuous evals.",
+    summary: "Architect a SOC 2-ready workplace AI copilot: Okta SSO/SCIM, ACL-first hybrid RAG, access-checked semantic cache, PII redaction, microVM tool sandboxes, WORM audit logs, and continuous evals.",
     minutes: 7,
     level: "advanced",
     metrics: ["recall","piiRisk","costPer1k","p95"],
@@ -44,7 +44,7 @@ export const CAPSTONES_LESSONS = {
       {"text":"SSO/SCIM identity & pre-retrieval ACL filtering","step":1},
       {"text":"WORM citation audit trail & continuous evals","step":2},
       {"text":"Hybrid RAG (BM25 + dense vectors + reranker)","step":5},
-      {"text":"Per-group semantic cache & small/frontier model routing","step":6},
+      {"text":"Access-checked semantic cache & small/frontier model routing","step":6},
       {"text":"MicroVM sandboxed tools, PII redaction & fail-closed recovery","step":7},
     ],
     steps: [
@@ -53,8 +53,8 @@ export const CAPSTONES_LESSONS = {
         chapter: "setup",
         title: "Scope a copilot for 50,000 employees",
         body: [
-          "Enterprises demand answers grounded in Slack, Drive, Confluence, Jira, and HRIS — with <b>zero cross-department leaks</b>.",
-          "Anchor concurrency, corpus size, freshness SLA, latency budget, and compliance ceiling before choosing a vector DB.",
+          "Staff ask questions and get cited answers from Slack, Drive, Confluence, Jira and HRIS (the HR system). Targets: first token p95 < 800 ms, 99.9% uptime, zero leaks.",
+          "Set users, corpus size, freshness and compliance limits before you choose a vector database.",
         ],
         callout: {"kind":"insight","text":"Hard invariant: if an employee cannot open a doc in Drive, it may never enter their LLM prompt."},
         metrics: {"recall":86,"piiRisk":"scoped","costPer1k":"$2.40","p95":760},
@@ -65,7 +65,7 @@ export const CAPSTONES_LESSONS = {
             "gw": block(-1, 0, {"color":"blue","glyph":"shield","s":4.2,"h":46,"label":["Copilot","Gateway"],"tags":[{"text":"TTFT < 800 ms","tone":"paper"}]}),
             "sources": db(11, -5, {"r":1.9,"h":38,"glyph":"boxes","label":"50M Docs","tags":[{"text":"Slack · Drive","tone":"amber"}]}),
             "llm": block(11, 6, {"color":"purple","glyph":"sparkles","s":4,"h":44,"label":["LLM Tier","Zero-Retain"]}),
-            "math": panel({}, "Napkin Math (50k Staff)", ["Peak traffic: **400 QPS** (8% active)","Corpus: **50M docs** (~250M chunks)","Vec RAM: 250M × 1.5 KB ≈ **375 GB**","Freshness: ACL revoke **< 60 s**","= Budget: **p95 < 800 ms** TTFT"], {"corner":"tr","icon":"sigma"}),
+            "math": panel({}, "Napkin Math (50k Staff)", ["Peak traffic: **400 QPS** (8% active)","Corpus: **50M docs** (~250M chunks)","Vectors: 250M × 1.5 KB ≈ **375 GB** (384 dim)","Freshness: ACL revoke **< 60 s**","= Budget: **p95 < 800 ms** TTFT"], {"corner":"tr","icon":"sigma"}),
           },
           links: {
             "ug": link("users", "gw", ["users","gw"], {"heads":"end","label":"400 QPS"}),
@@ -84,14 +84,15 @@ export const CAPSTONES_LESSONS = {
         chapter: "solution",
         title: "SSO identity + pre-retrieval ACL filtering",
         body: [
-          "The <b>Copilot Gateway</b> verifies Okta <b>SSO</b> JWTs, redacts PII, and attaches live directory claims (<code>groups: [eng, finance]</code>).",
-          "Every indexed chunk carries its source ACL synced via <b>SCIM</b> + webhooks. Retrieval filters <b>before</b> ranking so restricted chunks never touch the prompt.",
+          "The gateway checks the Okta SSO (single sign-on) token, redacts PII, and adds the user’s groups.",
+          "Users and groups come from <b>SCIM</b> (a user-sync standard). Document ACLs (access lists) come from each source’s permission API and change events. Retrieval filters before ranking.",
         ],
         callout: {"kind":"tip","text":"Never ask the LLM to “hide secret docs.” Post-hoc prompt filtering fails on the first paraphrase."},
-        changes: ["+ Okta SSO + JWT claims","+ Pre-retrieval ACL filter","+ Per-group semantic cache"],
+        changes: ["+ Okta SSO + JWT claims","+ Pre-retrieval ACL filter","+ Semantic cache"],
         metrics: {"recall":92,"piiRisk":"tokenized","costPer1k":"$1.40","p95":480},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /chat {conversation_id, question}", "  → stream: tokens + cited doc ids", "POST /feedback {answer_id, rating}", "POST /hooks/{source}: doc or ACL changed"], {"icon":"layers"}),
             "user": device(-16, 0, {"w":6,"d":6,"label":"SSO user","tags":[{"text":"Okta JWT","tone":"paper"}]}),
             "gw": block(-6, 0, {"color":"green","glyph":"shield","s":4.2,"h":46,"label":["Copilot GW","JWT + PII"],"cpu":0.42,"tags":[{"text":"groups attached","tone":"green"}]}),
             "rag": db(5, -6, {"r":1.9,"h":40,"glyph":"layers","label":"Hybrid RAG","tags":[{"text":"pre-ACL filter","tone":"green"}]}),
@@ -153,7 +154,7 @@ export const CAPSTONES_LESSONS = {
           "Dumping Slack, HR folders, and board decks into one flat vector pool lets an intern ask <i>“What is the Q4 layoff plan?”</i> and receive a summary.",
           "A shared semantic cache makes it worse — serving the CEO’s reply to the next user even after fixing RAG.",
         ],
-        callout: {"kind":"warn","text":"Always partition semantic caches by <code>(tenant_id, acl_group_hash)</code>."},
+        callout: {"kind":"warn","text":"A shared cache needs the same access checks as retrieval."},
         changes: ["~ Flat vector pool (no ACLs)","~ Unscoped cache leak"],
         metrics: {"recall":88,"piiRisk":"high leak!","costPer1k":"$6.20","p95":940},
         scene: {
@@ -177,16 +178,17 @@ export const CAPSTONES_LESSONS = {
       {
         short: "SCIM & sync",
         chapter: "solution",
-        title: "Event-driven ingestion + SCIM permission sync",
+        title: "Event-driven ingestion and permission sync",
         body: [
-          "Decouple slow <b>content ingestion</b> (chunk, embed, upsert on webhook + tombstones) from a fast <b>SCIM / ACL worker</b> that updates <code>allowed_groups</code> tags in under 60 s.",
-          "Updating ACL metadata takes 1 ms; re-embedding 50M chunks takes hours.",
+          "Ingest content on a slow path: chunk, embed, and upsert on each webhook. Delete removed docs.",
+          "Sync permissions on a fast path, under 60 s: group changes from <b>SCIM</b>, document ACLs from each source. An ACL update takes milliseconds; re-embedding everything takes hours.",
         ],
-        callout: {"kind":"insight","text":"Decouple ACL updates from re-embedding. Updating a chunk’s <code>allowed_groups</code> array takes 1 ms; re-embedding 50M chunks takes hours."},
-        changes: ["+ Webhook doc sync + tombstones","+ < 60 s SCIM ACL worker"],
+        callout: {"kind":"insight","text":"Keep ACL updates apart from re-embedding. A permission change must not wait for a new vector."},
+        changes: ["+ Webhook doc sync + tombstones","+ < 60 s permission sync worker"],
         metrics: {"recall":91,"piiRisk":"tokenized","costPer1k":"$1.30","p95":460},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model (shard by tenant_id)", ["chunks PK (tenant, chunk_id): doc_id, vector,", "     text, allowed_groups, allowed_users", "docs PK (tenant, doc_id): version, acl", "audit PK (tenant, answer_id): user, doc_ids"], {"icon":"layers"}),
             "sources": db(-15, -5, {"r":1.8,"h":36,"glyph":"boxes","label":"Drive · Slack"}),
             "idp": block(-15, 6, {"color":"blue","glyph":"idCard","s":3.6,"h":38,"label":["Okta","SCIM"],"tags":[{"text":"group delta","tone":"green"}]}),
             "ingest": block(-3, -5, {"color":"purple","glyph":"workflow","s":3.8,"h":40,"label":["Chunker","Embedder"],"cpu":0.56}),
@@ -242,13 +244,13 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Cache & route",
         chapter: "technique",
-        title: "Deep Dive #2: Scoped semantic cache + model router",
+        title: "Deep Dive #2: Safe semantic cache + model router",
         body: [
-          "Answer repeat questions in 20 ms from a <b>per-group semantic cache</b> keyed by <code>(tenant_id, acl_group_hash, embedding)</code>.",
-          "Route misses via a tiny classifier: 70% simple lookups hit cheap 8B/mini models; complex multi-doc synthesis goes to frontier models — cutting spend ~<b>75%</b>.",
+          "A <b>semantic cache</b> reuses the answer to a similar question. Cache only answers from sources with no per-user data. On a hit, check that the user can read every cited doc. Expire entries when a source or ACL changes.",
+          "A small classifier sends easy questions to a cheap model.",
         ],
-        callout: {"kind":"insight","text":"Routing 70% of traffic to a small model and serving 20% from scoped cache typically cuts inference cost by <b>75%</b> with zero drop in satisfaction."},
-        changes: ["+ Per-group semantic cache","+ Small vs frontier router"],
+        callout: {"kind":"insight","text":"A similar question is not the same question, and the same group is not the same access."},
+        changes: ["+ Semantic cache with access check","+ Small vs frontier router"],
         metrics: {"recall":95,"piiRisk":"tokenized","costPer1k":"$0.38","p95":320},
         scene: {
           entities: {
@@ -401,7 +403,7 @@ export const CAPSTONES_LESSONS = {
         chapter: "recap",
         title: "Production enterprise copilot blueprint",
         body: [
-          "<b>Edge:</b> Okta SSO/SCIM + PII redaction. <b>Core:</b> ACL-first hybrid RAG, per-group semantic cache, model router, microVM sandbox. <b>Trust:</b> WORM audit log, ZDR contracts, continuous evals.",
+          "<b>Edge:</b> Okta SSO/SCIM + PII redaction. <b>Core:</b> ACL-first hybrid RAG, access-checked semantic cache, model router, microVM sandbox. <b>Trust:</b> WORM audit log, ZDR contracts, continuous evals.",
           "<b>Interview punchline:</b> permissions enforced at retrieval, PII tokenized at the gateway, tools sandboxed, every citation audited.",
         ],
         callout: {"kind":"tip","text":"Interview punchline: <b>“Permissions are enforced at retrieval, PII is tokenized at the gateway, tools run with user OAuth, and every citation is audited.”</b>"},
@@ -460,8 +462,8 @@ export const CAPSTONES_LESSONS = {
         chapter: "problem",
         title: "Stop thieves without delaying real buyers",
         body: [
-          "Card networks expect a decision in <b>~50 ms</b> under spiky peak traffic and extreme imbalance (99.8% legit vs 0.2% fraud).",
-          "Budget: 4 ms network + 2 ms Redis + 1 ms rules + 18 ms ML + 7 ms headroom = <b>32 ms</b>.",
+          "Score each card payment: approve, challenge or decline. Our budget is <b>50 ms p99</b> under spiky peaks. Only 0.2% of payments are fraud.",
+          "Plan: 4 ms network + 2 ms Redis + 1 ms rules + 18 ms ML + 7 ms headroom = <b>32 ms</b>.",
         ],
         callout: {"kind":"insight","text":"Latency budget split: <b>4 ms</b> network/API + <b>2 ms</b> Redis features + <b>1 ms</b> hard rules + <b>18 ms</b> ML inference + <b>7 ms</b> log/headroom = <b>32 ms</b>."},
         metrics: {"fraudMs":420,"errors":4,"recall":61,"skew":"high drift"},
@@ -495,6 +497,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"fraudMs":32,"errors":0.1,"recall":88,"skew":"none"},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /risk/score {txn_id, card_token, amount,", "     merchant, device, ip}", "  → {decision, score, reasons}", "POST /risk/labels {txn_id, fraud, source}"], {"icon":"layers"}),
             "pos": device(-16, -4, {"w":6,"d":6,"label":"card swipe"}),
             "api": block(-5, -4, {"color":"green","glyph":"shield","s":4.2,"h":46,"label":["Risk Scorer","32 ms p95"],"cpu":0.44,"tags":[{"text":"32 ms total","tone":"green"}]}),
             "redis": db(-5, 6, {"r":1.9,"h":36,"glyph":"zap","label":"Redis Features","cpu":0.36,"tags":[{"text":"2 ms lookup","tone":"green"}]}),
@@ -544,19 +547,19 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Kafka ingest",
         chapter: "solution",
-        title: "Partitioned event log keyed by card_hash",
+        title: "Partitioned event log keyed by card_token",
         body: [
-          "Publish slim immutable events to Kafka partitioned by <b><code>card_hash</code></b> (never raw PAN) so rapid swipes hit one Flink task in order — edge rate-limit bots to stop hot partitions.",
+          "Publish slim immutable events to Kafka partitioned by <b><code>card_token</code></b> (never raw PAN) so rapid swipes hit one Flink task in order — edge rate-limit bots to stop hot partitions.",
         ],
         callout: {"kind":"insight","text":"Beware hot partitions: a single card testing bot firing 5,000 req/s can saturate one broker partition — add rate-limiting at the edge before Kafka."},
-        changes: ["+ Kafka keyed by card_hash"],
+        changes: ["+ Kafka keyed by card_token"],
         metrics: {"fraudMs":42,"errors":0.4,"recall":82,"skew":"low"},
         scene: {
           entities: {
             "pos": device(-16, 0, {"w":6,"d":6,"label":"checkout"}),
             "api": block(-6, 0, {"color":"green","glyph":"shield","s":4,"h":44,"label":["Risk API","emit async"],"cpu":0.4}),
             "kafka": queue(4, 0, 5, [1,0], {"color":"#3b82f6"}),
-            "flink": block(15, 0, {"color":"purple","glyph":"waves","s":4,"h":44,"label":["Flink","by card_hash"],"cpu":0.48,"tags":[{"text":"in-order shard","tone":"green"}]}),
+            "flink": block(15, 0, {"color":"purple","glyph":"waves","s":4,"h":44,"label":["Flink","by card_token"],"cpu":0.48,"tags":[{"text":"in-order shard","tone":"green"}]}),
           },
           links: {
             "pa": link("pos", "api", ["pos","api"], {"heads":"both"}),
@@ -610,14 +613,15 @@ export const CAPSTONES_LESSONS = {
         chapter: "technique",
         title: "Compact Redis online features + TTL bounds",
         body: [
-          "Pack Redis features into compact 128 B structs with <b>24 h TTL</b> plus an in-process L1 LRU for static BIN/merchant attributes.",
-          "Use atomic Redis <code>INCR</code> on ultra-hot counters to beat 150 ms Flink lag.",
+          "Pack Redis features into small 128 B records with a 24 h TTL. Flink can lag 150 ms, so the app also does an atomic <code>INCR</code> on hot counters.",
+          "Use separate keys: the app key counts only swipes newer than Flink’s last update. Add the two at read time.",
         ],
         callout: {"kind":"insight","text":"Watch the subtle <b>read-after-write race</b>: if a bot swipes twice 30 ms apart, Flink may lag 150 ms. Do an atomic <code>INCR</code> directly in Redis on hot counters for instant visibility."},
         changes: ["+ Compact 128 B Redis + 24 h TTL","+ Atomic hot-counter INCR"],
         metrics: {"fraudMs":30,"errors":0.1,"recall":90,"skew":"none"},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["Redis card:{token} → counts 10s/1m/1h/24h", "Redis card:{token}:new → app INCR, TTL", "decisions PK txn_id: features, score, action", "labels PK txn_id: fraud, source, date"], {"icon":"layers"}),
             "flink": block(-15, -5, {"color":"purple","glyph":"waves","s":3.8,"h":40,"label":["Flink","writer"]}),
             "api": block(-15, 5, {"color":"green","glyph":"shield","s":3.8,"h":40,"label":["Risk API","L1 BIN cache"]}),
             "redis": db(-1, 0, {"r":2.2,"h":46,"glyph":"zap","label":"Redis Cluster","cpu":0.42,"tags":[{"text":"128 B · 24h TTL","tone":"green"}]}),
@@ -675,12 +679,13 @@ export const CAPSTONES_LESSONS = {
       {
         short: "3-tier action",
         chapter: "solution",
-        title: "Approve, challenge (3DS/MFA), or decline",
+        title: "Approve, challenge, or decline by expected loss",
         body: [
-          "Route by dollar-weighted risk: <b>&lt; 0.30</b> silent approve; <b>0.30–0.80</b> 3DS2/MFA challenge; <b>&gt; 0.80</b> decline with reason code. A 20% score approves a $5 coffee but challenges a $4,000 laptop.",
+          "Compare <b>expected loss</b> (score × amount) with a limit, for example $50. Below it, approve. Above it, ask for a second check (3DS or a one-time code). Decline very high scores.",
+          "0.2 × $5 = $1: approve. 0.2 × $4,000 = $800: challenge.",
         ],
-        callout: {"kind":"insight","text":"Tune thresholds by <b>dollar risk</b>, not just fraud probability: a 20% fraud score on a $5 coffee is worth approving; a 20% score on a $4,000 laptop warrants MFA."},
-        changes: ["+ 3-tier expected-value router"],
+        callout: {"kind":"insight","text":"A score alone is not enough. Weigh it by the money at risk."},
+        changes: ["+ 3-tier expected-loss router"],
         metrics: {"fraudMs":32,"errors":0.1,"recall":93,"skew":"none"},
         scene: {
           entities: {
@@ -710,8 +715,8 @@ export const CAPSTONES_LESSONS = {
         chapter: "solution",
         title: "Zero train/serve skew + PCI-DSS tokenization",
         body: [
-          "Tokenize raw PANs at an isolated <b>PCI vault</b> into <code>card_hash</code> before Kafka/Redis/logs.",
-          "Define features once and log <b>point-in-time</b> vectors at swipe time to eliminate train/serve skew and future leakage.",
+          "An isolated PCI vault swaps the raw card number (PAN) for a <b>card_token</b> before Kafka, Redis or logs. Never use a plain hash: card numbers are easy to guess. Use a keyed hash (HMAC) at least.",
+          "Define features once and log them as they were at swipe time.",
         ],
         callout: {"kind":"warn","text":"Never join “current” features back onto historical swipes during training."},
         changes: ["+ PCI PAN tokenizer vault","+ Shared feature defs + point-in-time logs"],
@@ -719,7 +724,7 @@ export const CAPSTONES_LESSONS = {
         scene: {
           entities: {
             "pos": device(-16, 0, {"w":6,"d":6,"label":"raw PAN"}),
-            "vault": block(-6, 0, {"color":"green","glyph":"fileKey","s":4,"h":44,"label":["PCI Vault","tokenize PAN"],"tags":[{"text":"card_hash only","tone":"green"}]}),
+            "vault": block(-6, 0, {"color":"green","glyph":"fileKey","s":4,"h":44,"label":["PCI Vault","tokenize PAN"],"tags":[{"text":"card_token only","tone":"green"}]}),
             "defs": block(5, -6, {"color":"purple","glyph":"code","s":3.8,"h":38,"label":["Feature Spec","single source"],"tags":[{"text":"zero skew","tone":"green"}]}),
             "redis": db(5, 6, {"r":1.7,"h":34,"glyph":"zap","label":"Online Redis"}),
             "lake": db(15, 0, {"r":1.9,"h":40,"glyph":"database","label":"Point-in-Time","tags":[{"text":"exact snapshot","tone":"green"}]}),
@@ -743,7 +748,7 @@ export const CAPSTONES_LESSONS = {
         chapter: "technique",
         title: "Graceful degradation & shadow-mode deploys",
         body: [
-          "Enforce a <b>28 ms hedged ML timeout</b> falling back to local hard rules + cached velocity caps. Roll out new models in <b>shadow mode</b> against 100% live traffic before blocking real buyers.",
+          "Enforce a <b>28 ms ML timeout</b> falling back to local hard rules + cached velocity caps. Roll out new models in <b>shadow mode</b> against 100% live traffic before blocking real buyers.",
         ],
         callout: {"kind":"tip","text":"Choose <b>fail-open vs fail-closed</b> per merchant risk tier: fail-open (with hard $ caps) for trusted grocery chains; fail-closed/3DS for crypto or gift cards."},
         changes: ["+ 28 ms ML timeout fallback","+ Shadow-mode deploys"],
@@ -751,7 +756,7 @@ export const CAPSTONES_LESSONS = {
         scene: {
           entities: {
             "api": block(-14, 0, {"color":"green","glyph":"shield","s":4.2,"h":46,"label":["Risk Scorer","28 ms cap"]}),
-            "ml": block(-1, -6, {"color":"orange","glyph":"cpu","s":3.6,"h":36,"label":["ML v3","timeout!"],"heat":0.75,"tags":[{"text":"hedged skip","tone":"red"}]}),
+            "ml": block(-1, -6, {"color":"orange","glyph":"cpu","s":3.6,"h":36,"label":["ML v3","timeout!"],"heat":0.75,"tags":[{"text":"timeout","tone":"red"}]}),
             "rules": block(-1, 5, {"color":"yellow","glyph":"filter","s":3.8,"h":38,"label":["Local Rules","always up"],"tags":[{"text":"1 ms fallback","tone":"green"}]}),
             "shadow": block(12, -5, {"color":"purple","glyph":"flask","s":3.6,"h":36,"label":["Shadow v4","0% blast"],"tags":[{"text":"async eval","tone":"violet"}]}),
             "pos": device(12, 6, {"w":6,"d":6,"label":"checkout OK"}),
@@ -806,7 +811,7 @@ export const CAPSTONES_LESSONS = {
         title: "End-to-end 32 ms fraud detection platform",
         body: [
           "<b>Hot path (32 ms):</b> PCI vault → 2 ms Redis velocity → hard rules + GBDT/graph → 3-tier action. <b>Warm/cold:</b> Kafka/Flink updates Redis; chargebacks train shadow-tested retrains.",
-          "Track PSI feature drift and false-positive 3DS rates — <b>rules stop today’s fire; ML handles next month’s variants.</b>",
+          "Track feature drift (PSI, how far inputs moved) and false-positive 3DS rates — <b>rules stop today’s fire; ML handles next month’s variants.</b>",
         ],
         callout: {"kind":"insight","text":"Interview punchline: <b>“Compute velocity continuously in the background with Flink, read O(1) from Redis at checkout, degrade to local rules, and close the loop with chargebacks.”</b>"},
         metrics: {"fraudMs":32,"errors":0.1,"recall":94,"skew":"zero"},
@@ -862,7 +867,7 @@ export const CAPSTONES_LESSONS = {
         chapter: "problem",
         title: "500k fans hit Seat #A12 at the exact same second",
         body: [
-          "Stadium drops leap <b>0 → 500k fans</b> at 10:00:00 AM — a <b>50:1 contention spike</b>. Invariant: <b>zero oversold seats</b>, snappy checkout, and scalper bots blocked.",
+          "Stadium drops leap <b>0 → 500k fans</b> at 10:00:00 AM — a <b>50:1 contention spike</b>. Fans browse, hold up to 4 seats for 10 min, and pay. Targets: hold answer < 200 ms, <b>zero oversold seats</b>, bots blocked.",
         ],
         callout: {"kind":"insight","text":"Ratio of pain: <b>500k browsers fighting 10k seats = 50:1 contention</b>. Your system must shed 99% of pressure at the edge."},
         metrics: {"doubleBook":"oversold!","p95":9800,"dbLoad":100,"errors":74},
@@ -893,6 +898,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"doubleBook":"0","p95":140,"dbLoad":42,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Queue Math", ["500,000 waiting ÷ 2,000/min = **250 min**", "10,000 seats ÷ 2,000/min ≥ 5 min to sell", "500k tabs ÷ 10 s polls = **50,000 req/s** (CDN)", "# Stop admission when sold out"], {"icon":"sigma"}),
             "fans": crowd(-17, -11, -5, 5, 10, "500k waiting"),
             "room": block(-4, 0, {"color":"yellow","glyph":"hourglass","s":4.2,"h":46,"label":["Waiting","Room"],"cpu":0.35,"tags":[{"text":"admit 2k/min","tone":"green"}]}),
             "hold": db(6, -6, {"r":1.8,"h":38,"glyph":"lock","label":"Redis Hold","tags":[{"text":"10 min TTL","tone":"green"}]}),
@@ -921,6 +927,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"doubleBook":"0","p95":120,"dbLoad":38,"errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["tickets PK ticket_id: event, seat, user", "  UNIQUE (event_id, seat_id)", "orders PK hold_id: user, amount, state", "Redis HOLD:{event:section}:seat, TTL 600 s"], {"icon":"layers"}),
             "pay": block(-13, 0, {"color":"green","glyph":"creditCard","s":4,"h":44,"label":["Checkout","Paid"]}),
             "db": db(0, 0, {"r":2.1,"h":46,"glyph":"ticket","label":"Tickets DB","cpu":0.38,"tags":[{"text":"UNIQUE seat","tone":"green"}]}),
             "fan": device(13, 0, {"w":6,"d":6,"label":"QR ticket","tags":[{"text":"0 oversells","tone":"green"}]}),
@@ -994,13 +1001,15 @@ export const CAPSTONES_LESSONS = {
         chapter: "technique",
         title: "Deep Dive #2: Atomic Redis Lua seat hold + TTL",
         body: [
-          "Run a 5-line <b>Redis Lua script</b> checking absence and setting <code>HOLD:event:seat</code> with <code>EX 600</code> atomically on one thread. Hash-tag section keys (<code>{sec_A}:seat_12</code>) so multi-seat holds stay single-shard.",
+          "A short Redis Lua script checks that the seat is free and sets <code>HOLD:{event:section}:seat</code> with <code>EX 600</code>, in one atomic step. The {braces} keep a section on one shard.",
+          "A conditional database update also works. Redis keeps this burst off Postgres.",
         ],
         callout: {"kind":"insight","text":"Hash-tag keys by event or section (e.g., <code>{sec_A}:seat_12</code>) in Redis Cluster so multi-seat group holds stay on one shard and remain atomic."},
         changes: ["+ Atomic Lua seat hold","+ Self-expiring 600 s TTL"],
         metrics: {"doubleBook":"0","p95":130,"dbLoad":39,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["GET /queue/{token} → position", "GET /events/{id}/seats → seat map (CDN)", "POST /events/{id}/holds {seats} → hold_id", "POST /holds/{id}/pay + Idempotency-Key"], {"icon":"layers"}),
             "gw": block(-15, 0, {"color":"green","glyph":"server","s":3.8,"h":42,"label":["Booking API","click #A12"]}),
             "hold": db(-1, 0, {"r":2.1,"h":46,"glyph":"lock","label":"Redis Lua","cpu":0.41,"tags":[{"text":"atomic SET NX EX","tone":"green"}]}),
             "win": block(12, -5, {"color":"green","glyph":"check","s":3.6,"h":36,"label":["User A Wins","held 10 min"]}),
@@ -1112,7 +1121,8 @@ export const CAPSTONES_LESSONS = {
         chapter: "technique",
         title: "Failure recovery: late payments after TTL expiry",
         body: [
-          "If 3DS clears 15 s after TTL expiry, add a <b>60 s in-flight payment grace buffer</b> — and auto-refund cleanly via reconciliation if another buyer won the <code>UNIQUE</code> seat.",
+          "If payment succeeds just after the hold expired, allow a 60 s grace time. If another buyer has the seat, refund.",
+          "Better: authorize (reserve the money), commit the seat, then capture (take it). A lost seat then needs no refund.",
         ],
         callout: {"kind":"tip","text":"Automatic refund + honest apology beats double-selling a seat two strangers fight over at the stadium gate."},
         changes: ["+ 60 s grace buffer","+ Auto-refund on conflict"],
@@ -1244,13 +1254,15 @@ export const CAPSTONES_LESSONS = {
         chapter: "solution",
         title: "Keep metrics low-cardinality, tail-sample traces",
         body: [
-          "<b>OTel Collectors</b> enforce label bounds and <b>tail-sample traces</b> (100% errors/slow, 2% OK). Keep 7 d on hot SSD and compress 1 yr into cold <b>S3 Parquet</b> (15× smaller).",
+          "OTel (OpenTelemetry) Collectors limit metric labels and <b>tail-sample</b> traces: keep all errors and slow ones, and 2% of the rest.",
+          "Late spans, a full buffer or a crashed sampler can still lose a trace.",
         ],
-        callout: {"kind":"tip","text":"Tail sampling cuts trace bills by <b>80–90%</b> without losing a single outage trace — because you decide <i>after</i> seeing if the request failed."},
+        callout: {"kind":"tip","text":"Tail sampling cuts trace cost a lot, because you decide after you see the whole request."},
         changes: ["+ OTel Collector","+ Tail sampling (100% errors)","+ 7 d SSD → 1 yr S3 Parquet"],
         metrics: {"cardinality":"bounded 100k","p95":180,"cost":16000,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Storage Math", ["Logs 18 TB + kept traces ~1 TB = 19 TB/day", "Hot: 19 TB × 7 days ≈ **133 TB**", "Cold: 19 TB × 365 ÷ 15 ≈ **460 TB/year**"], {"icon":"sigma"}),
             "svc": crowd(-16, -10, -5, 5, 8, "500 services"),
             "otel": block(-2, 0, {"color":"green","glyph":"filter","s":4.2,"h":46,"label":["OTel","Collector"],"cpu":0.45,"tags":[{"text":"drop 98% ok","tone":"green"}]}),
             "hot": db(12, -6, {"r":1.8,"h":38,"glyph":"zap","label":"Hot SSD (7d)","tags":[{"text":"p95 180 ms","tone":"green"}]}),
@@ -1273,7 +1285,8 @@ export const CAPSTONES_LESSONS = {
         chapter: "setup",
         title: "Napkin math for 40 TB/day of telemetry",
         body: [
-          "At 500 services (~40 TB/day), observability rivals customer traffic. Remember three jobs: <b>metrics detect</b>, <b>traces localize</b>, <b>logs explain</b>.",
+          "Accept metrics, logs and traces from 500 services, then query and alert. Targets: alert in < 30 s, and never drop ERROR logs.",
+          "About 40 TB a day. Metrics detect, traces locate, logs explain.",
         ],
         callout: {"kind":"insight","text":"Three signals, three jobs: <b>metrics detect</b> something is broken, <b>traces localize</b> which service slowed down, and <b>logs explain</b> why."},
         metrics: {"cardinality":"bounded 100k","p95":190,"cost":18000,"errors":0.2},
@@ -1329,6 +1342,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"cardinality":"bounded 100k","p95":220,"cost":22000,"errors":0.2},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /v1/metrics, /v1/traces, /v1/logs (OTLP)", "GET /query?expr=&from=&to=", "PUT /alerts/{id} {expr, for, route}"], {"icon":"layers"}),
             "svc": crowd(-17, -11, -5, 5, 8, "500 services"),
             "otel": block(-5, 0, {"color":"green","glyph":"boxes","s":4,"h":44,"label":["OTel Pool","batch + zstd"],"cpu":0.46}),
             "qm": queue(6, -9, 4, [1,0], {"color":"#22c55e"}),
@@ -1366,6 +1380,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"cardinality":"bounded 100k","p95":190,"cost":18000,"errors":0.1},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["metric PK (series_id, ts): value", "span PK (trace_id, span_id): parent, time", "log partition (team_id, day): ts, trace_id, text"], {"icon":"layers"}),
             "otel": block(-15, 0, {"color":"green","glyph":"shield","s":4.2,"h":46,"label":["Cardinality","Enforcer"],"tags":[{"text":"allowlist","tone":"green"}]}),
             "drop": block(-2, -7, {"color":"orange","glyph":"ban","s":3.5,"h":34,"label":["Strip Tag","user_id!"],"tags":[{"text":"team notified","tone":"red"}]}),
             "tsdb": db(-2, 5, {"r":1.9,"h":40,"glyph":"activity","label":"TSDB","cpu":0.36,"tags":[{"text":"100k safe","tone":"green"}]}),
@@ -1591,8 +1606,8 @@ export const CAPSTONES_LESSONS = {
         chapter: "problem",
         title: "A hundred fragile point-to-point cron scripts",
         body: [
-          "Bespoke Python cron scripts per Salesforce/Workday/NetSuite tenant morph into <b>100 diverging forks</b> with silent 2 AM failures and weekly schema breaks.",
-          "The scaling killer isn’t QPS — it’s <b>tenant entropy</b>.",
+          "Sync each customer’s CRM and ERP records into your app: live changes in under 5 s, backfills, and self-serve retries.",
+          "One script per customer becomes 100 different copies that fail at 2 AM. The hard part is variety, not request rate.",
         ],
         callout: {"kind":"warn","text":"Hidden scaling killer isn’t raw QPS — it’s <b>tenant entropy</b>: 100 custom fields, 100 OAuth expiries, and 100 upstream rate limits."},
         metrics: {"forkCount":"100 scripts","schemaDrift":"breaks weekly","syncLag":"hours","deliveryRate":86},
@@ -1601,7 +1616,7 @@ export const CAPSTONES_LESSONS = {
             "crm": crowd(-16, -10, -5, 5, 8, "100 CRMs/ERPs"),
             "hub": block(-1, 0, {"color":"orange","glyph":"unplug","s":4.4,"h":48,"label":["Spaghetti","Cron Scripts"],"cpu":0.82,"heat":0.85,"tags":[{"text":"100 forks!","tone":"red"}]}),
             "app": db(12, 0, {"r":1.9,"h":40,"glyph":"database","label":"App DB"}),
-            "math": panel({}, "Integration Hub Scope", ["Tenants: **100+ enterprise orgs**","Sources: Salesforce · HubSpot · SAP","Burst: **5,000 rows/s** on backfill","Webhook freshness: **< 5 s** lag","! Target delivery: **99.9%** zero-loss"], {"corner":"tr","icon":"puzzle"}),
+            "math": panel({}, "Integration Hub Scope", ["Tenants: **100+ enterprise orgs**","Sources: Salesforce · HubSpot · SAP","Burst: **5,000 rows/s** on backfill","Webhook freshness: **< 5 s** lag","! Target: **99.9%** on time, no lost records"], {"corner":"tr","icon":"puzzle"}),
           },
           links: {
             "ch": link("crm", "hub", ["crm","hub"], {"heads":"end","fail":0.3,"label":"no retries"}),
@@ -1620,7 +1635,7 @@ export const CAPSTONES_LESSONS = {
           "Collapse 100 scripts into <b>one Connector SDK</b> with 4 methods: <code>auth</code>, <code>fetch_page</code>, <code>map_to_canonical</code>, <code>handle_webhook</code>. Shared runtime owns cursors, retries, rate limits, and logs.",
           "Persist unmodified payloads in a <b>Raw S3 Archive</b> first for refetch-free replays.",
         ],
-        callout: {"kind":"tip","text":"Rule of thumb for FDE platforms: <b>make the weird customer-specific logic a small pure mapping function, never a forked worker repo.</b>"},
+        callout: {"kind":"tip","text":"Rule of thumb: <b>make the weird customer-specific logic a small pure mapping function, never a forked worker repo.</b>"},
         changes: ["+ 4-method Connector SDK","+ Fair-share scheduler","+ Raw S3 archive"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.7},
         scene: {
@@ -1647,13 +1662,15 @@ export const CAPSTONES_LESSONS = {
         chapter: "solution",
         title: "Sync Health Dashboard & 1-click DLQ replay",
         body: [
-          "Expose a self-serve <b>Sync Health UI</b> showing last sync, rows processed, drift warnings, and DLQ errors — plus a 1-click <b>Retry Failed Rows</b> button cutting support load ~80%.",
+          "A Sync Health page shows the last sync, rows processed, schema warnings, and errors in the dead-letter queue (DLQ).",
+          "A <b>Retry Failed Rows</b> button lets the customer fix and resend without a support ticket.",
         ],
-        callout: {"kind":"insight","text":"A dead-letter queue nobody can inspect is just a slow trash can. Making the DLQ <b>visible and replayable by the customer</b> cuts support load by 80%."},
+        callout: {"kind":"insight","text":"A dead-letter queue that nobody can see is just a slow trash can."},
         changes: ["+ Sync Health UI","+ 1-click DLQ replay"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /webhooks/{tenant}/{source} → 200", "GET /tenants/{id}/sync → last run, errors", "POST /tenants/{id}/dlq/{row}/replay"], {"icon":"layers"}),
             "sdk": block(-14, 0, {"color":"green","glyph":"puzzle","s":4,"h":44,"label":["Sync Engine","1 core"]}),
             "core": db(-1, -6, {"r":1.8,"h":38,"glyph":"database","label":"Canonical DB"}),
             "dlq": queue(-1, 6, 3, [1,0], {"color":"#e5534b"}),
@@ -1683,6 +1700,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"6 hours","deliveryRate":91},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Volume", ["100 tenants × 200k changes/day = 20M/day", "≈ **230 rows/s** average; 5,000/s burst", "20M × 2 KB = **40 GB/day** raw", "× 90 days = 3.6 TB in S3"], {"icon":"sigma"}),
             "big": crowd(-16, -10, -7, -1, 6, "Tenant A: 500k"),
             "small": crowd(-16, -10, 2, 8, 4, "99 tenants"),
             "q": queue(-2, 0, 6, [1,0], {"color":"#e5534b"}),
@@ -1742,6 +1760,7 @@ export const CAPSTONES_LESSONS = {
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.8},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model (partition by tenant_id)", ["records PK (tenant, source, external_id):", "     version_ts, core, custom_fields", "cursors PK (tenant, source, object)", "dlq PK (tenant, row_id): error, raw_key"], {"icon":"layers"}),
             "sdk": block(-15, 0, {"color":"green","glyph":"puzzle","s":4,"h":44,"label":["Connector","fetch_page"]}),
             "raw": db(-3, -6, {"r":1.9,"h":40,"glyph":"box","label":"Raw S3 Lake","tags":[{"text":"replayable","tone":"green"}]}),
             "map": block(-3, 6, {"color":"purple","glyph":"workflow","s":3.8,"h":38,"label":["Mapper v2","pure fn"]}),
@@ -1792,10 +1811,11 @@ export const CAPSTONES_LESSONS = {
         chapter: "solution",
         title: "Fast HMAC webhooks + reconciliation poll",
         body: [
-          "Verify raw-body <b>HMAC</b> signatures, enqueue, and return <code>200</code> in &lt; 200 ms. Dedupe upserts by <code>(tenant_id, external_id, version_ts)</code> and run hourly cursor sweeps for completeness.",
+          "Check the HMAC signature (proof of the sender), queue the event, and return 200 fast. Upsert by <code>(tenant_id, external_id)</code> only if the version is newer.",
+          "Each hour, sweep updates <b>and deletes</b>: a changed-since cursor misses hard deletes, so read the deleted-records API or compare all IDs.",
         ],
-        callout: {"kind":"insight","text":"Golden webhook rule: <b>webhooks give speed; periodic cursor polling gives completeness.</b> Combine both for rock-solid sync."},
-        changes: ["+ HMAC webhook ingress","+ Hourly reconcile sweep"],
+        callout: {"kind":"insight","text":"Webhooks give speed. Sweeps give completeness, including deletes."},
+        changes: ["+ HMAC webhook ingress","+ Hourly update and delete sweep"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
           entities: {
@@ -1907,9 +1927,9 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "FDE B2B integration hub blueprint",
+        title: "B2B integration hub blueprint",
         body: [
-          "One <b>4-method SDK</b>, HMAC webhooks + hourly sweeps, fair DRR queues + KMS refresh mutex, <b>Raw S3 Archive</b> → Canonical DB (+ JSONB), schema quarantine, and self-serve <b>DLQ replay</b> (99.9% delivery).",
+          "One <b>4-method SDK</b>, HMAC webhooks + hourly sweeps, fair DRR queues + KMS refresh mutex, <b>Raw S3 Archive</b> → Canonical DB (+ JSONB), schema quarantine, and self-serve <b>DLQ replay</b> (99.9% on time).",
           "Buy thin managed OAuth proxies when helpful; own the archive, canonical model, and customer UI.",
         ],
         callout: {"kind":"insight","text":"Interview punchline: <b>“One SDK, fair per-tenant queues, raw-first storage, schema quarantine, and self-serve DLQ replay.”</b>"},

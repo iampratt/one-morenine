@@ -5,7 +5,7 @@ u c 0,1 12 10M daily users
 n b 1,2.2 yellow clipboard Napkin Math|to within 2 times
 e b 1,0 green globe CDN|edge cache
 a b 2,1 blue server API Pods|how many?
-r b 3,0 green zap Redis|hot 20%
+r b 3,0 green zap Redis|hot set
 d d 3,1 database metadata
 s d 3,2 file photos
 v d 4,1 layers read replicas
@@ -39,8 +39,8 @@ n = Little's Law|L = λ × W
 u>a req 5
 a<>d write 1.2
 6 +s +v
-d #a 12 TB/year
-s #r 2.2 PB/year
+d #a 16 TB/year
+s #r 2.6 PB/year
 v #g 3 copies
 a>s write 2
 a<>d write 1.2

@@ -136,11 +136,11 @@ const netTcpUdp = makeLesson(
       chapter: 'problem',
       title: 'One dropped packet triggers duplicate ACKs and RTO stalls',
       body: [
-        'Drop packet <code>#2</code> while <code>#3</code> and <code>#4</code> arrive: the receiver keeps replying <b>ACK #2</b>. Three dup-ACKs trigger <b>Fast Retransmit</b> (~1 RTT); otherwise sender stalls for Linux’s <b>200 ms+ RTO</b>.',
+        'Drop packet <code>#2</code> while <code>#3</code>, <code>#4</code> and <code>#5</code> arrive: the receiver keeps replying <b>ACK #2</b>. Three dup-ACKs trigger <b>Fast Retransmit</b> (~1 RTT); otherwise sender stalls for Linux’s <b>200 ms+ RTO</b> (retransmission timeout). Modern Linux (RACK-TLP) often recovers sooner.',
       ],
       callout: {
         kind: 'warn',
-        text: 'Even with SACK, TCP cannot deliver #3/#4 to your app until #2 arrives.',
+        text: 'Even with SACK, TCP cannot deliver #3–#5 to your app until #2 arrives.',
       },
       metrics: { connect: 30, p95: 235, errors: 0, throughput: 3100 },
       scene: {
@@ -264,7 +264,7 @@ const netTcpUdp = makeLesson(
           card: panel({ x: 0, y: -8, z: 0, dx: 0, dy: -20 }, 'CUBIC vs BBR', [
             'CUBIC   waits for drop (fills buffer)',
             '= BBR     tracks BtlBw × RTprop',
-            '# ignores random Wi-Fi/5G drops',
+            '# tolerates some random loss',
           ], { glyph: 'trendingUp' }),
         },
         links: {
@@ -858,7 +858,8 @@ const netDnsTls = makeLesson(
             '= A / AAAA   name → IP address',
             '  CNAME      name → name (no apex)',
             '  ALIAS      flattened apex CNAME',
-            '# TXT        SPF, DKIM, TLS certs',
+            '# TXT        SPF, DKIM, domain proof (ACME)',
+            '# NS         who is authoritative',
           ], { glyph: 'listOrdered' }),
         },
         links: {
@@ -924,16 +925,16 @@ const netDnsTls = makeLesson(
     {
       short: 'DNSSEC & DoH',
       chapter: 'solution',
-      title: 'DNSSEC signs answers; DoH hides who you visit',
+      title: 'DNSSEC signs answers; DoH hides your DNS lookups',
       body: [
         'UDP port 53 is plaintext — rogue Wi-Fi can sniff or poison replies.',
-        '<b>DNSSEC</b> cryptographically signs answers; <b>DoH (:443) / DoT (:853)</b> wrap queries in TLS for privacy.',
+        '<b>DNSSEC</b> cryptographically signs answers; <b>DoH (:443) / DoT (:853)</b> wrap queries in TLS. The network still sees the IP address and usually the server name (SNI).',
       ],
       metrics: { dns: 18, connect: 30, inTransit: 'DoH (TLS)', errors: 0 },
       scene: {
         entities: {
           c: device(-13, 0, { label: 'browser', tags: [{ text: 'DoH :443', tone: 'green' }] }),
-          spy: block(-2, 7, { s: 3.2, h: 32, color: 'slab', glyph: 'eyeOff', label: ['ISP / Wi-Fi', 'sees TLS only'] }),
+          spy: block(-2, 7, { s: 3.2, h: 32, color: 'slab', glyph: 'eyeOff', label: ['ISP / Wi-Fi', 'sees IP + SNI'] }),
           res: block(-2, -4, { s: 4.0, h: 42, color: 'green', glyph: 'lock', label: ['1.1.1.1 DoH', 'TLS wrapped'], cpu: 0.25 }),
           auth: block(11, -4, { s: 4.0, h: 42, color: 'green', glyph: 'shield', label: ['DNSSEC Auth', 'RRSIG valid'], tags: [{ text: 'signed', tone: 'green' }] }),
         },
@@ -977,7 +978,7 @@ const netDnsTls = makeLesson(
       title: 'Certificate trust chains prove the server owns its domain',
       body: [
         'Servers present an X.509 <b>leaf cert</b> signed by an <b>Intermediate CA</b> → trusted <b>Root CA</b> in your OS store.',
-        'Browsers verify signatures, expiry (90-day auto-renew!), and <b>SAN</b> hostname match.',
+        'Browsers verify signatures, expiry (200 days max now, 100 from March 2027, 47 from March 2029: automate renewal), and <b>SAN</b> hostname match.',
       ],
       metrics: { dns: 0, connect: 45, inTransit: 'verifying', errors: 0 },
       scene: {
@@ -1133,7 +1134,7 @@ const netWsGrpcSse = makeLesson(
       chapter: 'technique',
       title: 'Streaming LLM tokens? Prefer SSE over WebSockets',
       body: [
-        '<b>Server-Sent Events (SSE)</b> ride plain HTTP (<code>text/event-stream</code>) with built-in auto-reconnect and zero proxy gymnastics — ideal for ChatGPT-style LLM token streaming, build logs, and stock tickers.',
+        '<b>Server-Sent Events (SSE)</b> ride plain HTTP (<code>text/event-stream</code>) with built-in auto-reconnect for GET streams. Turn off proxy buffering. Good for LLM token streaming, build logs, and stock tickers.',
         'Save stateful full-duplex <b>WebSockets</b> for bidirectional chat, multiplayer games, and collaborative cursors.',
       ],
       metrics: { p95: 25, conns: 100000, throughput: 15000, errors: 0 },
@@ -1187,7 +1188,7 @@ const netWsGrpcSse = makeLesson(
       chapter: 'solution',
       title: 'Chunked HTTP + Last-Event-ID gives auto-reconnect free',
       body: [
-        'An SSE response keeps a plain HTTP stream open, emitting UTF-8 lines like <code>id: 42</code> and <code>data: {...}</code> separated by blank lines. If a mobile radio drops, native <code>EventSource</code> reconnects and sends <b><code>Last-Event-ID: 42</code></b> so the server replays only missed items.',
+        'An SSE response keeps a plain HTTP stream open, emitting UTF-8 lines like <code>id: 42</code> and <code>data: {...}</code> separated by blank lines. On a drop, native <code>EventSource</code> reconnects and sends <b><code>Last-Event-ID: 42</code></b> so a server that stored the events can replay the missed ones. It only sends GET: with POST + <code>fetch</code>, you write reconnect yourself.',
         'Over <b>HTTP/2</b>, one browser tab shares dozens of SSE streams across a single TCP socket.',
       ],
       changes: ['− Polling loop', '+ Single open HTTP/2 stream w/ cursor'],
@@ -1553,7 +1554,7 @@ const netL4L7Bgp = makeLesson(
       chapter: 'technique',
       title: 'L4 packet forwarding stays blazing fast with conntrack',
       body: [
-        'L4 NAT hashes the 4-tuple into an eBPF/kernel <b>conntrack table</b> — no HTTP buffering, millions of packets/sec. Use <b>PROXY protocol</b> to pass client IP through to apps.',
+        'L4 NAT hashes the 4-tuple into an eBPF/kernel <b>conntrack table</b> — no HTTP buffering, millions of packets/sec. NAT keeps the client IP. If the balancer proxies the connection instead, pass the IP with <b>PROXY protocol</b>.',
       ],
       metrics: { p95: 8, throughput: 2500000, avail: 99.99, errors: 0 },
       scene: {
@@ -1667,7 +1668,7 @@ const netL4L7Bgp = makeLesson(
       title: 'Radix / Patricia Trie powers longest-prefix IP & HTTP routes',
       body: [
         'IP routers match destination packets against 900k+ BGP CIDR prefixes; L7 gateways match URLs like <code>/api/v2/users/:id</code>. Linear scans would stall every packet.',
-        'A compressed <b>Radix / Patricia Trie</b> merges single-child chains into shared bit or path prefixes — resolving the <b>longest-prefix match (LPM)</b> in <b>O(key bits)</b> with tiny memory. It powers Linux kernel FIB routing tables, Envoy matchers, and zero-alloc Go routers (<code>httprouter</code>/Chi).',
+        'A compressed <b>Radix / Patricia Trie</b> merges single-child chains into shared bit or path prefixes — resolving the <b>longest-prefix match (LPM)</b> in <b>O(key bits)</b> with tiny memory. It powers Linux kernel FIB routing tables, and zero-alloc Go routers (<code>httprouter</code>/Chi).',
       ],
       metrics: { p95: 1, throughput: 10000000, avail: 99.99, errors: 0 },
       scene: {
@@ -1718,7 +1719,7 @@ const netL4L7Bgp = makeLesson(
       chapter: 'solution',
       title: 'One IP address living in 300+ cities at once',
       body: [
-        'With <b>Anycast BGP</b>, networks like Cloudflare announce the exact same IP prefix (<code>/24</code> IPv4, <code>/48</code> IPv6) across 300+ edge cities. Internet routers steer each user to the shortest AS-hop PoP — terminating TCP/TLS in <b>~10 ms</b> before riding warm private backbone tunnels to origin.',
+        'With <b>Anycast BGP</b>, networks like Cloudflare announce the exact same IP prefix (<code>/24</code> IPv4, <code>/48</code> IPv6) across 300+ edge cities. BGP (Border Gateway Protocol) policy sends each user to a PoP (edge site), usually but not always a near one — ending TCP/TLS there, often in <b>~10 ms</b>, before riding warm private backbone tunnels to origin.',
       ],
       changes: ['~ Single unicast DC → 300+ Anycast BGP edge PoPs'],
       metrics: { p95: 18, throughput: 5000000, avail: 99.99, errors: 0 },
@@ -1748,7 +1749,7 @@ const netL4L7Bgp = makeLesson(
       chapter: 'solution',
       title: 'Anycast traps volumetric DDoS floods at local edge PoPs',
       body: [
-        'A 1 Tbps botnet flood swamps one datacenter. With <b>Anycast</b>, bots hit their nearest PoP across 300 scrubbing sites and drop in eBPF/XDP hardware — origin stays untouched.',
+        'A 1 Tbps botnet flood swamps one datacenter. With <b>Anycast</b>, bots spread across 300 scrubbing sites and are dropped early in the edge kernel (XDP). Also firewall the origin so only the edge reaches it.',
       ],
       metrics: { p95: 22, throughput: 12000000, avail: 99.99, errors: 0 },
       scene: {

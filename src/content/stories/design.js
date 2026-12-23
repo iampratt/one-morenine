@@ -898,7 +898,7 @@ w>d>c1 res 2
 8 +f +s
 link f>s
 f #r stops all other work
-s #g to the ground floor
+s #g to a safe floor
 f>s poison 1.4
 s>c2 write 1.4
 s>c3 write 1.4

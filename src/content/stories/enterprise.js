@@ -195,7 +195,7 @@ h>r req 1.4
 r !!
 h #g sends all to room B
 r2 = Room B|loads 42
-r2 #g 0 edits lost
+r2 #g clients resend
 link r2>s
 a>h mine 1.6
 b>h req 1.6
@@ -432,7 +432,7 @@ d>q res 1
 `,
 'design-fraud-detection': `
 u c 0,0.6 9 card swipes
-v b 1.3,0.6 yellow lock Card Vault|→ card_hash
+v b 1.3,0.6 yellow lock Card Vault|→ card_token
 s b 2.6,0.6 blue server Risk Scorer|32 ms
 r d 2.6,-0.6 zap Redis: card counts
 b b 3.9,-0.1 orange ban Hard Rules|1 ms
@@ -724,7 +724,7 @@ v>d res 2
 v>x poison 0.4
 8
 h #g checks the signature
-p #g finds lost events
+p #g finds lost + deleted
 d #g newest version wins
 c>h msg 2
 c>p req 0.6
@@ -772,7 +772,7 @@ v>d res 1.4
 'design-enterprise-copilot': `
 u c 0,0.6 9 50k employees
 g b 1.3,0.6 orange shield Gateway|who + groups
-c d 1.3,-0.6 zap cache per group
+c d 1.3,-0.6 zap answer cache
 b b 2.6,-0.2 yellow book BM25|exact words
 v b 2.6,1 purple waypoints Vectors|meaning
 k b 3.9,0.4 orange filter Reranker|50 → 6
@@ -797,7 +797,7 @@ v>f res 1
 2 +c
 link g>c
 v #g only what you may see
-c #g same group only
+c #g checks your access
 u>g req 2
 g>v mine 1.4
 g>c ping 1

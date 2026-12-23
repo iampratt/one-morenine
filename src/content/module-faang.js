@@ -60,7 +60,7 @@ export const FAANG_LESSONS = {
           "Pin requirements first: upload/download any file size, multi-device sync, offline edits, version history, and sharing. Targets: <b>99.99% avail</b>, <b>11 nines durability</b>, strong folder metadata consistency, and <b>&lt; 2 s sync</b>.",
           "Never treat a file as one blob. Split into <b>~4 MB content-addressed chunks</b> hashed by SHA-256 so editing 1 line in a 1 GB file uploads only the changed chunk — giving instant <span class=\"term\">delta sync</span> and deduplication.",
         ],
-        callout: {"kind":"insight","text":"Prepending 1 byte shifts every fixed boundary. Use <b>Content-Defined Chunking (CDC)</b> with a rolling hash so insertions dirty just 1–2 chunks."},
+        callout: {"kind":"insight","text":"Prepending 1 byte shifts every fixed boundary. Use <b>Content-Defined Chunking (CDC)</b> with a rolling hash so insertions dirty just 1–2 chunks. (Dropbox itself uses fixed 4 MB blocks.)"},
         metrics: {"uploadMs":"bypass 0%","storage":"40% smaller","syncLag":"< 2 s","p95":90},
         scene: {
           entities: {
@@ -85,8 +85,8 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Back-of-the-envelope: storage, chunk count, and metadata QPS",
         body: [
-          "Assume <b>500M users / 100M DAU</b>, 50 GB avg storage, 20 sync ops/day. Raw storage is <b>25 EB</b>; dedupe + compression (~40%) cuts it to <b>~15 EB</b>.",
-          "At 4 MB/chunk, metadata (~1 KB/file) fits a sharded SQL cluster at <b>~23K avg / 70K peak QPS</b>.",
+          "Assume 500M users, 100M daily active, 50 GB each, 20 syncs a day. Raw storage: 25 EB. Dedupe and compression (~40%) cut it to ~15 EB.",
+          "About 6 trillion chunk hashes make an index of hundreds of TB. So shard the metadata store (~23K average, 70K peak requests/s).",
         ],
         metrics: {"uploadMs":"bypass 0%","storage":"15 EB net","syncLag":"< 2 s","p95":95},
         scene: {
@@ -94,7 +94,7 @@ export const FAANG_LESSONS = {
             "cli": device(-15, 0, {"w":6,"d":6,"label":"100M DAU"}),
             "blk": block(12, -6, {"color":"green","glyph":"box","s":4,"h":40,"label":["Block Tier","15 EB deduped"]}),
             "meta": db(12, 6, {"r":1.9,"h":40,"glyph":"database","label":"Meta Tier","tags":[{"text":"40K QPS peak","tone":"amber"}]}),
-            "calc": panel({"x":0,"y":0,"z":0,"dx":-190,"dy":-140}, "Dropbox Capacity Math (100M DAU)", ["Raw storage: 500M × 50 GB = **25 EB**","= After dedupe + gzip (~40%): **15 EB**","Avg meta QPS: 100M × 20 / 86.4K ≈ **23K/s**","Peak meta QPS (3×): **~70K req/s**","Chunk index: 25 EB / 4 MB ≈ **6.5T hashes**","# Keep bytes in S3; hashes in sharded SQL"], {"icon":"chart"}),
+            "calc": panel({"x":0,"y":0,"z":0,"dx":-190,"dy":-140}, "Dropbox Capacity Math (100M DAU)", ["Raw storage: 500M × 50 GB = **25 EB**","= After dedupe + gzip (~40%): **15 EB**","Avg meta QPS: 100M × 20 / 86.4K ≈ **23K/s**","Peak meta QPS (3×): **~70K req/s**","Chunks: 25 EB ÷ 4 MB ≈ **6T** × 100 B = 600 TB","# Keep bytes in S3; hashes in sharded SQL"], {"icon":"chart"}),
           },
           links: {
             "cb": link("cli", "blk", ["cli","blk"], {"heads":"end"}),
@@ -170,6 +170,7 @@ export const FAANG_LESSONS = {
         metrics: {"uploadMs":"bypass 0%","storage":"15 EB net","syncLag":"1.8 s","p95":140},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /chunks/check {hashes} → missing, URLs", "PUT {URL} one chunk, straight to S3", "POST /files/commit {path, parent_ver, hashes}", "GET /changes?cursor= → new entries"], {"icon":"layers"}),
             "cp": zone(-5, 17, 2, 11, "CONTROL PLANE"),
             "dp": zone(-5, 17, -11, -1, "DATA PLANE"),
             "cli": device(-15, 0, {"w":6,"d":6,"label":"desktop client"}),
@@ -197,10 +198,10 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "4 MB Content-Defined Chunking (Rolling Hash) & 2-phase commit",
         body: [
-          "Run a <span class=\"term\">rolling Rabin / Gear hash</span> across file bytes, placing a boundary wherever <code>hash &amp; mask === 0</code> (avg <b>4 MB</b>, min 1 MB, max 8 MB). Byte insertions shift only the local window, leaving downstream hashes intact.",
-          "Commit in two phases: <code>POST /chunks/check</code> finds missing hashes → upload compressed, encrypted blocks to S3 → <code>POST /files/commit</code> atomically swaps the manifest pointer.",
+          "A rolling hash cuts the file where <code>hash &amp; mask === 0</code> (average 4 MB, 1–8 MB), so an insert changes only nearby chunks.",
+          "Commit in two phases: check, upload, commit. The check also <b>leases</b> the blocks it reports, so GC (cleanup) keeps them. Commit verifies each block.",
         ],
-        callout: {"kind":"tip","text":"Two-phase commit ensures metadata never points to an unfinished or missing S3 block."},
+        callout: {"kind":"tip","text":"Without a lease or a grace period, GC can delete a block that an open upload skips. Then the commit points to nothing."},
         metrics: {"uploadMs":"bypass 0%","storage":"14 EB net","syncLag":"1.5 s","p95":120},
         scene: {
           entities: {
@@ -234,6 +235,7 @@ export const FAANG_LESSONS = {
         metrics: {"uploadMs":"bypass 0%","storage":"14 EB net","syncLag":"1.2 s","p95":85},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model (shard by namespace_id)", ["files PK (ns_id, file_id): path, version", "versions PK (ns_id, file_id, ver): hashes", "journal PK (ns_id, journal_seq): change", "chunks PK hash: size, refcount, lease_until"], {"icon":"layers"}),
             "meta": block(-13, 0, {"color":"blue","glyph":"signpost","s":4,"h":44,"label":["Shard Router","by ns_id"]}),
             "sA": db(1, -9, {"r":1.8,"h":38,"glyph":"database","label":"Shard A","tags":[{"text":"ns 1..N","tone":"green"}]}),
             "sB": db(1, 0, {"r":1.8,"h":38,"glyph":"database","label":"Shard B","tags":[{"text":"team Acme","tone":"violet"}]}),
@@ -259,7 +261,7 @@ export const FAANG_LESSONS = {
         title: "Edge cases: offline conflicts, tombstones, and dedupe GC",
         body: [
           "<b>Offline conflict:</b> A bumps <code>v4 → v5</code>; B later submits <code>parent_version=4</code>. Optimistic concurrency forks <code>budget (Bob’s conflicted copy).xlsx</code> — zero lost edits.",
-          "<b>Deletes & GC:</b> write <b>tombstones</b> so offline laptops never resurrect deleted files. Async mark-and-sweep GC reclaims blocks only after retention expires and <code>refcount == 0</code>.",
+          "<b>Deletes & GC:</b> write <b>tombstones</b> so offline laptops never resurrect deleted files. GC deletes a block only at <code>refcount == 0</code>, with no lease, after a grace period.",
         ],
         callout: {"kind":"warn","text":"Never dedupe across tenants without proof of ownership or per-tenant keys — attackers can probe secret file hashes."},
         metrics: {"uploadMs":"bypass 0%","storage":"14 EB net","syncLag":"1.2 s","p95":95},
@@ -317,7 +319,7 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Reliability: erasure coding, durability, and cursor recovery",
         body: [
-          "Hit <b>11 nines durability</b> with <b>Reed-Solomon erasure coding</b> (10 data + 4 parity = 1.4× disk vs 3× replication) plus cross-region DR.",
+          "Aim for 11 nines of durability. S3 already does this for you. With your own disks, use Reed-Solomon erasure coding (10 data + 4 parity: 1.4× disk, not 3×). Add a second region.",
           "If EdgeSync drops 50K sockets, clients reconnect with jitter and catch up from their last <code>cursor_seq</code>.",
         ],
         metrics: {"uploadMs":"bypass 0%","storage":"1.4× EC disk","syncLag":"1 s","p95":80},
@@ -344,8 +346,8 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Monitoring, abuse prevention, and cold-storage tiering",
         body: [
-          "Watch commit error rate, sync-notification p99 lag, orphan chunk bytes, and checksum mismatches.",
-          "80% of blocks cool after 30 days — auto-tier to <b>Glacier/Archive</b> (~70% $/GB savings) and enforce bandwidth quotas.",
+          "Watch commit errors, sync lag, orphan chunk bytes, and checksum errors. Limit bandwidth per user.",
+          "Many blocks go cold after 30 days. Move them to an infrequent-access or instant-retrieval class that still reads in milliseconds. Avoid classes that need an hours-long restore.",
         ],
         metrics: {"uploadMs":"bypass 0%","storage":"−65% cold tier","syncLag":"1 s","p95":78},
         scene: {
@@ -413,7 +415,7 @@ export const FAANG_LESSONS = {
       {"text":"Napkin math: 100:1 read-heavy QPS & storage","step":1},
       {"text":"Visual photo pipeline: S3 → EXIF strip → WebP/HLS → CDN","step":5},
       {"text":"Stories on 24-hour TTL partitions + seen bitsets","step":6},
-      {"text":"Cursor pagination, sharded likes & ranking fallback","step":7},
+      {"text":"Feed pages, sharded likes & ranking fallback","step":7},
     ],
     steps: [
       {
@@ -459,7 +461,7 @@ export const FAANG_LESSONS = {
             "u": crowd(-16, -10, -5, 5, 7, "500M DAU"),
             "cdn": block(12, -6, {"color":"green","glyph":"globe","s":4,"h":42,"label":["Media CDN","100 TB/day"]}),
             "feed": db(12, 6, {"r":1.9,"h":40,"glyph":"zap","label":"Feed Cache","tags":[{"text":"180K QPS peak","tone":"amber"}]}),
-            "calc": panel({"x":0,"y":0,"z":0,"dx":-180,"dy":-140}, "Instagram Traffic & Storage", ["Uploads: 50M/day ≈ **580/s** (1.7K peak)","Media/day: 50M × 2 MB = **100 TB/day**","5-year storage: ~**182 PB** (before reels)","Feed reads: 5B/day ≈ **60K/s** (180K peak)","= Pure push (300M celeb): **300M writes/post**","! Active-only hybrid: **&lt; 2K writes/post**"], {"icon":"chart"}),
+            "calc": panel({"x":0,"y":0,"z":0,"dx":-180,"dy":-140}, "Instagram Traffic & Storage", ["Uploads: 50M/day ≈ **580/s** (1.7K peak)","Media/day: 50M × 2 MB = **100 TB/day**","5-year storage: ~**182 PB** (before reels)","Feed reads: 5B/day ≈ **60K/s** (180K peak)","= Pure push (300M celeb): **300M writes/post**","! Hybrid: **≤ 10K–100K writes/post**"], {"icon":"chart"}),
           },
           links: {
             "uc": link("u", "cdn", ["u","cdn"], {"heads":"end"}),
@@ -527,13 +529,14 @@ export const FAANG_LESSONS = {
         chapter: "solution",
         title: "End-to-end architecture: write path, hybrid fan-out & read mixer",
         body: [
-          "<b>Write:</b> pre-signed S3 upload → Snowflake <code>post_id</code> in sharded Post DB → Kafka hybrid fan-out (active followers’ Redis lists, capped at ~800 IDs; celebs write only to their outbox).",
-          "<b>Read:</b> Feed Mixer pulls Redis list + recent celeb outboxes, hydrates Post Cache, ranks, and returns signed CDN URLs.",
+          "Write: presigned S3 upload → Snowflake <code>post_id</code> (time-ordered) → Kafka fan-out to active followers’ Redis lists (~800 IDs). Celebrity posts go only to their outbox.",
+          "Read: the Feed Mixer joins the list with celebrity posts, ranks, saves this ranked list for the session, and pages through it.",
         ],
         changes: ["+ Snowflake post IDs","+ Kafka hybrid fan-out","+ Active-follower filter"],
         metrics: {"p95":135,"cdnHit":95,"dbLoad":32,"errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["posts PK post_id (shard by author)", "follows PK (user, followee) + reverse", "likes PK (post_id, user_id)", "Redis feed:{user} → about 800 post IDs", "stories PK (author, day), TTL 24 h"], {"icon":"layers"}),
             "wz": zone(-17, 17, -11, -1, "WRITE & FAN-OUT"),
             "rz": zone(-17, 17, 2, 11, "READ & MIX"),
             "pub": block(-12, -6, {"color":"orange","glyph":"send","s":3.8,"h":40,"label":["Post API","Snowflake ID"]}),
@@ -592,9 +595,8 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Stories: 24-hour TTL partitions & seen rings",
         body: [
-          "Active Stories vanish after <b>24 hours</b>. Store them in Cassandra/DynamoDB partitioned by <b><code>(author_id, date_bucket)</code></b> with a TTL and time-window compaction, so Cassandra drops whole expired files with zero <code>DELETE</code> storms.",
-          "Track seen/unseen rings in compact per-user Redis sets/bitsets holding recent <code>story_id</code>s with 24 h TTL.",
-          "Keep live author viewer lists bounded and paginated; viral Stories draw millions of views where exact real-time ordering is unnecessary.",
+          "Stories expire after 24 hours. Store them in Cassandra/DynamoDB by <code>(author_id, day)</code> with a TTL, so old files drop without delete storms.",
+          "For the story bar, check the viewer’s followees against a cached set of authors with a live story. Redis keeps seen rings for 24 h.",
         ],
         metrics: {"p95":68,"cdnHit":97,"dbLoad":20,"errors":0},
         scene: {
@@ -618,15 +620,15 @@ export const FAANG_LESSONS = {
       {
         short: "Edge cases",
         chapter: "technique",
-        title: "Edge cases: cursor pagination, likes hot keys, and race deletes",
+        title: "Edge cases: feed pages, hot likes, and deletes",
         body: [
-          "Replace drifting <code>OFFSET</code> with Snowflake <b>cursor pagination</b> (<code>WHERE post_id &lt; cursor LIMIT 20</code>).",
-          "Buffer viral like spikes in <b>sharded Redis counters</b> flushed via Kafka, enforcing unique <code>(user_id, post_id)</code> to prevent double-likes.",
-          "Soft-delete tombstones keep pagination stable when a creator deletes a post mid-scroll — no skipped or duplicated items.",
+          "A ranked feed is not in time order, so a post ID cursor skips and repeats posts. Page through the ranked list saved for the session.",
+          "Count viral likes in sharded Redis counters. <code>UNIQUE (user_id, post_id)</code> stops double likes. Hide deleted posts when you read.",
         ],
         metrics: {"p95":72,"cdnHit":97,"dbLoad":21,"errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["POST /uploads → upload URL", "POST /posts {media_id, caption} → post_id", "GET /feed?session=&after=20 → 20 posts", "POST /posts/{id}/likes (safe to repeat)"], {"icon":"layers"}),
             "likes": crowd(-16, -10, -5, 5, 8, "100K likes/s"),
             "sh": block(-1, -5, {"color":"yellow","glyph":"split","s":4,"h":42,"label":["Like Shards","N=16 buckets"],"tags":[{"text":"no hot row","tone":"green"}]}),
             "ded": db(-1, 6, {"r":1.8,"h":38,"glyph":"fingerprint","label":"Like Set","tags":[{"text":"idempotent","tone":"green"}]}),
@@ -728,7 +730,7 @@ export const FAANG_LESSONS = {
         chapter: "recap",
         title: "Recap: Instagram & Stories blueprint",
         body: [
-          "<b>Hybrid fan-out</b> bounds celebrity storms; the <b>visual photo pipeline + CDN</b> hits 97%+ edge offload; <b>24 h TTL Story partitions</b> expire cleanly; Snowflake cursors and sharded counters keep scrolling smooth.",
+          "<b>Hybrid fan-out</b> bounds celebrity storms; the <b>visual photo pipeline + CDN</b> hits 97%+ edge offload; <b>24 h TTL Story partitions</b> expire cleanly; saved ranked pages and sharded counters keep scrolling smooth.",
           "<b>Trade-off:</b> favor availability and speed over strict consistency (2 s feed lag and approximate likes are fine).",
         ],
         callout: {"kind":"next","text":"Next: protect every API with an atomic distributed rate limiter."},
@@ -767,7 +769,7 @@ export const FAANG_LESSONS = {
     goals: [
       {"text":"Atomic Redis Lua Token Bucket across 50 gateways","step":0},
       {"text":"Token Bucket vs Leaky Bucket vs Sliding Window Counter","step":5},
-      {"text":"L1 local deny-cache + batched sync for hot keys","step":6},
+      {"text":"L1 local deny-cache + token leases for hot keys","step":6},
       {"text":"Explicit fail-open vs fail-closed on Redis outage","step":9},
     ],
     steps: [
@@ -812,7 +814,7 @@ export const FAANG_LESSONS = {
           entities: {
             "gw": block(-13, 0, {"color":"blue","glyph":"balancer","s":4,"h":42,"label":["50 Gateways","200K req/s"]}),
             "r": db(12, 0, {"r":2,"h":44,"glyph":"zap","label":"Redis Cluster","tags":[{"text":"6 shards · 15 GB","tone":"green"}]}),
-            "calc": panel({"x":0,"y":0,"z":0,"dx":-175,"dy":-135}, "Rate Limiter Capacity Math", ["Peak traffic: **200K req/s** × 50 gateways","Entry size: ~**150 B** (key + tokens + ts)","100M active keys: **~15 GB RAM**","= Redis Cluster: **6 shards** (~50K ops/s each)","Budget: **&lt; 2 ms** added p99 per API call","# Only store active keys with auto-TTL"], {"icon":"chart"}),
+            "calc": panel({"x":0,"y":0,"z":0,"dx":-175,"dy":-135}, "Rate Limiter Capacity Math", ["Peak: **200K req/s** in total, 50 gateways","Entry size: ~**150 B** (key + tokens + ts)","100M active keys: **~15 GB RAM**","= Redis Cluster: **6 shards** (~33K scripts/s each)","Budget: **&lt; 2 ms** added p99 per API call","# Only store active keys with auto-TTL"], {"icon":"chart"}),
           },
           links: {
             "gr": link("gw", "r", ["gw","r"], {"heads":"both"}),
@@ -894,6 +896,7 @@ export const FAANG_LESSONS = {
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["check(key, rule_id, cost)", "  → allowed, remaining, retry_after_ms", "PUT /rules/{id} {match, capacity, rate, on_fail}", "Block: HTTP 429 + Retry-After"], {"icon":"layers"}),
             "u": crowd(-16, -11, -5, 5, 7, "traffic"),
             "gw": block(-3, 0, {"color":"green","glyph":"shield","s":4.2,"h":46,"label":["Gateway Mesh","429 filter"]}),
             "cfg": db(-3, -9, {"r":1.7,"h":32,"glyph":"settings","label":"Rules Config","tags":[{"text":"hot reload","tone":"violet"}]}),
@@ -922,12 +925,13 @@ export const FAANG_LESSONS = {
         title: "Deep Dive #1: Choosing the right rate-limiting algorithm",
         body: [
           "<b>Token Bucket</b> (2 numbers/key) allows bursts up to capacity while capping average rate. <b>Leaky Bucket</b> smooths egress into a steady drip.",
-          "<b>Fixed Window</b> allows 2× boundary spikes; <b>Sliding Window Counter</b> blends previous + current counts in O(1) RAM to eliminate edge bursts.",
+          "<b>Fixed Window</b> allows 2× boundary spikes; <b>Sliding Window Counter</b> blends previous + current counts in O(1) RAM to reduce edge bursts (an estimate, not exact).",
         ],
         callout: {"kind":"tip","text":"Token Bucket fits 90% of SaaS APIs; add Leaky Bucket when smoothing writes into fragile legacy backends."},
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["rule: id, match, capacity, refill/s, on_fail", "key rl:{user_id}:{rule_id} (hash tag shards)", "value: tokens, last_refill_ms + TTL"], {"icon":"layers"}),
             "tb": block(-12, -5, {"color":"green","glyph":"gauge","s":3.8,"h":40,"label":["Token Bucket","allows bursts"],"tags":[{"text":"2 floats/key","tone":"green"}]}),
             "lb": block(-12, 6, {"color":"blue","glyph":"hourglass","s":3.8,"h":40,"label":["Leaky Bucket","smooth drip"]}),
             "sw": block(3, 0, {"color":"purple","glyph":"activity","s":4,"h":44,"label":["Sliding Counter","no 2× spike"],"tags":[{"text":"weighted avg","tone":"violet"}]}),
@@ -947,11 +951,10 @@ export const FAANG_LESSONS = {
       {
         short: "Hot keys & L1",
         chapter: "technique",
-        title: "Deep Dive #2: Local L1 batching & protecting Redis from hot keys",
+        title: "Deep Dive #2: Local deny cache and token leases",
         body: [
-          "One DDoS key slamming 100K req/s saturates a single Redis shard core.",
-          "Add an <b>L1 in-memory cache</b> per gateway: drop exhausted keys locally (0 Redis calls!) and batch async flushes every 100–250 ms for 20× throughput.",
-          "Cap local deny-cache TTL to 1–2 s so users recover quickly once their bucket refills.",
+          "One abusive key at 100K req/s can saturate a Redis shard. Each gateway caches “empty” keys for 1–2 s and rejects them locally.",
+          "Batching trades accuracy for load: give each gateway a small <b>token lease</b> (tokens taken in advance). Worst overshoot = gateways × lease, e.g. 50 × 10 = 500.",
         ],
         metrics: {"p95":0.4,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
@@ -1003,7 +1006,7 @@ export const FAANG_LESSONS = {
         chapter: "solution",
         title: "Multi-region: local Redis + async CRDT/gossip quota sync",
         body: [
-          "Avoid 120 ms WAN hops with <b>regional Redis Clusters</b> synced asynchronously every few seconds via Kafka/gossip additive deltas (~5% temporary overshoot beats global lag).",
+          "Avoid 120 ms WAN hops with <b>regional Redis Clusters</b> synced asynchronously every few seconds via Kafka/gossip additive deltas (a user can pass the limit until the next sync).",
           "For strict prepaid credit billing (not abuse throttling), route quota decrements to a single authoritative region or ledger.",
         ],
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
@@ -1029,7 +1032,7 @@ export const FAANG_LESSONS = {
         body: [
           "Wrap Redis with a 5 ms timeout and per-route policy: <b>fail-open</b> (+ conservative L1 cap) for feeds/search; <b>fail-closed</b> for login, password reset, and costly OTP SMS.",
         ],
-        callout: {"kind":"warn","text":"SMS bombing can burn $50K in 10 min — always fail-closed on OTP endpoints."},
+        callout: {"kind":"warn","text":"An attacker can send costly SMS within minutes, so fail closed on OTP endpoints."},
         metrics: {"p95":3,"blocked":"none","avail":"99.99%","errors":0.1},
         scene: {
           entities: {
@@ -1081,8 +1084,8 @@ export const FAANG_LESSONS = {
         chapter: "recap",
         title: "Recap: Distributed Rate Limiter blueprint",
         body: [
-          "Atomic <b>Redis Lua Token Bucket</b> (using Redis clock), <b>L1 deny-cache + batched flushes</b> for hot keys, regional Redis + async gossip, shadow rollouts, and per-route fail-open/closed.",
-          "<b>Trade-off:</b> choose ~2% overshoot with L1 batching over strict global locking when latency matters most.",
+          "Atomic <b>Redis Lua Token Bucket</b> (using Redis clock), <b>L1 deny-cache + token leases</b> for hot keys, regional Redis + async gossip, shadow rollouts, and per-route fail-open/closed.",
+          "<b>Trade-off:</b> when latency matters most, accept a bounded overshoot (gateways × lease) over global locking.",
         ],
         callout: {"kind":"next","text":"Next: render the planet and route NYC → LA in milliseconds."},
         metrics: {"p95":1.5,"blocked":"none","avail":"99.99%","errors":0},
@@ -1237,6 +1240,7 @@ export const FAANG_LESSONS = {
         metrics: {"p95":45,"cdnHit":98,"complexity":"CH graph","errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["GET /tiles/{ver}/{z}/{x}/{y} → vector tile", "GET /route?from=&to=&mode= → path, eta", "POST /locations {[lat, lng, ts, speed]}"], {"icon":"layers"}),
             "u": crowd(-16, -11, -5, 5, 6, "phones"),
             "cdn": block(-2, -9, {"color":"green","glyph":"map","s":4,"h":40,"label":["Tile CDN","z/x/y vector"],"tags":[{"text":"98% hit","tone":"green"}]}),
             "rp": block(-2, 0, {"color":"blue","glyph":"route","s":4.2,"h":44,"label":["Route Planner","A* + CH"]}),
@@ -1272,6 +1276,7 @@ export const FAANG_LESSONS = {
         metrics: {"p95":18,"cdnHit":98,"complexity":"CH graph","errors":0},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model (partition by map tile)", ["nodes PK (tile_id, node_id): lat, lng", "edges PK (tile_id, from, to): length, time", "shortcuts (from_border, to_border): time", "traffic PK edge_id: speed, updated_at"], {"icon":"layers"}),
             "nyc": device(-15, 0, {"w":6,"d":6,"label":"NYC local"}),
             "l1": block(-5, -6, {"color":"slab","glyph":"signpost","s":3.6,"h":36,"label":["NY Tile","exit → I-80"]}),
             "hwy": block(5, 0, {"color":"blue","glyph":"waypoints","s":4.4,"h":48,"label":["Highway Tier","super-edges"],"tags":[{"text":"1,000× faster","tone":"green"}]}),
@@ -1507,9 +1512,8 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Back-of-the-envelope: pages/sec, storage, and Bloom Filter RAM",
         body: [
-          "<b>1B pages/month</b> (~50 KB gzipped) = <b>50 TB/month</b> (~400 pages/s on average). A fleet that fetches 24K pages/s can read all 1B again in ~12 hours.",
-          "A 10B-URL <b>Bloom Filter</b> at 1% FP needs only <b>~12 GB RAM</b> (10 bits/URL) — vs hundreds of GB for exact hash sets.",
-          "Compute Bloom Filter size cleanly: <code>m = -n ln(p) / (ln 2)^2</code> ≈ 9.6 bits/key for 1% false positives.",
+          "1B pages a month (~50 KB gzipped) is 50 TB, about 400 pages/s. Size for more: 24K pages/s reads 1B again in ~12 hours, so you can recrawl often.",
+          "A <b>Bloom Filter</b> (a small set that can wrongly say “seen”) for 10B URLs at 1% error needs ~12 GB (about 9.6 bits per URL).",
         ],
         metrics: {"throughput":24000,"dedupe":"0","p95":190,"errors":0.4},
         scene: {
@@ -1623,6 +1627,7 @@ export const FAANG_LESSONS = {
         metrics: {"throughput":24000,"dedupe":"0","p95":165,"errors":0.3},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Internal API", ["POST /seeds {urls, priority}", "frontier.next() → url, host, not_before", "frontier.done(url, status, links)"], {"icon":"layers"}),
             "fz": zone(-17, -3, -9, 9, "FRONT (PRIORITY)"),
             "bz": zone(2, 16, -9, 9, "BACK (POLITENESS)"),
             "p1": queue(-10, -5, 4, [1,0], {}),
@@ -1648,9 +1653,8 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Bloom Filter (URLs) + SimHash (near-duplicate HTML)",
         body: [
-          "A sharded <span class=\"term\">Bloom Filter</span> rejects seen URLs in O(1) RAM (1% false-positive rate → 80× memory savings; pair with RocksDB if zero misses required).",
-          "Exact SHA-256 misses pages differing by one ad or timestamp. <span class=\"term\">SimHash</span> flags documents within Hamming distance ≤ 3 bits as near-duplicates.",
-          "Bucket 64-bit SimHash signatures into 4×16-bit bands so Hamming-distance ≤ 3 lookups stay O(1) instead of scanning every page.",
+          "A <b>Bloom Filter</b> rejects seen URLs. At 1% false positives, about 1 new URL in 100 is skipped and never crawled.",
+          "<b>SimHash</b> marks pages within 3 bits as near-duplicates. Index 4 bands of 16 bits, so you compare only a small candidate set, not every page. Large corpora need longer keys and more tables.",
         ],
         metrics: {"throughput":24000,"dedupe":"0","p95":155,"errors":0.3},
         scene: {
@@ -1678,9 +1682,8 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Edge cases: spider traps, JS rendering, and async local DNS",
         body: [
-          "Stop <b>spider traps</b> with URL length caps (≤ 2 KB), path-depth caps, repeating-segment detection (<code>/a/b/a/b/</code>), and per-domain budgets.",
-          "Route JS SPAs (&lt; 5%) to a capped Chromium pool (100× CPU). Keep an async local DNS cache (TTL 1–24 h, &lt; 1 ms).",
-          "Cache parsed <code>robots.txt</code> per host (TTL 24 h) and check Disallow rules before every enqueue and fetch.",
+          "Stop spider traps (endless URL spaces) with caps on URL length, path depth, repeated segments, and pages per domain. Send only JavaScript pages to a small browser pool.",
+          "Cache DNS locally. Cache robots.txt per host for up to 24 h. If robots.txt returns a 5xx error, crawl nothing on that host for now.",
         ],
         metrics: {"throughput":24000,"dedupe":"0","p95":145,"errors":0.2},
         scene: {
@@ -1712,6 +1715,7 @@ export const FAANG_LESSONS = {
         metrics: {"throughput":28000,"dedupe":"0","p95":120,"errors":0.2},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model (partition by host)", ["urls PK (host, url_hash): priority, next_fetch", "hosts PK host: robots, delay, backoff_until", "pages PK url_hash: S3 path, simhash, etag"], {"icon":"layers"}),
             "rt": block(-13, 0, {"color":"blue","glyph":"hash","s":4,"h":42,"label":["Host Ring","hash(domain)"]}),
             "us": block(2, -6, {"color":"green","glyph":"globe","s":4,"h":40,"label":["US Crawler",".com / .gov"],"tags":[{"text":"warm DNS","tone":"green"}]}),
             "eu": block(2, 6, {"color":"green","glyph":"globe","s":4,"h":40,"label":["EU Crawler",".co.uk / .de"],"tags":[{"text":"warm DNS","tone":"green"}]}),
@@ -1836,7 +1840,7 @@ export const FAANG_LESSONS = {
         chapter: "setup",
         title: "Requirements & the < 100 ms typeahead target",
         body: [
-          "Return the <b>top-5 prefix completions</b> across English + Unicode, ranked by search popularity. Targets: <b>p99 &lt; 100 ms</b> end-to-end, <b>99.99% avail</b>, and fresh trend updates.",
+          "Return the <b>top-5 prefix completions</b> across English + Unicode, ranked by search popularity. Targets: <b>p99 &lt; 100 ms</b> from request to answer (the debounce wait is extra), <b>99.99% avail</b>, and fresh trend updates.",
           "At <b>100M DAU</b> × 50 keystrokes/day = <b>5B req/day</b> (~58K avg / 170K peak QPS).",
         ],
         callout: {"kind":"insight","text":"Past ~100–200 ms, suggestions visibly lag behind typing."},
@@ -1895,6 +1899,7 @@ export const FAANG_LESSONS = {
         metrics: {"p95":18,"cacheHit":40,"memBytes":"bounded","complexity":"O(L + subtree)"},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "API", ["GET /suggest?q=ap&lang=en&limit=5", "  → [{term, score}] (CDN can cache it)", "POST /searches {term, lang} → 202"], {"icon":"layers"}),
             "root": block(-15, 0, {"color":"slab","glyph":"hash","s":3,"h":32,"label":["root","\"\""]}),
             "p1": block(-6, 0, {"color":"blue","glyph":"gitBranch","s":3.2,"h":36,"label":["\"ap\"","prefix"]}),
             "p2": block(3, -6, {"color":"green","glyph":"target","s":3.4,"h":40,"label":["\"apple\"","w = 90"],"tags":[{"text":"#1","tone":"green"}]}),
@@ -1968,12 +1973,14 @@ export const FAANG_LESSONS = {
         chapter: "solution",
         title: "Async query logs → sampling → batch/stream aggregator",
         body: [
-          "Send submitted searches asynchronously to <b>Kafka</b>, sample <b>1-in-100</b> (100× less load, accurate top-K), and aggregate hourly/weekly counts with recency decay.",
+          "Send submitted searches to Kafka in the background. Sample 1 in 100 to cut load. The sample is accurate only for frequent terms.",
+          "Count each hour or week, with more weight for recent searches.",
         ],
         changes: ["+ Async Kafka query log","+ 1-in-100 sampler","+ Decayed frequency aggregator"],
         metrics: {"p95":4,"cacheHit":90,"memBytes":"8 GB RAM","complexity":"O(L)"},
         scene: {
           entities: {
+            "card": panel({"x":0,"y":0,"z":0,"dx":-170,"dy":-140}, "Data Model", ["log: ts, term, lang, anon_user", "counts PK (term, hour): searches, users", "snapshot PK (version, prefix_range): S3 file", "trie node: prefix → top-5 (term_id, score)"], {"icon":"layers"}),
             "api": block(-16, 0, {"color":"blue","glyph":"server","s":3.2,"h":36,"label":["Search API","fire & forget"]}),
             "kaf": queue(-6, 0, 5, [1,0], {"label":"query log"}),
             "samp": block(3, 0, {"color":"yellow","glyph":"filter","s":3.2,"h":36,"label":["Sampler","1 in 100"]}),
@@ -2024,7 +2031,7 @@ export const FAANG_LESSONS = {
         chapter: "technique",
         title: "Shard by prefix + split hot letters (a–e, hot s)",
         body: [
-          "Naive <code>a–m</code> / <code>n–z</code> sharding skews wildly. Use a historical <b>prefix range map</b>: pack cold ranges (<code>q–r</code>, <code>x–z</code>) and split hot letters (<code>s → sa–sm, sn–sz</code>).",
+          "Naive <code>a–m</code> / <code>n–z</code> sharding skews wildly. Use a historical <b>prefix range map</b>: pack cold ranges (<code>q–r</code>, <code>x–z</code>) and split hot letters (<code>s → sa–sm, sn–sz</code>). One 6–10 GB trie fits one server with read copies; shard when it outgrows RAM or builds too slowly.",
         ],
         callout: {"kind":"tip","text":"Replicate each hot shard across multiple stateless pods — reads never coordinate across shards."},
         changes: ["+ Prefix range router","+ Hotspot split (sa–sm / sn–sz)"],
@@ -2085,7 +2092,7 @@ export const FAANG_LESSONS = {
         body: [
           "Scrub emails, phones, and SSNs <b>before logging</b>. Enforce profanity/legal deny-lists inside the builder plus an instant edge blocklist for urgent takedowns.",
         ],
-        callout: {"kind":"warn","text":"Require minimum distinct-user threshold (k-anonymity, e.g., ≥ 50 users) so niche personal searches never surface."},
+        callout: {"kind":"warn","text":"Show a term only after many different users typed it (k-anonymity, e.g. ≥ 50). Count before sampling: 50 in a 1% sample means about 5,000 users."},
         changes: ["+ Pre-log PII scrubber","+ Offline + live deny-list"],
         metrics: {"p95":14,"cacheHit":94,"memBytes":"8 GB / shard","complexity":"O(L)"},
         scene: {
@@ -2139,7 +2146,7 @@ export const FAANG_LESSONS = {
         title: "End-to-end < 100 ms Search Autocomplete blueprint",
         body: [
           "<b>Read:</b> 200 ms debounce + client cache → CDN → prefix-range router (split hot <code>s</code>) → immutable <b>Weighted Trie</b> (cached top-5, <b>O(L)</b>).",
-          "<b>Write:</b> Kafka log → 1-in-100 sampler → PII/k-anon filter → offline build → <b>atomic pointer swap</b>.",
+          "<b>Write:</b> PII scrub → Kafka log → 1-in-100 sampler → offline build (k-anon, deny-list) → <b>atomic pointer swap</b>.",
         ],
         callout: {"kind":"insight","text":"<b>Interview punchline:</b> separate hot O(L) reads from offline batch Trie builds using double-buffered snapshot swaps."},
         metrics: {"p95":12,"cacheHit":94,"memBytes":"8 GB / shard","complexity":"O(L)"},

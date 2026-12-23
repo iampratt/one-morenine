@@ -318,7 +318,7 @@ const aiAgents = lesson(
       chapter: 'problem',
       title: 'Guard every loop against runaway retries',
       body: [
-        'A flaky API causes an uncapped agent to guess arguments 40 times, growing context quadratically into a denial-of-wallet bill. Enforce hard deterministic limits in code: <b>max steps (≤ 8)</b>, <b>dollar cap</b>, <b>per-tool timeouts</b>, and abort on duplicate failing calls.',
+        'A flaky API causes an uncapped agent to guess arguments 40 times, and the bill grows with the square of the turns (denial-of-wallet). Enforce hard deterministic limits in code: <b>max steps (≤ 8)</b>, <b>dollar cap</b>, <b>per-tool timeouts</b>, and abort on duplicate failing calls.',
         'Stamp every write with an <span class="term">idempotency key</span> so retries never double-charge or double-send.',
       ],
       callout: {
@@ -478,16 +478,16 @@ const mcpMultiAgent = lesson(
           bus: block(0, 0, { s: 4.0, h: 44, color: 'green', glyph: 'workflow', label: ['MCP Spec', 'JSON-RPC'], tags: [{ text: 'M + N', tone: 'green' }] }),
           s1: block(12, -5, { s: 3.2, h: 34, color: 'blue', glyph: 'gitPull', label: ['GitHub', 'MCP'] }),
           s2: block(12, 5, { s: 3.2, h: 34, color: 'blue', glyph: 'inbox', label: ['Slack', 'MCP'] }),
-          seqCard: panel({ x: 0, y: 0, z: 0, dx: -154, dy: -415 }, 'MCP Session Handshake (JSON-RPC)', [], {
+          seqCard: panel({ x: 0, y: 0, z: 0, dx: -154, dy: -415 }, 'MCP Request (JSON-RPC)', [], {
             icon: 'workflow',
             chart: 'seq',
             actors: ['MCP Host', 'MCP Server'],
             messages: [
-              { from: 0, to: 1, label: 'initialize(ver)', tone: 'blue' },
-              { from: 1, to: 0, label: 'capabilities', tone: 'green', dashed: true },
+              { from: 0, to: 1, label: 'server/discover', tone: 'blue' },
+              { from: 1, to: 0, label: 'features', tone: 'green', dashed: true },
               { from: 0, to: 1, label: 'tools/list', tone: 'amber' },
               { from: 1, to: 0, label: 'schemas JSON', tone: 'violet', dashed: true },
-              { from: 0, to: 1, label: 'tools/call(args)', tone: 'green' },
+              { from: 0, to: 1, label: 'tools/call + _meta', tone: 'green' },
             ],
           }),
         },
@@ -741,7 +741,7 @@ const mcpMultiAgent = lesson(
       chapter: 'technique',
       title: 'Checkpoint state and propagate trace_id across hops',
       body: [
-        'Long multi-agent runs fail midway. Save a <span class="term">durable checkpoint</span> after every step so crashed pods resume from step 4 instead of paying to rerun steps 1–3 (and never re-run writes).',
+        'Long multi-agent runs fail midway. Save a <span class="term">durable checkpoint</span> after every step so crashed pods skip finished steps. A step can still run again after a crash: give each write an idempotency key that stays the same on replay.',
         'Pass one <code>trace_id</code> across every supervisor, sub-agent, and MCP call to reconstruct exact causal trees and replay bugs.',
       ],
       changes: ['+ Step checkpoints & replay', '+ Distributed trace_id spans'],
@@ -1078,14 +1078,14 @@ const aiEvals = lesson(
       chapter: 'technique',
       title: 'Calibrate judges against human labels via TPR / TNR',
       body: [
-        'An unverified judge is just another bug factory. Label a holdout split with humans (say 100 examples), run your judge, and track <b>TPR</b> (true-positive rate on passes) and <b>TNR</b> (true-negative rate on real failures).',
-        'Tune the judge prompt until both clear ~90% before trusting it in CI.',
+        'An unverified judge is just another bug factory. Split human labels (say 100 examples) into train, dev and test. Track <b>TPR</b> (true-positive rate on passes) and <b>TNR</b> (true-negative rate on real failures).',
+        'Tune the judge prompt on dev. Run the frozen judge once on test; trust it in CI only if both clear ~90%.',
       ],
-      changes: ['+ Holdout split measuring TPR / TNR'],
+      changes: ['+ Dev / test splits measuring TPR / TNR'],
       metrics: { passAtK: 92, passPowK: 86, grounding: 94, defectEsc: 'rare' },
       scene: {
         entities: {
-          hu: db(-12, 0, { r: 1.8, h: 38, glyph: 'users', label: 'Human Labels', tags: [{ text: '100 holdout', tone: 'paper' }] }),
+          hu: db(-12, 0, { r: 1.8, h: 38, glyph: 'users', label: 'Human Labels', tags: [{ text: 'dev + test', tone: 'paper' }] }),
           j: block(0, 0, { s: 4.0, h: 44, color: 'blue', glyph: 'sparkles', label: ['Judge v3', 'Aligned'] }),
           mat: block(12, 0, { s: 4.0, h: 44, color: 'green', glyph: 'target', label: ['TPR 93%', 'TNR 91%'], tags: [{ text: 'calibrated', tone: 'green' }] }),
         },
@@ -1314,7 +1314,7 @@ const aiSecurityGuardrails = lesson(
       title: 'Excessive agency and confused-deputy escalation',
       body: [
         'When an agent holds a service-account admin key, a low-privilege intern can ask it to fetch executive payroll. That is the classic <span class="term">confused-deputy</span> bug: the model borrows your backend’s power without checking the caller’s identity.',
-        'Propagate the real user’s scoped OAuth token on every tool call.',
+        'Check the real user’s rights on each call. Exchange for a short-lived token made for that service; never forward the received token.',
       ],
       metrics: { injectionRisk: 'high', privilege: 'everything', piiRisk: 'raw', blastRadius: 'global' },
       scene: {
@@ -1486,7 +1486,7 @@ const aiSecurityGuardrails = lesson(
       chapter: 'solution',
       title: 'Supply chain: MBOMs, signed weights & pinned tools',
       body: [
-        'Self-hosted weights (pickle exploits!), fine-tuning datasets, and third-party MCP servers are all supply-chain risks. Maintain a <span class="term">Model Bill of Materials (MBOM)</span> tracking base model, dataset lineage, SHA-256 weight signatures, and safetensors format — never unverified pickle blobs.',
+        'Self-hosted weights (pickle exploits!), fine-tuning datasets, and third-party MCP servers are all supply-chain risks. Maintain a <span class="term">Model Bill of Materials (MBOM)</span> tracking base model, dataset lineage, a SHA-256 hash per file, a publisher signature (for example Sigstore), and safetensors format — never unverified pickle blobs.',
         'Pin exact MCP container digests.',
       ],
       changes: ['+ MBOM + safetensors + signed digests'],
@@ -1494,7 +1494,7 @@ const aiSecurityGuardrails = lesson(
       scene: {
         entities: {
           reg: db(-12, 0, { r: 1.9, h: 40, glyph: 'packageCheck', label: 'Signed Weights', tags: [{ text: 'safetensors', tone: 'green' }] }),
-          bom: block(0, 0, { s: 4.2, h: 46, color: 'green', glyph: 'fileKey', label: ['MBOM +', 'SHA-256'], tags: [{ text: 'pinned MCP', tone: 'green' }] }),
+          bom: block(0, 0, { s: 4.2, h: 46, color: 'green', glyph: 'fileKey', label: ['MBOM +', 'hash + sign'], tags: [{ text: 'pinned MCP', tone: 'green' }] }),
           dep: block(12, 0, { s: 3.8, h: 42, color: 'blue', glyph: 'rocket', label: ['Verified', 'Runtime'] }),
         },
         links: {
@@ -1564,7 +1564,7 @@ const featureStores = lesson(
       chapter: 'setup',
       title: 'Classic ML still wins tabular, low-latency jobs',
       body: [
-        'Not every prediction needs a 70B LLM. Fraud scoring, ad ranking, and ETA prediction run on structured tabular features where gradient-boosted trees (XGBoost/LightGBM) return calibrated probabilities in <b>3 ms for micro-pennies</b>.',
+        'Not every prediction needs a 70B LLM. Fraud scoring, ad ranking, and ETA prediction run on structured tabular features where gradient-boosted trees (XGBoost/LightGBM) return scores in <b>3 ms for micro-pennies</b>. Calibrate them (Platt or isotonic) before you use them as probabilities.',
         'Pick the simplest model whose math matches the data.',
       ],
       metrics: { skew: 'none', p95: 12, freshness: '2 s', errors: 0.1 },
@@ -1644,7 +1644,7 @@ const featureStores = lesson(
       chapter: 'technique',
       title: 'Point-in-time joins kill future data leakage',
       body: [
-        'Join a January order to a user’s March <code>banned=true</code> flag and offline validation proudly hits 99.9% AUC — then crashes live. <span class="term">Point-in-time (as-of) joins</span> attach only feature values that existed at or before label timestamp <i>t</i>.',
+        'Join a January order to a user’s March <code>banned=true</code> flag and offline validation proudly hits 99.9% AUC — then crashes live. <span class="term">Point-in-time (as-of) joins</span> attach only feature values that existed at or before the time of the prediction, <i>t</i>.',
         'Miraculous notebook scores usually signal leakage.',
       ],
       changes: ['+ Timestamped as-of join engine'],
@@ -1656,7 +1656,7 @@ const featureStores = lesson(
           ds: block(13, 0, { s: 3.6, h: 40, color: 'blue', glyph: 'cpu', label: ['Clean Train', 'Dataset'] }),
           card: panel({ x: 1, y: 0, z: 0, dx: -135, dy: -225 }, 'As-Of Join (t = Jan 12)', [
             'Jan 10  tx_cnt = 3    ← KEEP ✓',
-            'Jan 12  label event   (t)',
+            'Jan 12  prediction    (t)',
             'Mar 04  banned = true ← DROP ✗',
           ]),
         },

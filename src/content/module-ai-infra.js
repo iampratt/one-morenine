@@ -202,7 +202,7 @@ const llmFundamentals = lesson(
       chapter: 'technique',
       title: 'Temperature and top-p control randomness at decode time',
       body: [
-        'Raw model outputs are logits. <b>Temperature</b> scales how sharp or flat those probabilities become: <code>0</code> picks the top token greedily, while higher values elevate surprising choices.',
+        'Raw model outputs are logits. <b>Temperature</b> scales how sharp or flat those probabilities become: <code>0</code> picks the top token greedily, while higher values elevate surprising choices. Some newer hosted models do not let you set this.',
         '<b>Top-p (nucleus)</b> sampling trims the long tail to the smallest set of tokens summing to probability <i>p</i>, preventing bizarre low-odds words.',
       ],
       metrics: { ttft: 200, halluc: 'low', contextPct: 24, costPer1k: '$0.35' },
@@ -305,7 +305,7 @@ const llmFundamentals = lesson(
       chapter: 'tradeoff',
       title: 'Non-determinism changes how backend engineers write contracts',
       body: [
-        'Traditional RPCs return identical bytes for identical inputs. Even at <code>temperature=0</code>, GPU floating-point batching, MoE routing, and silent provider updates cause slight output drift.',
+        'Traditional RPCs return identical bytes for identical inputs. Even with greedy decoding, GPU floating-point batching, MoE routing, and silent provider updates cause slight output drift.',
         'Treat model calls like unreliable external dependencies: enforce <b>schema validation, retries, fallbacks, timeouts</b>, and continuous eval suites rather than brittle string assertions.',
       ],
       metrics: { ttft: 240, halluc: 'low', contextPct: 28, costPer1k: '$0.42' },
@@ -624,15 +624,15 @@ const llmInference = lesson(
       chapter: 'solution',
       title: 'Batching reads weights once to serve dozens of users',
       body: [
-        'Reading 140 GB of weights for <b>32 users</b> costs nearly the same HBM traffic as reading it for <b>1 user</b>. Arithmetic intensity climbs toward the roofline, turning idle tensor cores into productive throughput.',
-        'Per-user decode stays responsive while aggregate tokens/s jumps 20–25× until KV reads and compute fill the GPU.',
+        'Take <b>two H100s</b> and FP8 weights: 70 GB plus 38 GB KV fits in 160 GB. Each GPU reads 54 GB per step, about 16 ms. So <b>32 users</b> share one weight read and get ~2,000 tokens/s in total.',
+        'That is about 20× one user (~96), before inter-GPU overhead.',
       ],
-      metrics: { ttft: 460, tps: 620, gpuUtil: 68, vram: '38 GB KV' },
+      metrics: { ttft: 460, tps: 2000, gpuUtil: 68, vram: '70 + 38 GB' },
       scene: {
         entities: {
           users: crowd(-18, -11, -6, 6, 9, '32 active chats'),
           q: block(-4, 0, { s: 3.8, h: 40, color: 'green', glyph: 'layers', label: ['Batcher', '32 streams'] }),
-          gpu: block(7, 0, { s: 4.8, h: 52, color: 'purple', glyph: 'cpu', label: ['GPU', '1 Wt Read'], cpu: 0.68, tags: [{ text: '620 tok/s', tone: 'green' }] }),
+          gpu: block(7, 0, { s: 4.8, h: 52, color: 'purple', glyph: 'cpu', label: ['2× H100', '1 Wt Read'], cpu: 0.68, tags: [{ text: '~2,000 tok/s', tone: 'green' }] }),
           kv: db(16, 0, { r: 2, h: 42, glyph: 'layers', label: 'KV Pool', tags: [{ text: '38 GB', tone: 'amber' }] }),
         },
         links: {
@@ -655,7 +655,7 @@ const llmInference = lesson(
         'At short prompts, weight reads dominate decode time. At 64k–128k tokens per user, reading each stream’s <b>unique KV cache</b> explodes — and unlike model weights, KV pages cannot be shared across unrelated users.',
         'Concurrency drops, HBM saturates, and TTFT jumps quadratically with prefill attention length.',
       ],
-      metrics: { ttft: 3200, tps: 140, gpuUtil: 95, vram: 'VRAM full' },
+      metrics: { ttft: 3200, tps: 90, gpuUtil: 95, vram: 'VRAM full' },
       scene: {
         entities: {
           longp: device(-13, 0, { label: '128k PDF', tags: [{ text: '40 GB KV each', tone: 'red' }] }),
@@ -680,7 +680,7 @@ const llmInference = lesson(
         'Idle chats waiting for human typing still pin gigabytes of HBM. Engines apply LRU <span class="term">KV eviction</span>, recomputation, or tiered offload over PCIe/NVLink to CPU DRAM and local NVMe SSDs.',
         'Evicting cold blocks protects active throughput; reloading offloaded prefix pages beats re-running expensive prefill on huge prompts.',
       ],
-      metrics: { ttft: 340, tps: 590, gpuUtil: 81, vram: '52 GB' },
+      metrics: { ttft: 340, tps: 1750, gpuUtil: 81, vram: '70 + 52 GB' },
       scene: {
         entities: {
           gpu: block(-11, 0, { s: 4.6, h: 50, color: 'purple', glyph: 'cpu', label: ['GPU HBM', 'Hot KV'], cpu: 0.81, tags: [{ text: 'active chats', tone: 'green' }] }),
@@ -707,12 +707,12 @@ const llmInference = lesson(
         'KV caching kills O(n²) recompute, GQA shrinks memory 8×, prefill saturates FLOPs while decode saturates HBM bandwidth, batching amortizes weight reads, and tiered offloading prevents long-context stalls.',
         'Next: scaling those physics across production fleets in <b>PagedAttention & Disaggregated GPU</b>.',
       ],
-      metrics: { ttft: 340, tps: 590, gpuUtil: 81, vram: '52 GB' },
+      metrics: { ttft: 340, tps: 1750, gpuUtil: 81, vram: '70 + 52 GB' },
       scene: {
         entities: {
           pre: block(-12, -5, { s: 3.8, h: 42, color: 'blue', glyph: 'flame', label: ['Prefill', 'TTFT'] }),
           dec: block(-12, 5, { s: 3.8, h: 42, color: 'green', glyph: 'waves', label: ['Batched', 'Decode'] }),
-          gpu: block(1, 0, { s: 4.8, h: 52, color: 'purple', glyph: 'cpu', label: ['H100', 'GQA 8×'], cpu: 0.81 }),
+          gpu: block(1, 0, { s: 4.8, h: 52, color: 'purple', glyph: 'cpu', label: ['2× H100', 'GQA 8×'], cpu: 0.81 }),
           kv: db(13, 0, { r: 2, h: 42, glyph: 'layers', label: 'Tiered KV', tags: [{ text: 'HBM + DRAM', tone: 'green' }] }),
         },
         links: {
@@ -1137,27 +1137,27 @@ const aiRoutingEconomics = lesson(
       },
     },
     {
-      short: '3–5× output',
+      short: '5–6× output',
       chapter: 'insight',
-      title: 'Output tokens typically cost 3–5× more than input tokens',
+      title: 'Output tokens often cost 5–6× more than input tokens',
       body: [
-        'Remember serving physics: prompt tokens batch cleanly during prefill, while output tokens trickle sequentially through decode. Providers price that gap directly — <b>output tokens cost 3–5× input</b>.',
+        'Remember serving physics: prompt tokens batch cleanly during prefill, while output tokens trickle sequentially through decode. Providers price that gap: <b>output often costs 5–6× input</b>; check the price list.',
         'Verbose apologies, bloated JSON keys, and unrequested chain-of-thought double your bill silently.',
       ],
       metrics: { tokCost: '$0.32', costPer1k: '$16.00', ttft: 820, cacheHit: 0 },
       scene: {
         entities: {
           inp: block(-11, -5, { s: 3.8, h: 38, color: 'blue', glyph: 'file', label: ['Input Tok', '1× price'], tags: [{ text: 'parallel prefill', tone: 'green' }] }),
-          out: block(-11, 5, { s: 4.2, h: 48, color: 'orange', glyph: 'flame', label: ['Output Tok', '3–5× price'], heat: 0.68, tags: [{ text: 'serial decode', tone: 'red' }] }),
+          out: block(-11, 5, { s: 4.2, h: 48, color: 'orange', glyph: 'flame', label: ['Output Tok', '5–6× price'], heat: 0.68, tags: [{ text: 'serial decode', tone: 'red' }] }),
           meter: block(6, 0, { s: 4.2, h: 46, color: 'yellow', glyph: 'dollar', label: ['Token Bill', 'trim prose!'], tags: [{ text: 'concise = cheap', tone: 'amber' }] }),
           mix: panel({ x: 0, y: 0, z: 0, dx: -159, dy: -352 }, 'Unrouted Token Spend Mix', [], {
             icon: 'dollar',
             chart: 'stack',
             segments: [
-              { label: 'Output (4× rate) 52%', short: '52%', value: 52, tone: 'red' },
-              { label: 'Uncached prefix 26%', short: '26%', value: 26, tone: 'amber' },
-              { label: 'Tool bloat 14%', short: '14%', value: 14, tone: 'violet' },
-              { label: 'Fresh input 8%', short: '8%', value: 8, tone: 'blue' },
+              { label: 'Output (5× rate) 58%', short: '58%', value: 58, tone: 'red' },
+              { label: 'Uncached prefix 23%', short: '23%', value: 23, tone: 'amber' },
+              { label: 'Tool bloat 12%', short: '12%', value: 12, tone: 'violet' },
+              { label: 'Fresh input 7%', short: '7%', value: 7, tone: 'blue' },
             ],
             note: 'Trim output prose + pin prefix + truncate tools',
           }),
@@ -1177,13 +1177,13 @@ const aiRoutingEconomics = lesson(
       chapter: 'insight',
       title: 'Optimize cost-per-solved-task, not cost-per-token',
       body: [
-        'A model 5× cheaper per token that fails half the time and triggers three retries, tool errors, or human escalations ends up <b>more expensive</b> than a stronger one-shot model.',
+        'A model 5× cheaper per token needs three tries: $0.018 against $0.03 for one strong try. Add a $2 human fix when it fails and it is <b>far more expensive</b>. The failure costs, not the tokens.',
         'Always divide total spend (including retries and agent loops) by <b>successfully verified tasks</b>.',
       ],
       metrics: { tokCost: '$0.18', costPer1k: '$9.50', ttft: 540, cacheHit: 0 },
       scene: {
         entities: {
-          cheap: block(-10, -5, { s: 3.8, h: 40, color: 'yellow', glyph: 'refresh', label: ['Tiny Loop', '3 retries'], heat: 0.55, tags: [{ text: 'net $0.09/solve', tone: 'amber' }] }),
+          cheap: block(-10, -5, { s: 3.8, h: 40, color: 'yellow', glyph: 'refresh', label: ['Tiny Loop', '3 tries'], heat: 0.55, tags: [{ text: '$0.018 + $2 fix', tone: 'amber' }] }),
           right: block(-10, 5, { s: 3.8, h: 40, color: 'green', glyph: 'check', label: ['Right-Sized', '1-shot'], tags: [{ text: 'net $0.03/solve', tone: 'green' }] }),
           out: block(8, 0, { s: 4.2, h: 46, color: 'blue', glyph: 'target', label: ['Solved Task', 'eval passed'], tags: [{ text: 'cost / win', tone: 'green' }] }),
           kpi: panel({ x: 6, y: 0, z: 0, dx: -115, dy: -225 }, 'True Unit Economics', [
@@ -1234,9 +1234,9 @@ const aiRoutingEconomics = lesson(
     {
       short: 'Prompt cache',
       chapter: 'technique',
-      title: 'Pin stable prefixes to slash input cost up to 90%',
+      title: 'Pin stable prefixes to cut repeat input cost',
       body: [
-        'Providers discount repeated exact prefixes (system prompt, tool definitions, shared handbook) by <b>50–90%</b> and skip prefill compute. Put one volatile timestamp at token 50 and you bust the entire cache.',
+        'A repeated exact prefix (system prompt, tools, docs) costs much less to <b>read from cache</b>. A cache write can cost extra, and entries expire. A changing timestamp at token 50 busts the cache.',
         'Order prompts strictly: <b>static system → tools → reference docs → user delta</b>.',
       ],
       metrics: { tokCost: '$0.02', costPer1k: '$0.95', ttft: 140, cacheHit: 84 },
@@ -1244,7 +1244,7 @@ const aiRoutingEconomics = lesson(
         entities: {
           stat: block(-12, 0, { s: 4.0, h: 44, color: 'green', glyph: 'lock', label: ['Static Prefix', 'sys + tools'], tags: [{ text: '84% cached', tone: 'green' }] }),
           dyn: block(0, 0, { s: 3.8, h: 40, color: 'yellow', glyph: 'clock', label: ['Dynamic Tail', 'user + time'], tags: [{ text: 'always last!', tone: 'amber' }] }),
-          llm: block(12, 0, { s: 4.2, h: 46, color: 'purple', glyph: 'zap', label: ['Provider', 'Prefix Hit'], tags: [{ text: '−90% input $', tone: 'green' }] }),
+          llm: block(12, 0, { s: 4.2, h: 46, color: 'purple', glyph: 'zap', label: ['Provider', 'Prefix Hit'], tags: [{ text: 'cheap reads', tone: 'green' }] }),
         },
         links: {
           sd: link('stat', 'dyn', ['stat', 'dyn']),
@@ -1335,7 +1335,7 @@ const aiRoutingEconomics = lesson(
       title: 'Semantic response caches save pennies — and leak wrong answers',
       body: [
         'Reusing answers when query embeddings score high cosine similarity looks clever until “refund for <b>2024</b>” matches “refund for <b>2025</b>” or “can I <b>delete</b> X?” hits “can I <b>view</b> X?”.',
-        'Use strict thresholds (≥ 0.96), scope by <b>tenant and ACL group</b>, bypass mutable queries, and set short TTLs.',
+        'Reuse only when IDs, numbers, dates and “not” match exactly and similarity passes a tested threshold. Scope by <b>tenant and ACL group</b>, bypass mutable queries, and set short TTLs.',
       ],
       callout: {
         kind: 'warn',
@@ -1345,7 +1345,7 @@ const aiRoutingEconomics = lesson(
       scene: {
         entities: {
           q: device(-13, 0, { label: 'query', tags: [{ text: '"2025 refund?"', tone: 'amber' }] }),
-          cache: block(0, 0, { s: 4.2, h: 46, color: 'orange', glyph: 'zap', label: ['Sem Cache', 'cos ≥ 0.96'], tags: [{ text: 'ACL + TTL key', tone: 'amber' }] }),
+          cache: block(0, 0, { s: 4.2, h: 46, color: 'orange', glyph: 'zap', label: ['Sem Cache', 'match + score'], tags: [{ text: 'ACL + TTL key', tone: 'amber' }] }),
           ok: block(12, -5, { s: 3.6, h: 38, color: 'green', glyph: 'check', label: ['Safe FAQ', 'hit!'] }),
           miss: block(12, 5, { s: 3.6, h: 38, color: 'blue', glyph: 'shield', label: ['Date / Neg', 'bypass'] }),
         },
@@ -1421,7 +1421,7 @@ const aiRoutingEconomics = lesson(
       chapter: 'recap',
       title: 'The token FinOps control plane',
       body: [
-        'Measure cost-per-solved-task, watch 3–5× output pricing, route easy traffic to small models, pin cacheable prefixes, batch offline jobs, cap tool bloat and reasoning effort, enforce per-tenant token budgets, and validate upgrades in shadow mode.',
+        'Measure cost-per-solved-task, watch 5–6× output pricing, route easy traffic to small models, pin cacheable prefixes, batch offline jobs, cap tool bloat and reasoning effort, enforce per-tenant token budgets, and validate upgrades in shadow mode.',
         'Next: when prompting hits its ceiling, shape weights directly in <b>SFT, LoRA, DPO, GRPO & Data</b>.',
       ],
       metrics: { tokCost: '$0.01', costPer1k: '$0.32', ttft: 110, cacheHit: 80 },

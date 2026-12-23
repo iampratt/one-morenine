@@ -59,7 +59,7 @@ g2>r2 ping 2
 7 +l
 link g2..l
 l #g no call to Redis
-r2 #g only a sum each 100 ms
+r2 #g gives small leases
 x>g2 poison 6
 g2>r2 ping 0.6
 u>g>b req 2
@@ -107,7 +107,7 @@ g2>r2 ping 1
 'design-autocomplete': `
 u c 0,0.6 9 typing users
 b b 1.3,0.6 blue window Browser|waits 200 ms
-c b 2.6,0.6 green globe CDN|15 s
+c b 2.6,0.6 green globe CDN|15 min
 r b 3.9,0.6 orange route Range Router|by first letters
 t1 b 5.1,-0.4 green network Trie a–e|in RAM
 t2 b 5.1,0.6 green network Trie s|2 parts
@@ -178,12 +178,12 @@ u>b res 3
 b>c res 3
 c>r req 0.4
 10 +f
-link q>f f>a
-cut q>a
-f #r no email, no bad words
-q>f poison 1
-f>a write 1
-a>s write 1
+link b>f f>q
+cut b>q
+f #r email never logged
+b>f poison 1
+f>q write 1
+q>a>s write 1
 11 +n
 link b>n n>r
 n #a "aple" → apple
@@ -197,8 +197,8 @@ t2 #g RAM
 s #g each hour
 b>c>r req 1.6
 r>t2 res 1.6
-b>q write 1
-f>a>s write 1
+b>f>q write 1
+q>a>s write 1
 s>t3 ping 0.6
 `,
 'design-web-crawler': `
@@ -370,7 +370,7 @@ w>v2 res 2
 v2>u res 2
 7 +x
 link w>x
-x #a after 3 tries
+x #a temporary: 3 tries
 x #g repair + send again
 c>w res 1.4
 w>x poison 0.6
@@ -378,7 +378,7 @@ w>v res 1.4
 v>u res 1.4
 8 +k
 link w>k
-k #g sent? stop
+k #g claim, then sent
 b>w msg 2
 w>k ping 2
 w>v res 1.4
@@ -605,7 +605,7 @@ s>r write 1.4
 a>h>s heavy 1.4
 11 +c +g
 link s>c
-c #g old: −70%
+c #g old: read in ms
 g #a too much sharing?
 s>c write 1
 a>h>s heavy 1.4

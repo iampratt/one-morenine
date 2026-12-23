@@ -82,7 +82,7 @@ export const CLOUD_LESSONS = {
         title: "Ship code + OS libraries together in one image",
         body: [
           "An <span class=\"term\">OCI / Docker image</span> bundles app, runtime, and libs into one immutable artifact pinned by digest (<code>sha256:9f2a…</code>).",
-          "Build once in CI, push to a registry, and run identical bytes on laptops, cloud, or air-gapped sites.",
+          "Build a multi-platform image (arm64 + amd64) in CI and push it to a registry. Each platform’s digest is identical on laptops, cloud, or air-gapped sites.",
         ],
         changes: ["+ Immutable OCI image","+ Content-addressed registry"],
         metrics: {"deployTime":"3 min","healthy":"2 / 2","p95":80,"errors":0.4},
@@ -90,7 +90,7 @@ export const CLOUD_LESSONS = {
           entities: {
             "dev": device(-14, 0, {"w":6,"d":6,"label":"CI build once"}),
             "reg": db(-1, 0, {"r":2,"h":44,"glyph":"package","label":"Image Registry","tags":[{"text":"sha256:9f2a","tone":"green"}]}),
-            "vm1": block(12, -6, {"color":"green","glyph":"container","s":3.8,"h":42,"label":["Cloud","Container"],"cpu":0.3,"tags":[{"text":"same bytes","tone":"green"}]}),
+            "vm1": block(12, -6, {"color":"green","glyph":"container","s":3.8,"h":42,"label":["Cloud","Container"],"cpu":0.3,"tags":[{"text":"same digest","tone":"green"}]}),
             "vm2": block(12, 6, {"color":"green","glyph":"container","s":3.8,"h":42,"label":["On-Prem","Container"],"cpu":0.3,"tags":[{"text":"identical deps","tone":"green"}]}),
           },
           links: {
@@ -147,7 +147,7 @@ export const CLOUD_LESSONS = {
           "Dockerfile instructions stack read-only <b>OverlayFS</b> layers. Placing <code>COPY . .</code> after dependency installs turns 4-min rebuilds into 8-s diffs.",
           "<b>Multi-stage builds</b> compile in a heavy SDK image and copy only the binary into <code>distroless</code> — shrinking 1.4 GB to 120 MB and slashing CVEs.",
         ],
-        callout: {"kind":"tip","text":"Pin base images by digest in production so upstream OS rebuilds never slip unvetted CVEs into Friday deploys."},
+        callout: {"kind":"tip","text":"Pin base images by digest, and let a bot update the pin often so security fixes still arrive."},
         changes: ["+ Multi-stage build","+ Distroless runtime"],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":52,"errors":0},
         scene: {
@@ -483,7 +483,7 @@ export const CLOUD_LESSONS = {
         title: "Bridge two VPCs privately without opening firewalls",
         body: [
           "Regulated banks forbid crossing the public internet. Use <span class=\"term\">PrivateLink</span> (AWS/Azure) or GCP Private Service Connect.",
-          "Traffic rides private cloud fiber — <b>unidirectional</b>, encrypted, no firewall holes, and works across overlapping CIDRs.",
+          "Traffic rides private cloud fiber — private and <b>one-way</b> (still use TLS), no firewall holes, and works across overlapping CIDRs.",
         ],
         callout: {"kind":"insight","text":"Buyers approve one PrivateLink ENI far faster than opening corporate firewall ranges."},
         metrics: {"exposure":"private","p95":32,"errors":0,"secReview":"approved"},
@@ -622,7 +622,7 @@ export const CLOUD_LESSONS = {
         body: [
           "Without endpoints, S3, KMS, and ECR calls traverse NAT Gateways — adding hops and <b>~$0.045/GB</b> fees.",
           "<b>Gateway Endpoints</b> (free for S3/DynamoDB) and <b>Interface Endpoints</b> keep cloud API calls on private backbone with bucket-level policies.",
-          "Restrict endpoint policies to buckets in your own accounts, so even a compromised pod cannot copy data into an attacker’s external S3 bucket.",
+          "Limit endpoint policies to your buckets plus needed AWS buckets (ECR layers: <code>prod-region-starport-layer-bucket</code>). Close other internet routes to S3 too.",
         ],
         changes: ["+ S3 Gateway Endpoint ($0/GB)","+ Interface Endpoints"],
         metrics: {"exposure":"private","p95":26,"errors":0,"secReview":"approved"},
@@ -702,7 +702,7 @@ export const CLOUD_LESSONS = {
       {
         short: "Flow logs",
         chapter: "technique",
-        title: "Audit every packet with VPC Flow & DNS logs",
+        title: "Audit network flows with VPC Flow & DNS logs",
         body: [
           "<b>VPC Flow Logs</b> pinpoint whether timeouts hit a Security Group/NACL <code>REJECT</code> or a missing route.",
           "Stream flow and DNS logs to your SIEM for forensics and SOC 2 / ISO 27001 segmentation evidence.",
@@ -969,7 +969,7 @@ export const CLOUD_LESSONS = {
           "One giant state file slows plans and magnifies typo blast radius.",
           "Split by change cadence: <code>01-vpc/</code>, <code>02-data/</code>, and <code>03-apps/</code> linked via read-only state outputs.",
         ],
-        callout: {"kind":"tip","text":"Set <code>prevent_destroy = true</code> on prod DBs, KMS keys, and customer S3 buckets."},
+        callout: {"kind":"tip","text":"Set <code>prevent_destroy = true</code> on prod DBs, KMS keys, and customer S3 buckets. It does not protect a resource you delete from the code: also turn on cloud deletion protection."},
         metrics: {"drift":"0%","deployTime":"3 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -1571,15 +1571,15 @@ export const CLOUD_LESSONS = {
         title: "Multi-window burn-rate alerts eliminate flapping",
         body: [
           "Stop 1-min spikes from waking teams using <b>multi-window burn-rate</b> alerts.",
-          "<b>Page</b> on <code>14.4×</code> burn over both 1 h and 5 m (2% monthly budget lost in 1 h). <b>Ticket</b> slow leaks (<code>1×</code> over 3 d).",
-          "Multi-window rules prevent alert flap: both 1 h and 5 m windows must breach simultaneously, and recovery clears fast once users heal.",
+          "<b>Page</b> on <code>14.4×</code> burn over both 1 h and 5 m (2% monthly budget lost in 1 h), or <code>6×</code> over 6 h and 30 m. <b>Ticket</b> slow leaks (<code>1×</code> over 3 d).",
+          "Multi-window rules prevent alert flap: both windows of a pair must breach together, and recovery clears fast once users heal.",
         ],
         metrics: {"errorBudget":"88% healthy","mttr":"7 min","avail":99.96,"errors":0.04},
         scene: {
           entities: {
             "sli": block(-13, 0, {"color":"blue","glyph":"gauge","s":3.8,"h":42,"label":["Error Ratio","live stream"]}),
-            "fast": block(0, -6, {"color":"orange","glyph":"zap","s":3.8,"h":40,"label":["14.4× Burn","1h + 5m"],"heat":0.72,"tags":[{"text":"2% / hr","tone":"red"}]}),
-            "slow": block(0, 6, {"color":"yellow","glyph":"clock","s":3.8,"h":40,"label":["3× Burn","3d + 6h"],"tags":[{"text":"slow leak","tone":"amber"}]}),
+            "fast": block(0, -6, {"color":"orange","glyph":"zap","s":3.8,"h":40,"label":["14.4× / 6×","1h · 6h"],"heat":0.72,"tags":[{"text":"2% / hr","tone":"red"}]}),
+            "slow": block(0, 6, {"color":"yellow","glyph":"clock","s":3.8,"h":40,"label":["1× Burn","3d + 6h"],"tags":[{"text":"slow leak","tone":"amber"}]}),
             "pg": block(12, -6, {"color":"orange","glyph":"siren","s":3.4,"h":36,"label":["Page","on-call now"]}),
             "tk": block(12, 6, {"color":"green","glyph":"ticket","s":3.4,"h":36,"label":["Ticket","business hrs"]}),
           },
@@ -1779,7 +1779,7 @@ export const CLOUD_LESSONS = {
             "ic": block(-2, -6, {"color":"blue","glyph":"flag","s":3.6,"h":38,"label":["IC + Runbook","rollback first"]}),
             "pm": block(-2, 6, {"color":"purple","glyph":"listChecks","s":3.6,"h":38,"label":["Post-Mortem","blameless"]}),
             "sys": block(11, 0, {"color":"green","glyph":"shield","s":4,"h":44,"label":["Safer","Production"]}),
-            "card": panel({"x":0,"y":0}, "SLO & Incident Cheat Card", ["= **Targets:** SLI (signal) · SLO (goal) · SLA (contract)","= **Budgets:** 99.9% = 43m · 99.99% = 4.3m / mo","# **Alerts:** 14.4× fast burn pages, 3× slow tickets","! **Incidents:** IC leads, rollback first, blameless review"]),
+            "card": panel({"x":0,"y":0}, "SLO & Incident Cheat Card", ["= **Targets:** SLI (signal) · SLO (goal) · SLA (contract)","= **Budgets:** 99.9% = 43m · 99.99% = 4.3m / mo","# **Alerts:** 14.4× and 6× page, 1× over 3 d tickets","! **Incidents:** IC leads, rollback first, blameless review"]),
           },
           links: {
             "si": link("sli", "ic", ["sli","ic"], {"heads":"end"}),

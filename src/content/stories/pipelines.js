@@ -373,7 +373,7 @@ v #g 500M rows → 22 ms
 c>v heavy 1.4
 v>u res 4
 8
-v = HyperLogLog|12 KB
+v = HyperLogLog|small sketch
 v #g unique users, ±1%
 c>v heavy 1.4
 v>u res 3

@@ -669,7 +669,7 @@ const frontendArchitecture = lesson(
       chapter: 'insight',
       title: 'Semantic HTML and WCAG 2.2 are architecture invariants',
       body: [
-        'Bolting accessibility on before launch fails every time. Use native <code>&lt;button&gt;</code>, <code>&lt;nav&gt;</code>, and labeled inputs first—keyboard navigation, focus traps, visible focus rings, 4.5:1 contrast, and 24 px touch targets follow naturally.',
+        'Bolting accessibility on before launch fails every time. Use native <code>&lt;button&gt;</code>, <code>&lt;nav&gt;</code>, and labeled inputs first: they give keyboard and focus for free. You must still set 4.5:1 contrast, 24 px touch targets and dialog focus, then test.',
         'Screen readers consume the DOM tree directly; clean semantics make automation and tests simpler too.',
       ],
       callout: {
@@ -842,7 +842,7 @@ const mobileSystems = lesson(
       title: 'Survive Wi-Fi ↔ 5G ↔ tunnel drops with cancellation',
       body: [
         'Walking out of a building drops sockets mid-flight during Wi-Fi-to-cellular handoffs. Blindly retrying stacks zombie requests when users swipe back.',
-        'Bind requests to screen lifecycles for <b>cancellation</b>, persist writes in a retry queue, use HTTP/3 QUIC migration where available, and apply jittered backoff.',
+        'Bind requests to screen lifecycles for <b>cancellation</b>, queue writes with an idempotency key each (the server applies it once), use HTTP/3 QUIC migration where available, and apply jittered backoff.',
       ],
       metrics: { batteryDrain: 'batched', payload: '1.6 MB', screenMs: 740, errors: 1.4 },
       scene: {
@@ -920,7 +920,7 @@ const mobileSystems = lesson(
       chapter: 'technique',
       title: 'Use push hints instead of aggressive background polling',
       body: [
-        'Both OS platforms throttle background timers aggressively to protect users’ batteries. Replace periodic polling with silent <b>APNs / FCM push notifications</b> as lightweight wake-up hints.',
+        'Both OS platforms throttle background timers aggressively to protect users’ batteries. Replace frequent polling with silent <b>APNs / FCM push notifications</b>. Push is only a best-effort hint: also sync when the app opens.',
         'Send only IDs in push payloads—let the app fetch fresh, encrypted content when opened or inside OS-scheduled maintenance windows.',
       ],
       metrics: { batteryDrain: '1/min', payload: '260 KB', screenMs: 280, errors: 0.7 },
@@ -1386,9 +1386,9 @@ const localFirstSync = lesson(
     {
       short: 'HLC clocks',
       chapter: 'technique',
-      title: 'Order concurrent events safely with Hybrid Logical Clocks',
+      title: 'Keep cause before effect with Hybrid Logical Clocks',
       body: [
-        '<span class="term">Hybrid Logical Clocks (HLC)</span> pack three fields: <code>(physical_ms, logical_counter, node_id)</code>. They stay close to real wall time for human readability while enforcing Lamport causal ordering—even when NTP drifts backward.',
+        '<span class="term">Hybrid Logical Clocks (HLC)</span> pack three fields: <code>(physical_ms, logical_counter, node_id)</code>. They stay close to real wall time for human readability and keep cause before effect. They do not judge which concurrent edit is right: the server must reject clocks far in the future.',
         'The node ID breaks exact ties deterministically across every device worldwide.',
       ],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 60, p95: 8 },

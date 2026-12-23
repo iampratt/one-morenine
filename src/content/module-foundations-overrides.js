@@ -197,8 +197,8 @@ const hardwareNumbers = lesson(
       chapter: 'insight',
       title: 'Sequential I/O outruns random I/O on every medium',
       body: [
-        'On HDDs, sequential reads run <b>100× faster</b> than random seeks. Even on NVMe SSDs, sequential appends skip flash erase-block garbage collection and write amplification — unlocking full controller bandwidth.',
-        'That single physics rule birthed <b>WALs, LSM-trees, Apache Kafka, and columnar Parquet</b>: turn random mutations into sequential logs.',
+        'On HDDs, sequential reads run <b>100× faster</b> than random seeks. Even on NVMe SSDs, sequential appends cause much less flash garbage collection and write amplification (extra internal writes).',
+        'That fact shapes <b>WALs, LSM-trees and Apache Kafka</b>: turn random writes into sequential appends.',
       ],
       metrics: { extra: '7 GB/s seq', throughputQps: '100k+', memBytes: 'bounded', p99: 2 },
       scene: {
@@ -455,7 +455,7 @@ const napkinMath = lesson(
     { text: 'Powers of 2/10 and the 86,400 ≈ 100k rule', step: 1 },
     { text: 'DAU → average QPS → 3× peak traffic', step: 2 },
     { text: 'Little’s Law for server count & headroom', step: 4 },
-    { text: 'Storage, 3× replicas, egress & RAM sizing', step: 5 },
+    { text: 'Storage with copies, egress & RAM sizing', step: 5 },
     { text: 'Worked social-app estimate & sanity checks', step: 9 },
   ],
   [
@@ -612,17 +612,17 @@ const napkinMath = lesson(
     {
       short: 'Storage + 3×',
       chapter: 'technique',
-      title: 'Storage growth always multiplies by 3× replicas',
+      title: 'Storage: multiply for copies, indexes and slack',
       body: [
         'Each upload saves a <b>1 KB metadata row</b> + <b>200 KB compressed photo</b>. At 10M uploads/day: metadata is 10 GB/day (<b>3.6 TB/yr</b>); photos are <b>2 TB/day (730 TB/yr)</b>.',
-        'Multiply by <b>3× replication</b> (or erasure coding ~1.5×) plus indexes and 20% slack — metadata ~12 TB/yr, object store ~1.1–2.2 PB/yr.',
+        'Multiply by <b>3× replication</b> (or erasure coding ~1.5×) plus indexes and 20% slack — metadata ~16 TB/yr, photos ~1.3–2.6 PB/yr raw.',
       ],
-      metrics: { dau: '10M', avg: '100 w/s', peak: '300 w/s', servers: '6 nodes', storage: '2.2 PB/yr' },
+      metrics: { dau: '10M', avg: '100 w/s', peak: '300 w/s', servers: '6 nodes', storage: '2.6 PB/yr' },
       scene: {
         entities: {
           up: device(-14, 0, { label: '10M photos/d' }),
-          meta: db(0, -6, { r: 1.8, h: 36, glyph: 'database', label: 'Meta · 12 TB/yr', tags: [{ text: '3× rep', tone: 'blue' }] }),
-          blob: db(0, 6, { r: 2.1, h: 46, glyph: 'package', label: 'Photos · 2.2 PB/yr', tags: [{ text: '200 KB × 3', tone: 'amber' }] }),
+          meta: db(0, -6, { r: 1.8, h: 36, glyph: 'database', label: 'Meta · 16 TB/yr', tags: [{ text: '3× rep', tone: 'blue' }] }),
+          blob: db(0, 6, { r: 2.1, h: 46, glyph: 'package', label: 'Photos · 2.6 PB/yr', tags: [{ text: '200 KB × 3', tone: 'amber' }] }),
           card: panel({ x: 12, y: 0, z: 0, dx: -24, dy: -46 }, 'MULTIPLIERS', [
             '= 3× replication',
             '= +25% B-tree indexes',
@@ -669,21 +669,21 @@ const napkinMath = lesson(
       chapter: 'technique',
       title: 'Cache the hot 20% in RAM (Pareto 80/20 rule)',
       body: [
-        'You rarely need the entire database in memory. Cache the hottest <b>20% of daily reads</b>: 100M reads/day × 20% × 1 KB JSON payload = <b>20 GB</b> of hot objects.',
+        'You rarely need the whole database in memory. Cache the hot objects. Upper bound: 100M reads/day × 20% × 1 KB = <b>20 GB</b>. The real size is the number of different hot objects × size. Measure the hit rate.',
         'Even with 2× Redis overhead, one <b>64 GB node (+ replica)</b> absorbs 80%+ of read load.',
       ],
       metrics: { dau: '10M', avg: '1,000/s', peak: '3,000/s', servers: '1+1 Redis', storage: '40 GB RAM' },
       scene: {
         entities: {
-          hot: block(-13, 0, { s: 3.8, h: 42, color: 'green', glyph: 'zap', label: ['Hot 20%', '20 GB data'], tags: [{ text: '80% hits', tone: 'green' }] }),
+          hot: block(-13, 0, { s: 3.8, h: 42, color: 'green', glyph: 'zap', label: ['Hot set', '≤ 20 GB'], tags: [{ text: 'measure hits', tone: 'green' }] }),
           redis: db(1, 0, { r: 2.0, h: 42, glyph: 'layers', label: 'Redis · 64 GB', tags: [{ text: '2× overhead', tone: 'blue' }] }),
-          cold: db(13, 0, { r: 2.1, h: 46, glyph: 'database', label: 'Cold 80% · Disk', tags: [{ text: '12 TB/yr', tone: 'sand' }] }),
+          cold: db(13, 0, { r: 2.1, h: 46, glyph: 'database', label: 'Cold 80% · Disk', tags: [{ text: '16 TB/yr', tone: 'sand' }] }),
           ram: panel({ x: 0, y: 0, z: 0, dx: -155, dy: -235 }, '64 GB Redis RAM Budget', [], {
             icon: 'layers',
             chart: 'stack',
             note: 'Pareto 80/20: hot 20% objects serve 80%+ of reads',
             segments: [
-              { label: 'Hot 20% JSON (20 GB)', short: '20 GB', value: 20, tone: 'green' },
+              { label: 'Hot JSON (≤ 20 GB)', short: '20 GB', value: 20, tone: 'green' },
               { label: 'Redis overhead (20 GB)', short: '20 GB', value: 20, tone: 'blue' },
               { label: 'Copy/frag slack (24 GB)', short: '24 GB', value: 24, tone: 'amber' },
             ],
@@ -704,10 +704,10 @@ const napkinMath = lesson(
       chapter: 'tradeoff',
       title: 'Storage capacity is cheap; random IOPS are the ceiling',
       body: [
-        'A single cloud volume holds 16 TB easily yet starts at only 3,000 IOPS, and you pay for each one above that. At <b>3,000 random QPS</b> with 5 unindexed joins, you need 15,000 IOPS and stall while disk space sits 90% empty.',
+        'A single cloud volume holds 16 TB easily yet starts at only 3,000 IOPS, and you pay for each one above that. At <b>3,000 random QPS</b> if each query needs 5 random reads, you need 15,000 IOPS and stall while disk space sits 90% empty.',
         'Always check <b>both TB needed AND random IOPS/s</b> before declaring one DB enough.',
       ],
-      metrics: { dau: '10M', avg: '1,000/s', peak: '15k IOPS', servers: 'NVMe tier', storage: '12 TB/yr' },
+      metrics: { dau: '10M', avg: '1,000/s', peak: '15k IOPS', servers: 'NVMe tier', storage: '16 TB/yr' },
       scene: {
         entities: {
           cap: db(-11, 0, { r: 1.9, h: 40, glyph: 'database', label: '16 TB Disk', tags: [{ text: '10% full', tone: 'green' }] }),
@@ -729,10 +729,10 @@ const napkinMath = lesson(
       chapter: 'solution',
       title: 'Worked PhotoShare estimate on one napkin',
       body: [
-        'Putting it together for <b>10M DAU</b>: 3k peak reads + 300 writes/s → <b>6 API pods</b>, <b>64 GB Redis</b> (80% hit), <b>1 primary + 2 read replicas</b> (12 TB/yr metadata), and <b>CDN + object store</b> (2.2 PB/yr photos).',
+        'Putting it together for <b>10M DAU</b>: 3k peak reads + 300 writes/s → <b>6 API pods</b>, <b>64 GB Redis</b> (80% hit), <b>1 primary + 2 read replicas</b> (16 TB/yr metadata), and <b>CDN + object store</b> (2.6 PB/yr photos).',
         'No shards, no Kafka, no multi-region complexity required on day one.',
       ],
-      metrics: { dau: '10M', avg: '1,100/s', peak: '3,300/s', servers: '6 + DB + CDN', storage: '2.2 PB/yr' },
+      metrics: { dau: '10M', avg: '1,100/s', peak: '3,300/s', servers: '6 + DB + CDN', storage: '2.6 PB/yr' },
       scene: {
         entities: {
           u: crowd(-17, -13, -5, 5, 6, '10M DAU'),
@@ -740,7 +740,7 @@ const napkinMath = lesson(
           api: block(-7, 4, { s: 3.8, h: 42, color: 'blue', glyph: 'server', label: ['6× API Pods', '3k peak QPS'] }),
           cache: db(5, -3, { r: 1.7, h: 34, glyph: 'zap', label: 'Redis 64 GB' }),
           sql: db(5, 6, { r: 1.9, h: 40, glyph: 'database', label: 'PG + 2 Rep' }),
-          obj: db(16, -9, { r: 1.8, h: 38, glyph: 'package', label: 'S3 · 2.2 PB' }),
+          obj: db(16, -9, { r: 1.8, h: 38, glyph: 'package', label: 'S3 · 2.6 PB' }),
         },
         links: {
           uc: link('u', 'cdn', ['u', 'cdn']),
@@ -790,7 +790,7 @@ const napkinMath = lesson(
         '<li><b>Shortcuts</b>: 2¹⁰/2²⁰/2³⁰/2⁴⁰ ≈ KB/MB/GB/TB; 86,400 s/day ≈ 10⁵.</li>' +
         '<li><b>Traffic</b>: DAU × actions ÷ 10⁵ = avg QPS; multiply by <b>3×</b> for normal peak (10× for spikes).</li>' +
         '<li><b>Compute</b>: apply Little’s Law <code>L = λ × W</code> plus headroom for server count.</li>' +
-        '<li><b>Data &amp; cost</b>: multiply storage by 3× replicas, check egress TB/month, size RAM for hot 20%, and verify IOPS.</li>' +
+        '<li><b>Data &amp; cost</b>: multiply storage for copies, indexes and slack, check egress TB/month, size RAM for hot 20%, and verify IOPS.</li>' +
         '</ul>',
       ],
       metrics: { dau: '10M', avg: '1,000/s', peak: '3,000/s', servers: '6 nodes', storage: 'verified' },
@@ -800,7 +800,7 @@ const napkinMath = lesson(
             '= 1. DAU → avg QPS (÷ 10^5)',
             '= 2. Peak = avg × 3 (or 10)',
             '= 3. L = λ × W → pods + N+1',
-            '= 4. Storage × 3× replicas',
+            '= 4. Storage × copies + slack',
             '= 5. Egress Gbps & 20% RAM',
           ], { icon: 'listChecks', w: 280 }),
           ok: block(0, 7, { s: 3.6, h: 36, color: 'green', glyph: 'check', label: ['Right-Sized', 'no guesswork'] }),
@@ -1185,7 +1185,7 @@ const hldLld = lesson(
 const sharding = lesson(
   'sharding',
   'Sharding, Partitioning & Hot Keys',
-  'Scale writes past a single machine with range, hash, and directory sharding — dodge scatter-gather storms, salt write-hot keys, cache read-hot keys, and reshard live without downtime.',
+  'Scale writes past a single machine with range, hash, and directory sharding — dodge scatter-gather storms, salt write-hot keys, cache read-hot keys, and reshard live with only a brief write pause.',
   6,
   'intermediate',
   ['shards', 'perShard', 'hottest', 'p95'],
@@ -1201,7 +1201,7 @@ const sharding = lesson(
     { text: 'Range hot spots vs hash % N resharding pain', step: 1 },
     { text: 'Shard keys, scatter-gather & cross-shard limits', step: 3 },
     { text: 'Hot keys: L1 read cache vs salted writes', step: 6 },
-    { text: 'VIP directory, live chunk splits & time pruning', step: 8 },
+    { text: 'VIP directory, live bucket moves & time pruning', step: 8 },
   ],
   [
     {
@@ -1209,7 +1209,7 @@ const sharding = lesson(
       chapter: 'setup',
       title: 'Why replication stops scaling writes',
       body: [
-        'Adding 10 read replicas multiplies read capacity 10× — yet <b>every write still lands on the single primary</b> and replays on all 10 replicas. Write ceiling stays flat at 1 machine.',
+        'Adding 10 read replicas adds up to 10× more read capacity, less the work of replaying writes — yet <b>every write still lands on the single primary</b> and replays on all 10 replicas. Write ceiling stays flat at 1 machine.',
         'When writes or RAM working sets outgrow your biggest box, you must split rows across independent <b>shards</b>.',
       ],
       metrics: { shards: '1 primary', perShard: 120000, hottest: 100, p95: 940 },
@@ -1235,10 +1235,10 @@ const sharding = lesson(
     {
       short: 'Range hot',
       chapter: 'problem',
-      title: 'Range partitioning creates monotonic write hot spots',
+      title: 'Range partitioning by time creates write hot spots',
       body: [
         'Splitting by <b>time or auto-increment ID</b> (<code>Jan</code>, <code>Feb</code>, <code>Mar</code>) makes range scans fast. The trap: <b>100% of new inserts</b> carry today’s timestamp, hammering the single newest shard while older shards sleep.',
-        'Reserve pure range keys for read-heavy time-series logs or prepend a hash prefix.',
+        'Do not lead a shard key with time. Lead with a source or tenant (customer) id, or a hash, then time.',
       ],
       metrics: { shards: '4 range', perShard: 100000, hottest: 95, p95: 720 },
       scene: {
@@ -1469,8 +1469,8 @@ const sharding = lesson(
       chapter: 'technique',
       title: 'Directory-based routing isolates noisy VIP tenants',
       body: [
-        'One Fortune 500 tenant often produces 40% of total SaaS load. Static hashing traps that giant inside a shared shard alongside 500 tiny startups.',
-        'A lightweight cached <b>directory table</b> (<code>tenant_id → shard_id</code>) keeps normal tenants hashed while pinning VIPs onto dedicated hardware.',
+        'One Fortune 500 tenant often produces 40% of total load. Static hashing traps that giant inside a shared shard alongside 500 tiny startups.',
+        'A lightweight cached <b>directory table</b> (<code>tenant_id → shard_id</code>: which database holds each customer) keeps normal tenants hashed while pinning VIPs onto dedicated hardware.',
       ],
       metrics: { shards: 'pool + VIP', perShard: 22000, hottest: 24, p95: 14 },
       scene: {
@@ -1480,7 +1480,7 @@ const sharding = lesson(
           vip: db(5, 5, { r: 2.0, h: 44, glyph: 'building', label: 'Dedicated VIP', tags: [{ text: 'isolated ✓', tone: 'violet' }] }),
           card: panel({ x: 14, y: 0, z: 0, dx: -24, dy: -46 }, 'PROS & CONS', [
             '= Pin noisy whales safely',
-            '= Zero blast radius',
+            '= Noisy tenant cannot slow others',
             '! Directory must stay HA',
           ], { icon: 'scale', w: 190 }),
         },
@@ -1497,23 +1497,23 @@ const sharding = lesson(
     {
       short: 'Live splits',
       chapter: 'technique',
-      title: 'Live resharding with virtual shards and chunk splits',
+      title: 'Live resharding with virtual shards',
       body: [
-        'Never map keys directly to physical servers. Route keys into <b>1,024 logical virtual shards</b> (vShards) assigned across physical nodes (like Vitess, CockroachDB ranges, or Mongo chunks).',
-        'To add capacity, snapshot one chunk, dual-write CDC deltas, catch up, and flip the route atomically with zero downtime.',
+        'Never map keys straight to servers. Map them to <b>1,024 virtual shards</b> (small logical buckets, like Redis Cluster’s fixed hash slots) spread over the servers.',
+        'To add capacity, copy one bucket, stream the new changes, pause writes to that bucket for a moment, then switch its route.',
       ],
       metrics: { shards: '1,024 vShards', perShard: 18000, hottest: 22, p95: 16 },
       scene: {
         entities: {
-          map: block(-13, 0, { s: 4.0, h: 44, color: 'purple', glyph: 'layers', label: ['vShard Table', '0..1023 chunks'], tags: [{ text: 'atomic flip', tone: 'green' }] }),
+          map: block(-13, 0, { s: 4.0, h: 44, color: 'purple', glyph: 'layers', label: ['vShard Table', '0..1023 buckets'], tags: [{ text: 'brief pause, switch', tone: 'green' }] }),
           nA: db(2, -5, { r: 1.8, h: 36, glyph: 'server', label: 'Node A (0..511)', cpu: 0.42 }),
           nB: db(2, 5, { r: 1.8, h: 36, glyph: 'server', label: 'Node B (512..)', cpu: 0.42 }),
-          nC: db(14, 0, { r: 1.8, h: 38, glyph: 'rocket', label: 'New Node C', tags: [{ text: 'CDC catch-up', tone: 'blue' }] }),
+          nC: db(14, 0, { r: 1.8, h: 38, glyph: 'rocket', label: 'New Node C', tags: [{ text: 'change catch-up', tone: 'blue' }] }),
         },
         links: {
           ma: link('map', 'nA', ['map', 'nA']),
           mb: link('map', 'nB', ['map', 'nB']),
-          bc: link('nB', 'nC', ['nB', 'nC'], { style: 'dashed', label: 'stream chunk' }),
+          bc: link('nB', 'nC', ['nB', 'nC'], { style: 'dashed', label: 'stream bucket' }),
         },
         flows: [
           { route: ['ma'], kind: 'req', rate: 2.0 },
@@ -1525,10 +1525,10 @@ const sharding = lesson(
     {
       short: 'Time pruning',
       chapter: 'solution',
-      title: 'Time-series pruning turns slow DELETEs into 1 ms DROP PARTITION',
+      title: 'Time partitions: drop a month instead of slow DELETEs',
       body: [
         'For logs, events, and invoices, <code>RANGE (created_at)</code> by month lets the planner skip 23 of 24 partitions — <i>provided</i> you avoid wrapping the key in a function like <code>date_trunc()</code>.',
-        'When retention expires, <b><code>DROP TABLE events_2024_01</code></b> reclaims terabytes in 1 ms with zero VACUUM bloat.',
+        'When retention ends, <b><code>DROP TABLE events_2024_01</code></b> removes that month in seconds or less, leaving no dead rows. It locks the parent table: run <code>DETACH PARTITION CONCURRENTLY</code> first. Partitioning stays inside one database; it is not sharding.',
       ],
       metrics: { shards: '24 monthly', perShard: 8000, hottest: 20, p95: 11 },
       scene: {
@@ -1536,7 +1536,7 @@ const sharding = lesson(
           q: device(-14, 0, { label: 'clean WHERE' }),
           pr: block(-2, 0, { s: 4.0, h: 42, color: 'green', glyph: 'filter', label: ['Partition Pruner', '23 skipped ✓'], tags: [{ text: 'static prune', tone: 'green' }] }),
           cur: db(12, -5, { r: 1.8, h: 38, glyph: 'zap', label: '2026_12 (HIT)' }),
-          old: db(12, 5, { r: 1.6, h: 30, glyph: 'ban', label: '2024_01 DROP 1ms' }),
+          old: db(12, 5, { r: 1.6, h: 30, glyph: 'ban', label: '2024_01 dropped' }),
         },
         links: {
           qp: link('q', 'pr', ['q', 'pr']),
@@ -1557,7 +1557,7 @@ const sharding = lesson(
         '<li><b>Shard keys</b>: choose high-cardinality keys aligned with queries; avoid monotonic range hot spots and scatter-gather scans.</li>' +
         '<li><b>Hot reads</b>: add 1–5 s in-process L1 RAM cache + singleflight before scaling Redis or DB shards.</li>' +
         '<li><b>Hot writes</b>: salt <i>only</i> hot keys (<code>key#0..#9</code>) and roll up asynchronously; isolate VIP whales via directory routing.</li>' +
-        '<li><b>Operations</b>: use 1,024 vShards for zero-downtime live splits, and <code>RANGE(month)</code> + <code>DROP PARTITION</code> for time-series retention.</li>' +
+        '<li><b>Operations</b>: use 1,024 vShards for live moves with a brief write pause, and <code>RANGE(month)</code> + dropping old partitions for time-series retention.</li>' +
         '</ul>',
       ],
       metrics: { shards: 'balanced', perShard: 15000, hottest: 18, p95: 12 },
@@ -1570,7 +1570,7 @@ const sharding = lesson(
             '= Read hot → L1 + singleflight',
             '= Write hot → salt #0..#9',
             '= VIP whale → directory pin',
-            '= Time logs → DROP PARTITION',
+            '= Time logs → drop old partition',
           ], { icon: 'listChecks', w: 225 }),
         },
         links: {
@@ -1681,7 +1681,7 @@ const rateLimiting = lesson(
       chapter: 'technique',
       title: 'Sliding window log (exact RAM) vs sliding window counter (O(1))',
       body: [
-        '<b>Sliding window log</b> stores every request timestamp in a sorted set — exact, yet expensive in RAM under high RPS. <b>Sliding window counter</b> blends the previous window weighted by overlap plus the current window: <b>2 integers, O(1) memory, ~0.003% error</b>.',
+        '<b>Sliding window log</b> keeps every request time in a sorted set: exact, but heavy on RAM. <b>Sliding window counter</b> adds a weighted share of the previous window to the current count: just 2 numbers. It is approximate: in one Cloudflare test only 0.003% of requests were judged wrongly.',
       ],
       metrics: { abuser: 100, served: 97, apiCpu: 58, limited: 4900 },
       scene: {
@@ -1689,7 +1689,7 @@ const rateLimiting = lesson(
           zTop: zone(-16, 15, -8, -1, 'SLIDING LOG · EXACT'),
           log: db(-2, -4.5, { r: 1.8, h: 34, glyph: 'listOrdered', label: 'Sorted Set [t1..tN]', tags: [{ text: 'heavy RAM', tone: 'amber' }] }),
           zBot: zone(-16, 15, 1, 8, 'SLIDING COUNTER · O(1)'),
-          ctr: block(-2, 4.5, { s: 4.2, h: 38, color: 'green', glyph: 'gauge', label: ['prev×overlap + curr', '2 ints / user'], tags: [{ text: '99.997% acc.', tone: 'green' }] }),
+          ctr: block(-2, 4.5, { s: 4.2, h: 38, color: 'green', glyph: 'gauge', label: ['prev×overlap + curr', '2 ints / user'], tags: [{ text: 'approximate', tone: 'green' }] }),
         },
         links: {
           lc: link('log', 'ctr', ['log', 'ctr'], { style: 'dashed', label: 'prefer' }),
@@ -1729,10 +1729,10 @@ const rateLimiting = lesson(
     {
       short: 'Leaky bucket',
       chapter: 'technique',
-      title: 'Leaky Bucket (and GCRA) smooths bursts into flat egress',
+      title: 'Leaky Bucket smooths bursts; GCRA only meters them',
       body: [
         'When downstream partners choke on bursts (legacy banks, SMS carriers), invert the bucket: queue requests in a fixed FIFO buffer that <b>drains at a constant rate</b>. Overflow drops immediately.',
-        '<b>GCRA</b> computes the exact same pacing using a single timestamp — no queue RAM needed.',
+        '<b>GCRA</b> (Generic Cell Rate Algorithm) is the meter form: one timestamp, same effect as a token bucket. It does not queue or smooth by itself.',
       ],
       metrics: { abuser: 100, served: 98, apiCpu: 42, limited: 4900 },
       scene: {
@@ -1786,8 +1786,8 @@ const rateLimiting = lesson(
       chapter: 'tradeoff',
       title: 'Local RAM counters + async sync cut Redis latency to zero',
       body: [
-        'Hitting Redis on every single request adds 1–2 ms and creates a central hotspot at 1M RPS. Instead, cache buckets <b>in gateway RAM</b> and flush deltas to Redis every 100 ms.',
-        'You trade <b>~1–5% transient overshoot</b> for zero hot-path network hops.',
+        'Calling Redis on every request adds 1–2 ms and makes it a hotspot at 1M requests/s. Instead, count <b>in gateway memory</b> and send changes to Redis every 100 ms.',
+        'The cost: <b>overshoot</b> past the limit. It grows with the number of gateways, the sync interval and the burst. Give each gateway a share of the limit.',
       ],
       metrics: { abuser: 105, served: 99, apiCpu: 39, limited: 4895 },
       scene: {
@@ -1795,7 +1795,7 @@ const rateLimiting = lesson(
           gw1: block(-11, -5, { s: 3.8, h: 38, color: 'green', glyph: 'zap', label: ['GW 1 · L1', '0 ms check'] }),
           gw2: block(-11, 5, { s: 3.8, h: 38, color: 'green', glyph: 'zap', label: ['GW 2 · L1', '0 ms check'] }),
           red: db(5, 0, { r: 1.9, h: 40, glyph: 'refresh', label: 'Redis Sync', tags: [{ text: 'every 100 ms', tone: 'blue' }] }),
-          note: block(14, 0, { s: 3.4, h: 34, color: 'yellow', glyph: 'scale', label: ['±1–5% slack', '10× faster'] }),
+          note: block(14, 0, { s: 3.4, h: 34, color: 'yellow', glyph: 'scale', label: ['Split limit', 'per gateway'] }),
         },
         links: {
           g1: link('gw1', 'red', ['gw1', 'red'], { style: 'dashed', heads: 'both' }),
@@ -1929,7 +1929,7 @@ const rateLimiting = lesson(
       title: 'Recap: defense-in-depth admission control',
       body: [
         '<ul class="takeaways">' +
-        '<li><b>Algorithms</b>: skip fixed windows; use sliding window counters (O(1)), Token Bucket (bursts), or Leaky Bucket/GCRA (smooth egress).</li>' +
+        '<li><b>Algorithms</b>: skip fixed windows; use sliding window counters (O(1)), Token Bucket (bursts), or a Leaky Bucket queue (smooth egress). GCRA meters like a token bucket.</li>' +
         '<li><b>Distribution</b>: Redis Lua guarantees atomicity; local RAM + async sync removes network latency from hot paths.</li>' +
         '<li><b>Resilience</b>: add adaptive AIMD concurrency limits, priority load shedding (P0 &gt; P2), and bounded queues with <code>429 Retry-After</code>.</li>' +
         '<li><b>Failure policy</b>: explicitly decide fail-open (availability) vs fail-closed (security/cost) per route.</li>' +
@@ -2409,7 +2409,7 @@ const redundancy = lesson(
     {
       short: 'AZ vs region',
       chapter: 'technique',
-      title: 'Multi-AZ for rack faults; multi-region for disasters',
+      title: 'Multi-AZ for data-centre faults; multi-region for disasters',
       body: [
         '<b>Availability Zones</b> sit miles apart with independent power/cooling yet &lt; 2 ms RTT — enabling synchronous quorum replication. <b>Regions</b> sit hundreds of miles apart (40–100 ms RTT), protecting against hurricanes and regional control-plane outages via async replication.',
       ],
@@ -2496,13 +2496,13 @@ const redundancy = lesson(
       title: 'Shuffle Sharding: combinatorial isolation without buying 28× hardware',
       body: [
         'From the Amazon Builders’ Library: give each tenant a unique random subset of <b>k = 2 workers</b> out of <b>n = 8</b>. That creates <b>C(8, 2) = 28 virtual shards</b> on the exact same 8 servers.',
-        'If Alice sends a poison request killing both of her workers, Bob’s chance of sharing <i>both</i> is just <b>1 in 28 (3.6%)</b> — and with k = 5 from n = 100, C(100, 5) = <b>75 million</b>!',
+        'If Alice sends a poison request killing both of her workers, Bob’s chance of sharing <i>both</i> is just <b>1 in 28 (3.6%)</b>, if clients retry on their other worker — and with k = 5 from n = 100, C(100, 5) = <b>75 million</b>!',
       ],
       callout: {
         kind: 'insight',
         text: 'Even with just 8 nodes, Shuffle Sharding slashes total-outage overlap from 100% down to 3.6% (1/28) — zero extra servers.',
       },
-      metrics: { avail: '99.99%', spofs: 0, blastRadius: '1%', rto: 'instant' },
+      metrics: { avail: '99.99%', spofs: 0, blastRadius: '3.6%', rto: 'instant' },
       scene: {
         entities: {
           alice: block(-14, -5, { s: 3.6, h: 38, color: 'orange', glyph: 'alert', label: ['Tenant Alice', 'poison → {w1,w2}'], heat: 0.8 }),
@@ -2560,14 +2560,14 @@ const redundancy = lesson(
       title: 'DNS failover traps: sticky caches and flapping health checks',
       body: [
         'Many ISP and JVM resolvers ignore 30-second DNS TTLs, pinning users to a dead region for minutes. Rapidly toggling health checks causes <b>route flapping</b>.',
-        'Prefer <b>BGP Anycast / L4 global accelerators</b> for sub-second drains, plus client-side health-aware retries with circuit breakers.',
+        'Prefer <b>BGP Anycast or L4 global accelerators</b> (one IP served from many sites): they fail over in tens of seconds, without waiting for DNS caches. Add client retries with circuit breakers.',
       ],
       metrics: { avail: '99.95%', spofs: 0, blastRadius: '1 cell', rto: '2 min' },
       scene: {
         entities: {
           cli: block(-14, 0, { s: 3.8, h: 40, color: 'orange', glyph: 'clock', label: ['Sticky Resolver', 'ignores TTL'] }),
           old: block(0, -5, { s: 3.6, h: 36, color: 'orange', glyph: 'skull', label: ['Dead IP', 'still gets hits'], dead: 0.6 }),
-          bgp: block(0, 5, { s: 4.0, h: 42, color: 'green', glyph: 'globe', label: ['Anycast / L4', 'drains fast ✓'], tags: [{ text: 'sub-second', tone: 'green' }] }),
+          bgp: block(0, 5, { s: 4.0, h: 42, color: 'green', glyph: 'globe', label: ['Anycast / L4', 'drains fast ✓'], tags: [{ text: 'tens of sec', tone: 'green' }] }),
           ok: block(13, 5, { s: 3.6, h: 38, color: 'blue', glyph: 'server', label: ['Healthy Region', 'live traffic'] }),
         },
         links: {
@@ -2639,7 +2639,7 @@ const redundancy = lesson(
       title: 'Match RTO & RPO recovery tiers to actual business cost',
       body: [
         '<b>RPO</b> = max acceptable data loss (time). <b>RTO</b> = max acceptable downtime. Every zero you remove from RPO/RTO multiplies cloud spend.',
-        'Tier services honestly: payments demand hot active-active (RPO ~0, RTO sec); internal reporting runs fine on hourly snapshots (RPO 1 h, RTO 2 h).',
+        'Tier services honestly: payments need near-zero RPO: synchronous or quorum (majority) replication with one writer per account. Do not let two regions take the same payment. In contrast, internal reporting runs fine on hourly snapshots (RPO 1 h, RTO 2 h).',
       ],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '1 cell', rto: '< 5 min' },
       scene: {
@@ -2649,12 +2649,12 @@ const redundancy = lesson(
             chart: 'matrix',
             cols: ['RPO (loss)', 'RTO (down)', 'Cost'],
             rows: [
-              { label: 'Active-Active', cells: [{ text: '~0 sec', tone: 'good' }, { text: '< 5 sec', tone: 'good' }, { text: '$$$$', tone: 'bad' }] },
+              { label: 'Sync / Quorum', cells: [{ text: '~0 sec', tone: 'good' }, { text: 'sec–min', tone: 'good' }, { text: '$$$$', tone: 'bad' }] },
               { label: 'Warm Pilot', cells: [{ text: 'minutes', tone: 'info' }, { text: '5–15 min', tone: 'warn' }, { text: '$$', tone: 'warn' }] },
               { label: 'Cold Backup', cells: [{ text: '1–24 hr', tone: 'warn' }, { text: 'hours', tone: 'bad' }, { text: '$', tone: 'good' }] },
             ],
           }),
-          p0: block(-12, 6, { s: 3.6, h: 38, color: 'green', glyph: 'creditCard', label: ['Payments', 'RPO 0'] }),
+          p0: block(-12, 6, { s: 3.6, h: 38, color: 'green', glyph: 'creditCard', label: ['Payments', 'RPO ~0'] }),
           bi: block(12, 6, { s: 3.6, h: 36, color: 'blue', glyph: 'chart', label: ['BI Reports', 'RPO 1 h'] }),
         },
         links: {
@@ -2677,7 +2677,7 @@ const redundancy = lesson(
         '<li><b>Prove it</b>: rehearse AZ drains and backup restores regularly in business-hour game days.</li>' +
         '</ul>',
       ],
-      metrics: { avail: '99.99%', spofs: 0, blastRadius: '1%', rto: 'sec' },
+      metrics: { avail: '99.99%', spofs: 0, blastRadius: '3.6%', rto: 'sec' },
       scene: {
         entities: {
           card: panel({ x: 0, y: 0, z: 0, dx: -155, dy: -108 }, 'RESILIENCE CHECKLIST', [
@@ -2687,7 +2687,7 @@ const redundancy = lesson(
             '= Quorum + fencing (no split brain)',
             '= Rehearsed game-day failovers',
           ], { icon: 'listChecks', w: 280 }),
-          ok: block(0, 7, { s: 3.6, h: 36, color: 'green', glyph: 'shield', label: ['99.99% Ready', 'blast ≤ 1%'] }),
+          ok: block(0, 7, { s: 3.6, h: 36, color: 'green', glyph: 'shield', label: ['99.99% Ready', 'blast ≤ 3.6%'] }),
         },
         links: {},
         flows: [],

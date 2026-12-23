@@ -223,7 +223,7 @@ const contextEngineering = lesson(
       chapter: 'problem',
       title: 'Begging for “ONLY valid JSON” breaks downstream parsers',
       body: [
-        'Even strong models wrap JSON in markdown fences, drop trailing commas, invent enum values, or add friendly preamble (“Sure! Here is your JSON:”).',
+        'Even strong models wrap JSON in markdown fences, add trailing commas, invent enum values, or add friendly preamble (“Sure! Here is your JSON:”).',
         'A 2% parse failure rate across millions of calls turns your backend into a pile of brittle regex patches and retry storms.',
       ],
       metrics: { contextPct: 44, grounding: 90, cacheHit: 86, errors: 4.8 },
@@ -511,7 +511,7 @@ const ragSystems = lesson(
       chapter: 'technique',
       title: 'Mind embedding dimensions, asymmetry, and Matryoshka truncation',
       body: [
-        'Always embed queries and documents with the <b>same model family</b> — and pass asymmetric prefixes (<code>query:</code> vs <code>passage:</code>) when required, because short questions look nothing like long paragraphs.',
+        'Always embed queries and documents with the <b>same model and version</b> (or models the vendor states are compatible) — and pass asymmetric prefixes (<code>query:</code> vs <code>passage:</code>) when required, because short questions look nothing like long paragraphs.',
         'Matryoshka-trained models let you truncate 1,536-d vectors to 512-d, cutting RAM <b>3×</b> with minimal recall loss.',
       ],
       metrics: { recall: 85, halluc: 'low', p95: 410, memBytes: '1.1 GB' },
@@ -940,14 +940,14 @@ const ragHybridRerank = lesson(
       chapter: 'solution',
       title: 'Add a per-group semantic cache strictly scoped by ACL',
       body: [
-        'Repeated support questions skip retrieval and the LLM entirely via a <span class="term">semantic cache</span> matching query embeddings above <b>cosine &gt; 0.96</b>.',
+        'Repeated support questions skip retrieval and the LLM entirely via a <span class="term">semantic cache</span> that requires exact IDs, numbers, dates and “not”, plus a tested similarity threshold.',
         'Always shard keys by <b>tenant and permission group</b> and flush entries whenever underlying cited document IDs update.',
       ],
       metrics: { recall: 95, grounding: 96, p95: 190, costPer1k: '$0.42' },
       scene: {
         entities: {
           usr: device(-14, 0, { label: 'user' }),
-          sc: block(-2, 0, { s: 4.2, h: 46, color: 'green', glyph: 'zap', label: ['Sem Cache', 'cos > 0.96'], tags: [{ text: 'ACL scoped!', tone: 'green' }] }),
+          sc: block(-2, 0, { s: 4.2, h: 46, color: 'green', glyph: 'zap', label: ['Sem Cache', 'match + score'], tags: [{ text: 'ACL scoped!', tone: 'green' }] }),
           rag: block(11, 0, { s: 4.2, h: 46, color: 'purple', glyph: 'layers', label: ['Hybrid + LLM', 'miss only'] }),
         },
         links: {
@@ -1383,7 +1383,7 @@ const embeddingsSearch = lesson(
       title: 'Cache Zipf-distributed head queries at the edge for sub-10 ms hits',
       body: [
         'Search traffic follows a steep power law: the top 1% of head queries (“iPhone”, “shoes”) account for 30–50% of volume, while long-tail queries appear once.',
-        'Cache normalized head-query results with short TTLs (30–120 s) and shard-key by region/locale to cut GPU ranker load nearly in half.',
+        'Cache candidates or the non-personal ranking (TTL 30–120 s, keyed by region/locale). Run the per-user rerank after the cache, so one user never sees another’s ranking.',
       ],
       metrics: { p95: 22, recall: 97, indexLag: '800 ms', rps: 24000 },
       scene: {
@@ -1463,14 +1463,14 @@ const multimodalVoiceAi = lesson(
       chapter: 'setup',
       title: 'Images and PDF pages become hundreds of patch and tile tokens',
       body: [
-        'Vision encoders slice high-resolution images into fixed tiles (e.g., 512×512) and tiny 14×14 pixel patches, projecting each into the LLM’s embedding space.',
-        'A 1024×1024 screenshot spans 4 tiles × 170 + 85 base = <b>765 tokens</b> — resizing carelessly multiplies cost fast.',
+        'Vision encoders slice images into tiles or small pixel patches and project each into the LLM’s embedding space.',
+        'Token cost depends on the model: for a 1024×1024 screenshot, <b>765 on GPT-4o</b>, about 1,400 on some models. Check the vision docs.',
       ],
       metrics: { voiceMs: null, p95: 850, costPer1k: '$4.20', piiRisk: 'masked' },
       scene: {
         entities: {
           img: device(-13, 0, { label: '1024×1024', tags: [{ text: '2×2 tiles', tone: 'paper' }] }),
-          vit: block(0, 0, { s: 4.4, h: 48, color: 'blue', glyph: 'eye', label: ['Vision Enc', '14×14 patch'], tags: [{ text: '765 tokens', tone: 'amber' }] }),
+          vit: block(0, 0, { s: 4.4, h: 48, color: 'blue', glyph: 'eye', label: ['Vision Enc', 'tiles / patches'], tags: [{ text: 'GPT-4o: 765', tone: 'amber' }] }),
           llm: block(12, 0, { s: 4.2, h: 46, color: 'purple', glyph: 'sparkles', label: ['Multimodal', 'LLM'] }),
         },
         links: {
@@ -1511,9 +1511,9 @@ const multimodalVoiceAi = lesson(
     {
       short: 'Cascaded STT',
       chapter: 'problem',
-      title: 'Legacy STT → LLM → TTS stacks compound 1.5–2.5 s lag and drop prosody',
+      title: 'Waiting STT → LLM → TTS chains add 1.5–2.5 s lag and drop prosody',
       body: [
-        'Human conversation feels natural below ~350 ms pause. Traditional <span class="term">cascaded voice pipelines</span> wait for silence, transcribe (STT), call an LLM, then synthesize audio (TTS) — chaining latencies to <b>1.5–2.5 seconds</b>.',
+        'Human conversation feels natural below ~350 ms pause. Traditional <span class="term">cascaded voice pipelines</span> wait for silence, transcribe (STT), call an LLM, then synthesize audio (TTS) — chaining latencies to <b>1.5–2.5 s</b>. Streaming between stages often cuts this to about 1 s.',
         'Worse, flattening voice into text deletes tone, hesitation, laughter, and sarcasm.',
       ],
       metrics: { voiceMs: 1850, p95: 2200, costPer1k: '$65.00', piiRisk: 'plain' },
