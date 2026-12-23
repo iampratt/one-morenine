@@ -23,28 +23,25 @@ export const NET_MODULE = {
 const netTcpUdp = makeLesson(
   'net-tcp-udp',
   'TCP vs UDP & Handshakes',
-  'SYN/SYN-ACK/ACK, packet loss recovery, sliding windows, Slow Start, CUBIC vs BBR congestion control, TIME_WAIT, and UDP.',
-  6, 'beginner', ['connect', 'p95', 'errors', 'throughput'],
+  "Learn how TCP delivers every byte in order, when UDP is better, and how to choose between them.",
+  6, "beginner", ['connect', 'p95', 'errors', 'throughput'],
   [['ping', 'handshake'], ['res', 'reliable stream'], ['slow', 'retransmit'], ['req', 'UDP datagram']],
   [
-    { text: 'TCP 3-way handshake trades 1 RTT for ordered, lossless delivery', step: 0 },
-    { text: 'UDP skips handshakes for voice, video, games, DNS & QUIC', step: 1 },
-    { text: 'Sliding windows & BDP keep high-latency fiber pipes full', step: 5 },
-    { text: 'CUBIC vs BBR congestion control and bufferbloat mitigation', step: 7 },
-    { text: 'FIN/TIME_WAIT teardown and SYN-cookie DoS protection', step: 10 },
+    { text: "How TCP opens a connection and what you get for it", step: 0 },
+    { text: "Why calls, games and video often use UDP", step: 1 },
+    { text: "How sending many packets at once fills a long line", step: 5 },
+    { text: "How TCP decides how fast to send", step: 7 },
+    { text: "How a connection closes and how servers resist fake opens", step: 10 },
   ],
   [
     {
       short: 'TCP 3-way',
       chapter: 'setup',
-      title: 'Reliable ordered streams cost 1 RTT up front',
-      body: [
-        'TCP opens a session with <code>SYN → SYN-ACK → ACK</code>, exchanging sequence numbers, <code>MSS ≈ 1460 B</code>, and window scaling — costing <b>1 RTT</b> before HTTP leaves.',
-        'In return, every byte is ordered, acknowledged, and retransmitted if dropped.',
-      ],
+      title: "TCP first agrees to talk, then sends",
+      body: ["A shop's customer presses \"Pay\". Before the order goes, the browser and server exchange three messages: <code>SYN</code>, <code>SYN-ACK</code> and <code>ACK</code>. This costs one <span class=\"term\">round trip</span> of waiting.", "In return, TCP delivers every byte, in order, and sends lost ones again. The order cannot arrive half or mixed up."],
       callout: {
         kind: 'insight',
-        text: 'TCP is a byte stream, not messages: one <code>write()</code> may arrive split across multiple <code>read()</code>s.',
+        text: "TCP sends a stream of bytes, not messages. One <code>write()</code> can arrive as several <code>read()</code>s.",
       },
       metrics: { connect: 30, p95: 45, errors: 0, throughput: 8500 },
       scene: {
@@ -76,12 +73,9 @@ const netTcpUdp = makeLesson(
     {
       short: 'UDP fast',
       chapter: 'technique',
-      title: 'Drop old frames instead of stalling the call',
-      body: [
-        'Retransmitting a lost video frame 200 ms late stalls a live call — better to drop it.',
-        '<b>UDP</b> sends independent datagrams with <b>0 handshake RTT</b> and no ordering/retry, powering WebRTC, DNS, NTP, games, and HTTP/3 QUIC.',
-      ],
-      changes: ['− 3-way handshake', '+ Zero-RTT fire-and-forget datagrams'],
+      title: "A late video picture is useless",
+      body: ["The shop now offers a video call with support. One picture is lost. Sending it again 200 ms later would stop the live call.", "<span class=\"term\">UDP</span> sends each message alone, with no opening exchange and no repeat. The app decides what to do. Voice calls, games, DNS and HTTP/3 are built on it."],
+      changes: ["− The opening exchange of three messages","+ Messages sent at once, with no promise"],
       metrics: { connect: 0, p95: 14, errors: 1, throughput: 19500 },
       scene: {
         entities: {
@@ -104,11 +98,8 @@ const netTcpUdp = makeLesson(
     {
       short: 'Headers',
       chapter: 'insight',
-      title: '20-byte TCP header vs 8-byte UDP header',
-      body: [
-        '<b>UDP</b> packs ports, length, and checksum into <b>8 bytes</b>.',
-        '<b>TCP</b> uses <b>20–60 bytes</b> for seq/ACK numbers, flags (<code>SYN/ACK/FIN/RST</code>), window size, and SACK/timestamp options.',
-      ],
+      title: "UDP adds less to each packet",
+      body: ["Each packet carries a short label in front of the data. For <b>UDP</b> it is only <b>8 bytes</b>: the ports, the length and a check for damage.", "For <b>TCP</b> it is <b>20–60 bytes</b>. It also needs numbers to keep the order, replies that confirm arrival and the free space of the receiver."],
       metrics: { connect: 30, p95: 42, errors: 0, throughput: 12000 },
       scene: {
         entities: {
@@ -134,13 +125,11 @@ const netTcpUdp = makeLesson(
     {
       short: 'Loss & ACK',
       chapter: 'problem',
-      title: 'One dropped packet triggers duplicate ACKs and RTO stalls',
-      body: [
-        'Drop packet <code>#2</code> while <code>#3</code>, <code>#4</code> and <code>#5</code> arrive: the receiver keeps replying <b>ACK #2</b>. Three dup-ACKs trigger <b>Fast Retransmit</b> (~1 RTT); otherwise sender stalls for Linux’s <b>200 ms+ RTO</b> (retransmission timeout). Modern Linux (RACK-TLP) often recovers sooner.',
-      ],
+      title: "One lost packet holds back the next ones",
+      body: ["The shop sends packets 1 to 5, and number 2 is lost. The receiver keeps asking for 2. After three repeated requests, the sender sends it again, after about one round trip.", "Without them, the sender waits for a timer, often <b>200 ms or more</b> on Linux. Newer Linux often recovers sooner. Packets 3–5 wait until 2 arrives."],
       callout: {
         kind: 'warn',
-        text: 'Even with SACK, TCP cannot deliver #3–#5 to your app until #2 arrives.',
+        text: "Your program cannot read packets 3–5 before packet 2, even though they are there.",
       },
       metrics: { connect: 30, p95: 235, errors: 0, throughput: 3100 },
       scene: {
@@ -164,12 +153,9 @@ const netTcpUdp = makeLesson(
     {
       short: 'Sliding win',
       chapter: 'technique',
-      title: 'Flow control pipelines packets without overflowing RAM',
-      body: [
-        'TCP pipelines up to <code>min(cwnd, rwnd)</code> bytes in flight using a <b>sliding window</b>.',
-        'Every ACK advertises free socket buffer (<b><code>rwnd</code></b>) so fast servers never flood slow clients.',
-      ],
-      changes: ['+ Pipelined in-flight window', '+ rwnd receiver backpressure'],
+      title: "Send many packets before the first reply",
+      body: ["Waiting for a reply after every packet would be very slow. So TCP sends many at once, up to a limit. The limit moves forward as replies arrive. This is the <span class=\"term\">sliding window</span>.", "The receiver reports its free space in each reply. So a fast server does not flood a slow phone."],
+      changes: ["+ Many packets on the way at once","+ The receiver can slow the sender"],
       metrics: { connect: 30, p95: 55, errors: 0, throughput: 24000 },
       scene: {
         entities: {
@@ -192,11 +178,8 @@ const netTcpUdp = makeLesson(
     {
       short: 'BDP pipe',
       chapter: 'insight',
-      title: 'Bandwidth-delay product sets the minimum window size',
-      body: [
-        'Filling <b>100 Mbps × 100 ms RTT</b> requires <code>BDP = 1.25 MB</code> in flight.',
-        'Legacy 16-bit windows capped at <b>64 KB</b> (~5 Mbps). <b>Window Scaling (RFC 7323)</b> lifts it to 1 GB for full fiber speed.',
-      ],
+      title: "A long line needs a large window",
+      body: ["The shop sends a big file over a line of <b>100 Mbps</b> with a round trip of 100 ms. To keep it full, <b>1.25 MB</b> must be on the way at once.", "Old TCP allowed only <b>64 KB</b>, which gives about 5 Mbps. An option called window scaling raises the limit to 1 GB."],
       metrics: { connect: 100, p95: 105, errors: 0, throughput: 95000 },
       scene: {
         entities: {
@@ -221,10 +204,8 @@ const netTcpUdp = makeLesson(
     {
       short: 'CUBIC',
       chapter: 'technique',
-      title: 'Loss-based congestion control ramps up until a drop happens',
-      body: [
-        '<code>cwnd</code> protects the shared network. Linux’s <b>CUBIC</b> doubles every RTT in <b>Slow Start</b>, climbs a cubic curve to <code>W_max</code>, then cuts <code>cwnd × 0.7</code> on packet drop — the classic sawtooth.',
-      ],
+      title: "TCP speeds up until packets are lost",
+      body: ["The network is shared, so TCP must guess how much it can send. A common method in Linux, <span class=\"term\">CUBIC</span>, doubles the amount each round trip at the start. Then it grows more carefully.", "When a packet is lost, it cuts the amount to <b>0.7</b> of the value, and grows again. The speed goes up and down."],
       metrics: { connect: 30, p95: 88, errors: 0, throughput: 52000 },
       scene: {
         entities: {
@@ -250,11 +231,9 @@ const netTcpUdp = makeLesson(
     {
       short: 'BBR',
       chapter: 'solution',
-      title: 'BBR probes bandwidth and min RTT without filling queues',
-      body: [
-        'Packet loss fools CUBIC on noisy Wi-Fi/5G. Google’s <b>BBR</b> measures <b>bottleneck bandwidth</b> and <b>min RTT</b>, pacing packets smoothly without filling router queues.',
-      ],
-      changes: ['~ Loss-based CUBIC → Model-based BBR pacing'],
+      title: "BBR measures the line instead",
+      body: ["On Wi-Fi or mobile, packets are often lost by radio noise, not by a full line. CUBIC then slows down for no reason.", "Google's <span class=\"term\">BBR</span> measures how fast the slowest part delivers and the shortest round trip. It sends at that pace, so queues in routers stay short."],
+      changes: ["~ From reacting to loss to measuring speed and delay"],
       metrics: { connect: 30, p95: 34, errors: 0, throughput: 88000 },
       scene: {
         entities: {
@@ -279,11 +258,8 @@ const netTcpUdp = makeLesson(
     {
       short: 'Bufferbloat',
       chapter: 'problem',
-      title: 'Oversized router buffers turn 20 ms links into 450 ms lag',
-      body: [
-        'Loss-based TCP packs oversized router buffers solid before dropping a packet — trapping SSH and game packets behind bulk uploads (<b>bufferbloat</b>).',
-        'Fix with <code>fq_codel</code>/<code>CAKE</code> smart queues and BBR pacing.',
-      ],
+      title: "Large router memories can cause long delays",
+      body: ["A customer uploads a large video while also playing a game. The home router stores a huge queue of packets before it drops any. The game packets wait behind the upload.", "A 20 ms line can feel like 450 ms. This is <span class=\"term\">bufferbloat</span>. Smarter queues, such as <code>fq_codel</code> or <code>CAKE</code>, and BBR help."],
       metrics: { connect: 30, p95: 460, errors: 0, throughput: 44000 },
       scene: {
         entities: {
@@ -306,14 +282,11 @@ const netTcpUdp = makeLesson(
     {
       short: 'Teardown',
       chapter: 'technique',
-      title: '4-way FIN close and why TIME_WAIT lingers for 2×MSL',
-      body: [
-        'Closing TCP uses 4 packets (<code>FIN/ACK</code> each way). The active closer lingers in <b><code>TIME_WAIT</code></b> (<code>2×MSL</code>, ~60 s) so stray packets never corrupt a reused 4-tuple.',
-        'Use <b>Keep-Alive connection pools</b> to avoid exhausting ephemeral ports.',
-      ],
+      title: "A closed connection is remembered for a while",
+      body: ["Both sides close with four packets. The side that closed first then keeps the connection in <code>TIME_WAIT</code> for about <b>60 s</b>. Late packets then cannot damage a new connection.", "The shop's server opens a new connection for each request and runs short of ports. It should <b>reuse connections</b>."],
       callout: {
         kind: 'tip',
-        text: 'Seeing 30k sockets in <code>TIME_WAIT</code>? Reuse persistent connections instead of dialing per request.',
+        text: "Many sockets in <code>TIME_WAIT</code>? Keep connections open instead of dialing for each request.",
       },
       metrics: { connect: 30, p95: 48, errors: 0, throughput: 15000 },
       scene: {
@@ -338,10 +311,8 @@ const netTcpUdp = makeLesson(
     {
       short: 'SYN flood',
       chapter: 'problem',
-      title: 'SYN cookies defeat half-open backlog exhaustion',
-      body: [
-        'Spoofed <code>SYN</code> floods exhaust the half-open queue. <b>SYN cookies</b> encode MSS and a secret hash into the <code>SYN-ACK</code> sequence number — allocating state <i>only</i> when the valid final <code>ACK</code> returns.',
-      ],
+      title: "SYN cookies stop floods of fake opens",
+      body: ["An attacker sends many <code>SYN</code> messages with false addresses. The server saves each half-open connection, and its waiting list fills up.", "With <span class=\"term\">SYN cookies</span>, it saves nothing. It hides the needed facts in the number of its reply. It creates the connection only when the correct final <code>ACK</code> returns."],
       metrics: { connect: 32, p95: 50, errors: 0, throughput: 45000 },
       scene: {
         entities: {
@@ -364,17 +335,8 @@ const netTcpUdp = makeLesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Choosing between TCP, UDP, and QUIC',
-      body: [
-        '<table class="compare"><thead><tr><th>Dimension</th><th>TCP</th><th>UDP</th></tr></thead><tbody>'
-        + '<tr><td>Handshake</td><td>1 RTT (3-way SYN/ACK)</td><td>0 RTT (connectionless)</td></tr>'
-        + '<tr><td>Header size</td><td>20–60 bytes</td><td>8 bytes</td></tr>'
-        + '<tr><td>Order & retry</td><td>Guaranteed byte stream</td><td>Best effort (app decides)</td></tr>'
-        + '<tr><td>Congestion ctrl</td><td>CUBIC / BBR in kernel</td><td>None (built by app, e.g. QUIC)</td></tr>'
-        + '<tr><td>Sweet spot</td><td>HTTP/1.1–2, SQL, payments, SSH</td><td>WebRTC, DNS, games, HTTP/3 QUIC</td></tr>'
-        + '</tbody></table>',
-        '<b>Rule:</b> Default to <b>TCP</b> (or <b>HTTP/3 QUIC</b> at edge). Use raw <b>UDP</b> only when late data is worse than lost data.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>TCP for correct data.</b> One round trip to start, then every byte arrives in order.</li><li><b>UDP when late is worse than lost.</b> Calls, games and DNS use it.</li><li><b>Reuse connections.</b> A kept connection avoids new handshakes and ports stuck in <code>TIME_WAIT</code>.</li></ul>", "Use TCP, or HTTP/3 near the user, by default. Use plain UDP only when old data has no value."],
       metrics: { connect: 15, p95: 28, errors: 0, throughput: 88000 },
       scene: {
         entities: {
@@ -400,24 +362,22 @@ const netTcpUdp = makeLesson(
 const netHttpEvolution = makeLesson(
   'net-http-evolution',
   'HTTP/1.1 → HTTP/2 → HTTP/3',
-  'How web protocols killed head-of-line blocking — HTTP/1.1 sockets, HTTP/2 binary frames & HPACK, and HTTP/3 QUIC over UDP.',
-  6, 'intermediate', ['p95', 'connect', 'errors', 'throughput'],
+  "Learn why one slow request could block a web page, and how HTTP/2 and HTTP/3 fixed this.",
+  6, "intermediate", ['p95', 'connect', 'errors', 'throughput'],
   [['slow', 'HoL blocked'], ['res', 'multiplexed'], ['ping', 'handshake'], ['req', 'stream frame']],
   [
-    { text: 'HTTP/1.1 serializes requests and causes app-level HoL blocking', step: 0 },
-    { text: 'HTTP/2 multiplexes streams; HTTP/3 moves to UDP QUIC', step: 1 },
-    { text: 'HPACK compresses repeated text headers by 80–90%', step: 6 },
-    { text: 'One dropped TCP packet freezes all H2 streams, not H3', step: 8 },
-    { text: 'QUIC merges handshakes (1/0-RTT) and migrates across Wi-Fi/5G', step: 10 },
+    { text: "Why one slow request blocks others in HTTP/1.1", step: 0 },
+    { text: "How HTTP/2 and HTTP/3 send many requests together", step: 1 },
+    { text: "How repeated headers are made much smaller", step: 6 },
+    { text: "Why one lost packet stops HTTP/2 but not HTTP/3", step: 8 },
+    { text: "How HTTP/3 starts faster and survives a network change", step: 10 },
   ],
   [
     {
       short: 'HTTP/1.1',
       chapter: 'problem',
-      title: 'One slow request stalls everything behind it',
-      body: [
-        'HTTP/1.1 allows only <b>one active request per TCP socket</b>. Even when the server already has <code>logo.svg</code> ready in RAM, one slow 400 ms API call stalls every CSS, font, and image queued behind it — <b>application-layer head-of-line (HoL) blocking</b>.',
-      ],
+      title: "One slow request blocks all behind it",
+      body: ["A shop page needs a logo, styles and a price list. HTTP/1.1 allows only <b>one request at a time</b> on each connection.", "The logo is ready in memory. But the price call ahead of it takes 400 ms, so everything waits. This is called <span class=\"term\">head-of-line blocking</span>."],
       metrics: { p95: 420, connect: 90, errors: 0, throughput: 1200 },
       scene: {
         entities: {
@@ -437,12 +397,9 @@ const netHttpEvolution = makeLesson(
     {
       short: 'H2 & H3',
       chapter: 'solution',
-      title: 'Multiplex streams — then fix TCP blocking with QUIC',
-      body: [
-        '<b>HTTP/2</b> broke the single-lane limit by multiplexing concurrent binary streams over one TCP socket with HPACK header compression.',
-        '<b>HTTP/3 (QUIC)</b> runs over <b>UDP</b> instead: losing one packet pauses only <i>that single stream</i>, and the transport + TLS 1.3 handshakes merge into a <b>1-RTT handshake</b> (<b>0-RTT</b> warm resume).',
-      ],
-      changes: ['+ Binary multiplexing (H2)', '+ Per-stream QUIC recovery over UDP (H3)'],
+      title: "Send many requests at once on one connection",
+      body: ["The fix is to mix the answers, so that a slow one does not hold back the others.", "<b>HTTP/2</b> does this on one TCP connection. <b>HTTP/3</b> goes further: it runs over UDP, so a lost packet stops only one answer."],
+      changes: ["+ Many mixed requests on one connection (HTTP/2)","+ Each stream recovers on its own (HTTP/3)"],
       metrics: { p95: 88, connect: 15, errors: 0, throughput: 18500 },
       scene: {
         entities: {
@@ -477,10 +434,8 @@ const netHttpEvolution = makeLesson(
     {
       short: '6 conns',
       chapter: 'problem',
-      title: 'Browsers worked around HoL with 6 TCP sockets per origin',
-      body: [
-        'Browsers worked around HoL blocking by opening <b>6 parallel TCP sockets per origin</b> — multiplying handshakes, TLS setups, and slow-start ramps. Engineers even invented domain sharding (<code>cdn1/cdn2</code>) and giant JS bundles to dodge HTTP/1.1’s socket cap.',
-      ],
+      title: "Browsers opened several connections to cope",
+      body: ["While only HTTP/1.1 existed, browsers opened <b>6 connections</b> to each site. Each one needed its own setup and started slowly.", "The shop's developers also used tricks: extra host names and one huge script file, to get around the limit."],
       metrics: { p95: 340, connect: 180, errors: 0, throughput: 3600 },
       scene: {
         entities: {
@@ -504,11 +459,8 @@ const netHttpEvolution = makeLesson(
     {
       short: 'Text headers',
       chapter: 'problem',
-      title: 'Repeating 800-byte ASCII headers on every tiny request',
-      body: [
-        '100 asset requests repeat ~800 B of plain-text headers and cookies — <b>80 KB wasted</b>.',
-        'Whitespace/<code>CRLF</code> parsing also enables request-smuggling bugs (<code>Content-Length</code> vs <code>Transfer-Encoding</code>).',
-      ],
+      title: "The same text is sent again and again",
+      body: ["The shop page makes 100 requests. Each sends the same headers and cookies as plain text, about <b>800 bytes</b>. That is 80 KB of waste.", "Plain text also has a risk: two servers can disagree where a request ends. Attackers use this to hide one request inside another."],
       metrics: { p95: 310, connect: 90, errors: 0, throughput: 4200 },
       scene: {
         entities: {
@@ -534,10 +486,8 @@ const netHttpEvolution = makeLesson(
     {
       short: 'Binary framing',
       chapter: 'technique',
-      title: 'HTTP/2 splits messages into tagged binary frames',
-      body: [
-        'HTTP/2 adds a binary framing layer between HTTP and TCP. Requests split into tagged 9-byte-header frames (<code>HEADERS</code>, <code>DATA</code>, <code>WINDOW_UPDATE</code>, <code>RST_STREAM</code>) carrying a 31-bit <b>Stream ID</b> — allowing receivers to reassemble streams independently and ending text-delimiter parsing bugs.',
-      ],
+      title: "HTTP/2 cuts messages into labelled pieces",
+      body: ["HTTP/2 cuts each request and answer into small binary pieces, called <span class=\"term\">frames</span>. Each frame carries a <b>stream number</b>.", "The receiver sorts the pieces by number. So pieces of the logo and of the price list can travel mixed. No more guessing where a text message ends."],
       metrics: { p95: 145, connect: 60, errors: 0, throughput: 9500 },
       scene: {
         entities: {
@@ -563,10 +513,8 @@ const netHttpEvolution = makeLesson(
     {
       short: 'Multiplexing',
       chapter: 'solution',
-      title: 'Dozens of concurrent streams share one warm TCP pipe',
-      body: [
-        'One TCP socket now carries <b>100+ interleaved streams</b>: tiny JSON finishes while a 5 MB image downloads alongside it, sharing one TLS handshake and one warm congestion window.',
-      ],
+      title: "One connection carries over a hundred streams",
+      body: ["The shop page now uses <b>one connection</b> with 100 or more streams. A tiny price answer arrives while a 5 MB picture is still loading.", "There is only one secure setup, and the connection has already reached a good speed."],
       metrics: { p95: 112, connect: 60, errors: 0, throughput: 14500 },
       scene: {
         entities: {
@@ -589,10 +537,8 @@ const netHttpEvolution = makeLesson(
     {
       short: 'HPACK',
       chapter: 'technique',
-      title: 'Static + dynamic header tables shrink headers by 85%',
-      body: [
-        '<b>HPACK</b> replaces repeated header names and cookies with integer indices into a 61-entry <b>static table</b> and per-connection <b>dynamic table</b>, compressing fresh strings via static Huffman coding. On request #2, an 800-byte header block shrinks to <b>~20 bytes</b>.',
-      ],
+      title: "Repeated headers become small numbers",
+      body: ["The shop's browser sends the same headers each time. Both sides keep a table of them. Instead of the text, the browser sends the <b>number</b> in the table.", "This method is <span class=\"term\">HPACK</span>. On the second request, 800 bytes of headers shrink to about 20 bytes."],
       metrics: { p95: 98, connect: 60, errors: 0, throughput: 16200 },
       scene: {
         entities: {
@@ -615,14 +561,11 @@ const netHttpEvolution = makeLesson(
     {
       short: 'TCP HoL bug',
       chapter: 'problem',
-      title: 'One dropped TCP packet freezes EVERY HTTP/2 stream',
-      body: [
-        'All 100 H2 streams share one ordered TCP byte stream — one dropped packet freezes <b>every stream</b> until retransmit (<b>TCP HoL blocking</b>).',
-        'At <b>2% packet loss</b>, H2 can trail 6 separate HTTP/1.1 sockets!',
-      ],
+      title: "One lost packet stops every HTTP/2 stream",
+      body: ["All streams of the shop page travel inside one TCP connection. TCP delivers bytes strictly in order.", "One packet of the video is lost. TCP holds back <b>everything</b> after it until it arrives again, also the price list. At <b>2% packet loss</b>, HTTP/2 can be slower than 6 HTTP/1.1 connections."],
       callout: {
         kind: 'warn',
-        text: 'TCP cannot tell HTML Stream #1 apart from analytics Stream #7.',
+        text: "TCP cannot see which stream a byte belongs to.",
       },
       metrics: { p95: 380, connect: 60, errors: 1, throughput: 3800 },
       scene: {
@@ -648,12 +591,9 @@ const netHttpEvolution = makeLesson(
     {
       short: 'QUIC over UDP',
       chapter: 'solution',
-      title: 'HTTP/3 isolates packet loss to the single affected stream',
-      body: [
-        '<b>QUIC</b> moves multiplexing, flow control, reliability, and TLS 1.3 into user space on top of <b>UDP</b>. Each stream tracks its own sequence numbers, so losing packet #9 stalls only Stream #7 while Streams #1 and #3 keep rendering.',
-        'Header compression switches to <b>QPACK</b> to avoid cross-stream blocking on out-of-order packets.',
-      ],
-      changes: ['~ TCP transport → QUIC over UDP', '+ Per-stream recovery + QPACK'],
+      title: "HTTP/3 delays only the damaged stream",
+      body: ["HTTP/3 runs on <span class=\"term\">QUIC</span>, which uses UDP and handles order and resending itself. QUIC knows the streams.", "A lost video packet now delays only the video. The price list keeps arriving. Header compression changes to QPACK, so that headers also do not wait for each other."],
+      changes: ["~ From TCP to QUIC over UDP","+ Recovery for each stream, and QPACK"],
       metrics: { p95: 94, connect: 30, errors: 0, throughput: 19800 },
       scene: {
         entities: {
@@ -679,11 +619,8 @@ const netHttpEvolution = makeLesson(
     {
       short: '0-RTT resume',
       chapter: 'technique',
-      title: 'Merged TLS 1.3 cuts setup to 1 RTT cold — 0 RTT warm',
-      body: [
-        'TCP + TLS 1.3 burns <b>2 RTTs</b> sequentially before HTTP leaves. QUIC folds both handshakes into <b>1 RTT cold</b> — and sends encrypted early data in packet #1 (<b>0-RTT</b>) when returning with a cached session ticket.',
-        'Because 0-RTT packets can be replayed by attackers, enable them <i>only</i> for idempotent <code>GET</code> requests.',
-      ],
+      title: "HTTP/3 sets up in fewer round trips",
+      body: ["TCP setup and then TLS 1.3 cost <b>two round trips</b> before the first request. QUIC does both together in <b>one</b>.", "A returning visitor with a saved ticket can send the request at once, called 0-RTT. An attacker can repeat such data, so allow it only for safe <code>GET</code> requests."],
       metrics: { p95: 76, connect: 0, errors: 0, throughput: 21000 },
       scene: {
         entities: {
@@ -716,11 +653,8 @@ const netHttpEvolution = makeLesson(
     {
       short: 'Conn migration',
       chapter: 'insight',
-      title: 'QUIC Connection IDs survive Wi-Fi → 5G handoffs',
-      body: [
-        'Switching Wi-Fi → 5G changes your IP, breaking TCP’s 4-tuple socket.',
-        'QUIC tracks connections with <b>Connection IDs (CIDs)</b> in place of addresses, migrating seamlessly with zero dropped streams.',
-      ],
+      title: "The connection survives a change of network",
+      body: ["The customer leaves home, and the phone moves from Wi-Fi to 5G. Its address changes. A TCP connection is tied to the address, so it breaks.", "QUIC names each connection with its own <b>ID number</b>. The server recognizes it from the new address, and loading continues."],
       metrics: { p95: 84, connect: 0, errors: 0, throughput: 20500 },
       scene: {
         entities: {
@@ -740,17 +674,8 @@ const netHttpEvolution = makeLesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'HTTP/1.1 vs HTTP/2 vs HTTP/3 at a glance',
-      body: [
-        '<table class="compare"><thead><tr><th>Feature</th><th>HTTP/1.1</th><th>HTTP/2</th><th>HTTP/3 (QUIC)</th></tr></thead><tbody>'
-        + '<tr><td>Transport</td><td>TCP (6 conns/host)</td><td>TCP (1 conn)</td><td>UDP + QUIC (1 conn)</td></tr>'
-        + '<tr><td>Multiplexing</td><td>No (app HoL)</td><td>Yes (TCP HoL!)</td><td>Yes (no HoL!)</td></tr>'
-        + '<tr><td>Header comp.</td><td>None (ASCII)</td><td>HPACK</td><td>QPACK</td></tr>'
-        + '<tr><td>Setup RTT</td><td>1–3 RTT</td><td>2–3 RTT</td><td>1 RTT (0-RTT resume)</td></tr>'
-        + '<tr><td>IP migration</td><td>Drops socket</td><td>Drops socket</td><td>Seamless via CID</td></tr>'
-        + '</tbody></table>',
-        '<b>Production:</b> Terminate <b>HTTP/3</b> at the CDN edge (<code>Alt-Svc</code>); forward pooled <b>H2/H1</b> inside datacenter fiber.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>HTTP/1.1.</b> One request at a time on each connection, with up to 6 connections.</li><li><b>HTTP/2.</b> Many streams and small headers, but one lost packet delays all.</li><li><b>HTTP/3.</b> Loss delays only one stream, setup is faster, and network changes survive.</li></ul>", "Use HTTP/3 between users and your CDN, the network of servers near users. Inside the data centre, HTTP/2 or HTTP/1.1 is enough."],
       metrics: { p95: 80, connect: 0, errors: 0, throughput: 21000 },
       scene: {
         entities: {
@@ -774,25 +699,22 @@ const netHttpEvolution = makeLesson(
 const netDnsTls = makeLesson(
   'net-dns-tls',
   'DNS Resolution & TLS 1.3',
-  'Recursive DNS lookups, TTLs, DNSSEC/DoH, cert chains, TLS 1.3 1-RTT/0-RTT ECDHE, AES-GCM, and mTLS.',
-  6, 'beginner', ['dns', 'connect', 'inTransit', 'errors'],
+  "Follow how a name becomes an address and how TLS proves who you talk to and hides the data.",
+  6, "beginner", ['dns', 'connect', 'inTransit', 'errors'],
   [['ping', 'DNS / TLS'], ['res', 'verified OK'], ['slow', 'cache miss'], ['poison', 'MITM / attack']],
   [
-    { text: 'Root → TLD → Authoritative DNS recursion and caching layers', step: 0 },
-    { text: 'TTL balancing (failover speed vs query load) & negative caching', step: 4 },
-    { text: 'DNSSEC signing & DoH/DoT encrypt lookup privacy', step: 5 },
-    { text: 'Certificate trust chains defend against cafe-Wi-Fi MITM', step: 7 },
-    { text: 'TLS 1.3 1-RTT/0-RTT ECDHE, AES-GCM & mTLS identity', step: 9 },
+    { text: "How a name is looked up and where answers are saved", step: 0 },
+    { text: "How long to keep an answer, and saved \"no\" answers", step: 4 },
+    { text: "How lookups can be signed and hidden", step: 5 },
+    { text: "How certificates stop someone on café Wi-Fi from pretending", step: 7 },
+    { text: "How TLS 1.3 sets up a secure connection quickly", step: 9 },
   ],
   [
     {
       short: 'DNS tree',
       chapter: 'setup',
-      title: 'Root → .com TLD → Authoritative nameserver',
-      body: [
-        'On a cache miss, your recursive resolver (<code>1.1.1.1</code> / <code>8.8.8.8</code>) walks right-to-left: <b>Root (.)</b> (13 logical clusters) → <b><code>.com</code> TLD</b> → <b>Authoritative DNS</b>.',
-        'The returned record is cached at the resolver for its <b>TTL</b> so the next million requests skip the hierarchy completely.',
-      ],
+      title: "The name is looked up from right to left",
+      body: ["A customer in a café opens a shop's website. The browser needs a number address for the name. It asks a helper server, the <span class=\"term\">resolver</span>, such as <code>1.1.1.1</code>.", "The resolver asks a <b>root server</b>, then the server for <code>.com</code>, then the shop's own name server. It saves the answer for a set time, so later users skip these steps."],
       metrics: { dns: 42, connect: 30, inTransit: 'no', errors: 0 },
       scene: {
         entities: {
@@ -816,11 +738,8 @@ const netDnsTls = makeLesson(
     {
       short: 'OS cache',
       chapter: 'technique',
-      title: 'Four cache layers short-circuit 99% of lookups',
-      body: [
-        'Every lookup checks 4 caches in order: <b>Browser DNS cache → OS stub / <code>/etc/hosts</code> → VPC / K8s CoreDNS → ISP resolver</b>.',
-        'Steady-state DNS takes <b>0–2 ms</b> — watch Kubernetes <code>ndots:5</code> silently firing 5× wasted search queries per external hostname.',
-      ],
+      title: "Saved answers make most lookups instant",
+      body: ["Asking all those servers every time would be slow. So copies are saved in four places: the browser, the operating system, the company or cluster network, and the provider's resolver.", "A saved answer takes <b>0–2 ms</b>. In Kubernetes, watch the setting <code>ndots:5</code>. It can cause about 5 extra useless questions for each outside name."],
       metrics: { dns: 2, connect: 30, inTransit: 'no', errors: 0 },
       scene: {
         entities: {
@@ -842,11 +761,8 @@ const netDnsTls = makeLesson(
     {
       short: 'Record types',
       chapter: 'insight',
-      title: 'A, AAAA, CNAME chains, ALIAS, TXT & SRV records',
-      body: [
-        'Key records: <b><code>A/AAAA</code></b> (IPv4/6), <b><code>CNAME</code></b> (alias), <b><code>MX</code></b> (mail), <b><code>TXT</code></b> (SPF/DKIM), and <b><code>SRV</code></b> (service+port).',
-        'Avoid long CNAME chains; at zone apex use flattened <b><code>ALIAS/ANAME</code></b>.',
-      ],
+      title: "Different records answer different questions",
+      body: ["The shop's name server holds several kinds of records. <code>A</code> and <code>AAAA</code> give an address. <code>CNAME</code> says \"this name means that name\". <code>MX</code> is for mail, <code>TXT</code> for checks and <code>SRV</code> for a service and port.", "Keep chains of <code>CNAME</code> short. For the bare domain, use <code>ALIAS</code>, which gives the address directly."],
       metrics: { dns: 18, connect: 30, inTransit: 'no', errors: 0 },
       scene: {
         entities: {
@@ -876,11 +792,8 @@ const netDnsTls = makeLesson(
     {
       short: 'TTL & lag',
       chapter: 'tradeoff',
-      title: 'High TTL saves queries; low TTL speeds failover',
-      body: [
-        '<b>TTL 86,400 s</b> slashes query load and hides brief DNS blips, but strands users on a dead IP for up to 24 h during a regional outage.',
-        'Run normal records at <b>TTL 60–300 s</b>; lower to 30 s a day before planned migrations (note some ISPs ignore TTLs &lt;60 s).',
-      ],
+      title: "Choose how long answers stay saved",
+      body: ["The time that a copy is kept is the <span class=\"term\">TTL</span>. With <b>86,400 s</b>, few questions reach your server. But if the shop's server dies, some users keep the old address for up to 24 hours.", "Use <b>60–300 s</b> normally. Lower it to 30 s a day before a planned move. Some providers ignore values below 60 s."],
       metrics: { dns: 12, connect: 30, inTransit: 'no', errors: 1 },
       scene: {
         entities: {
@@ -901,11 +814,8 @@ const netDnsTls = makeLesson(
     {
       short: 'Neg cache',
       chapter: 'problem',
-      title: 'NXDOMAIN negative caching traps premature deploys',
-      body: [
-        'DNS caches <code>NXDOMAIN</code> (“doesn’t exist”) for the zone’s <b>SOA Minimum TTL</b> (15–60 min).',
-        'Hitting a hostname before Terraform creates it leaves laptops failing even after the record goes live.',
-      ],
+      title: "A \"no such name\" answer is saved too",
+      body: ["A developer visits <code>new.shop.com</code> before the record exists. The answer \"it does not exist\", called <code>NXDOMAIN</code>, is <b>saved</b> for 15–60 minutes.", "Then the record is created, but the developer's laptop still fails. So create the record first, and test the name after."],
       metrics: { dns: 4, connect: 0, inTransit: 'no', errors: 100 },
       scene: {
         entities: {
@@ -925,11 +835,8 @@ const netDnsTls = makeLesson(
     {
       short: 'DNSSEC & DoH',
       chapter: 'solution',
-      title: 'DNSSEC signs answers; DoH hides your DNS lookups',
-      body: [
-        'UDP port 53 is plaintext — rogue Wi-Fi can sniff or poison replies.',
-        '<b>DNSSEC</b> cryptographically signs answers; <b>DoH (:443) / DoT (:853)</b> wrap queries in TLS. The network still sees the IP address and usually the server name (SNI).',
-      ],
+      title: "Sign answers, and hide your questions",
+      body: ["Plain lookups on UDP port 53 are readable. A bad Wi-Fi network can watch them or send false answers.", "<span class=\"term\">DNSSEC</span> signs answers, so false ones are detected. <b>DoH</b> or <b>DoT</b> encrypts the question. The network still sees the server's address and usually its name."],
       metrics: { dns: 18, connect: 30, inTransit: 'DoH (TLS)', errors: 0 },
       scene: {
         entities: {
@@ -951,11 +858,8 @@ const netDnsTls = makeLesson(
     {
       short: 'MITM risk',
       chapter: 'problem',
-      title: 'Plain HTTP exposes passwords and JWTs on every hop',
-      body: [
-        'Over plain HTTP, any of 10–20 intermediate routers can read cookies or inject code.',
-        'TLS provides <b>confidentiality</b>, <b>integrity</b>, and <b>authentication</b>.',
-      ],
+      title: "Plain HTTP lets anyone on the path read",
+      body: ["The café network is one of 10–20 devices between the customer and the shop. With plain HTTP, any of them can read the password and login cookie, or change the page.", "<span class=\"term\">TLS</span> gives three protections: nobody can read the data, nobody can change it unseen, and the server proves who it is."],
       metrics: { dns: 0, connect: 30, inTransit: 'plaintext!', errors: 1 },
       scene: {
         entities: {
@@ -975,11 +879,8 @@ const netDnsTls = makeLesson(
     {
       short: 'Cert chain',
       chapter: 'technique',
-      title: 'Certificate trust chains prove the server owns its domain',
-      body: [
-        'Servers present an X.509 <b>leaf cert</b> signed by an <b>Intermediate CA</b> → trusted <b>Root CA</b> in your OS store.',
-        'Browsers verify signatures, expiry (200 days max now, 100 from March 2027, 47 from March 2029: automate renewal), and <b>SAN</b> hostname match.',
-      ],
+      title: "A certificate proves who the server is",
+      body: ["How does the browser know that the server is really the shop? The server shows a <span class=\"term\">certificate</span>. A trusted authority has signed it, through a chain that ends at a root your system trusts.", "The browser checks signatures, date and name. Certificates may now live at most 200 days, 100 from March 2027 and 47 from March 2029. So renew automatically."],
       metrics: { dns: 0, connect: 45, inTransit: 'verifying', errors: 0 },
       scene: {
         entities: {
@@ -999,12 +900,9 @@ const netDnsTls = makeLesson(
     {
       short: 'TLS 1.2 vs 1.3',
       chapter: 'solution',
-      title: 'TLS 1.3 cuts handshakes to 1 RTT and enforces forward secrecy',
-      body: [
-        'TLS 1.2 spent <b>2 RTTs</b> negotiating ciphers and allowed static RSA (stealing the private key later decrypted past captures).',
-        '<b>TLS 1.3</b> deletes weak ciphers, mandates ephemeral <b>ECDHE</b> (Perfect Forward Secrecy), and sends the client key share in <code>ClientHello</code> — completing in <b>1 RTT</b> (<b>0-RTT</b> warm resume).',
-      ],
-      changes: ['− Obsolete ciphers & static RSA', '+ Mandatory ECDHE PFS in 1 RTT'],
+      title: "TLS 1.3 sets up in one round trip",
+      body: ["TLS 1.2 needed two round trips. It also allowed a method where a stolen server key later opened old recorded traffic.", "<b>TLS 1.3</b> removes weak methods. It makes a fresh key for each connection, so old traffic stays secret. It needs <b>one round trip</b>. A returning visitor can send data with no wait, called 0-RTT."],
+      changes: ["− Old weak methods and fixed keys","+ A fresh key each time, in 1 round trip"],
       metrics: { dns: 0, connect: 30, inTransit: 'yes (TLS 1.3)', errors: 0 },
       scene: {
         entities: {
@@ -1033,11 +931,8 @@ const netDnsTls = makeLesson(
     {
       short: 'AES-GCM',
       chapter: 'technique',
-      title: 'Asymmetric crypto agrees on a key; symmetric AES moves bytes',
-      body: [
-        'Asymmetric crypto (ECDSA/ECDHE) is <b>1,000× slower</b> — used only to authenticate and derive a session key.',
-        'Bulk HTTP flows through hardware-accelerated <b>AES-256-GCM</b> or <b>ChaCha20-Poly1305</b> at 10+ Gbps.',
-      ],
+      title: "Slow math agrees a key, fast math sends data",
+      body: ["The first kind of encryption uses a public and a private key. It is about <b>1,000 times slower</b>. TLS uses it only to prove identity and agree on a shared secret key.", "Then one shared key encrypts all the shop's pages, with <b>AES-256-GCM</b> or <b>ChaCha20-Poly1305</b>. Processors do this very fast."],
       metrics: { dns: 0, connect: 30, inTransit: 'yes (AES-GCM)', errors: 0 },
       scene: {
         entities: {
@@ -1058,11 +953,8 @@ const netDnsTls = makeLesson(
     {
       short: '0-RTT & mTLS',
       chapter: 'insight',
-      title: 'OCSP stapling, 0-RTT tickets & mutual TLS (mTLS)',
-      body: [
-        '<b>OCSP stapling</b> lets servers attach signed CA revocation proof directly inside the handshake instead of making browsers phone the CA. (Let’s Encrypt ended OCSP in 2025: it uses CRLs and short-lived certificates.) Returning clients reuse encrypted <b>PSK session tickets</b> for <b>0-RTT</b> early data (allow only for idempotent <code>GET</code>s to prevent replay).',
-        'Inside service meshes (Envoy / SPIFFE), <b>mTLS</b> verifies <i>both</i> client and server X.509 certificates — giving cryptographic east-west workload identity on zero-trust networks.',
-      ],
+      title: "Three extra features of TLS",
+      body: ["Servers could attach a signed proof that a certificate was not cancelled. Let's Encrypt ended this in 2025 and uses lists and short-lived certificates.", "A returning visitor can use a saved ticket to send data at once. Allow this only for safe <code>GET</code> requests, because an attacker can send them again. With <b>mutual TLS</b>, both sides show certificates, often between the shop's own services."],
       metrics: { dns: 0, connect: 12, inTransit: 'yes (resumed)', errors: 0 },
       scene: {
         entities: {
@@ -1083,16 +975,8 @@ const netDnsTls = makeLesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Complete DNS + TCP + TLS 1.3 first-request budget',
-      body: [
-        '<table class="compare"><thead><tr><th>Phase</th><th>Cold Visit</th><th>Warm / Cached</th><th>Gotcha to Watch</th></tr></thead><tbody>'
-        + '<tr><td>DNS lookup</td><td>20–80 ms</td><td>0–2 ms</td><td>High TTL stalls failover; NXDOMAIN</td></tr>'
-        + '<tr><td>TCP 3-way</td><td>1 RTT (30 ms)</td><td>0 ms (keep-alive)</td><td>TIME_WAIT port exhaustion</td></tr>'
-        + '<tr><td>TLS 1.3</td><td>1 RTT (30 ms)</td><td>0 RTT (ticket)</td><td>Expired cert / missing intermediate</td></tr>'
-        + '<tr><td>HTTP/3 QUIC</td><td>1 RTT combined</td><td>0 RTT combined</td><td>UDP :443 blocked on strict corp nets</td></tr>'
-        + '</tbody></table>',
-        '<b>Checklist:</b> Auto-renew certs (alert &lt;30 d), TTL 60–300 s, short-lived certs, DNSSEC, TLS 1.3 + HSTS, and <b>mTLS</b> east-west.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Lookups are saved.</b> A TTL of 60–300 s gives quick changes without too many questions.</li><li><b>Certificates expire.</b> Renew them automatically and warn when fewer than 30 days remain.</li><li><b>Use TLS 1.3.</b> It needs one round trip, or none for a returning visitor.</li></ul>", "Use TLS for all traffic, also between your own services. Use mutual TLS when a service must prove who is calling."],
       metrics: { dns: 2, connect: 15, inTransit: 'yes (TLS 1.3)', errors: 0 },
       scene: {
         entities: {
@@ -1118,25 +1002,22 @@ const netDnsTls = makeLesson(
 const netWsGrpcSse = makeLesson(
   'net-ws-grpc-sse',
   'WebSockets, gRPC & SSE',
-  'Pick the right protocol: REST for public APIs, gRPC + Protobuf for meshes, SSE for LLM streams, WebSockets for chat, WebRTC for live media.',
-  6, 'intermediate', ['p95', 'conns', 'throughput', 'errors'],
+  "Choose between REST, gRPC, SSE, WebSockets and WebRTC by who sends data and how fast it must arrive.",
+  6, "intermediate", ['p95', 'conns', 'throughput', 'errors'],
   [['push', 'SSE / WS'], ['req', 'gRPC binary'], ['res', 'REST / JSON'], ['slow', 'polling']],
   [
-    { text: 'SSE beats WebSockets for 1-way LLM token & ticker streams', step: 0 },
-    { text: 'Scaling stateful WebSockets requires Pub/Sub fanout & heartbeats', step: 4 },
-    { text: 'gRPC + Protobuf cuts payload size 3–7× inside microservice meshes', step: 7 },
-    { text: 'Four gRPC streaming modes and schema evolution rules', step: 9 },
-    { text: 'WebRTC uses UDP P2P when TCP real-time latency is too high', step: 10 },
+    { text: "When SSE is better than WebSockets", step: 0 },
+    { text: "How many open connections work across several servers", step: 4 },
+    { text: "Why gRPC and Protobuf make internal messages smaller", step: 7 },
+    { text: "The four gRPC styles and how to change message formats", step: 9 },
+    { text: "When live media needs UDP and WebRTC", step: 10 },
   ],
   [
     {
       short: 'SSE vs WS',
       chapter: 'technique',
-      title: 'Streaming LLM tokens? Prefer SSE over WebSockets',
-      body: [
-        '<b>Server-Sent Events (SSE)</b> ride plain HTTP (<code>text/event-stream</code>) with built-in auto-reconnect for GET streams. Turn off proxy buffering. Good for LLM token streaming, build logs, and stock tickers.',
-        'Save stateful full-duplex <b>WebSockets</b> for bidirectional chat, multiplayer games, and collaborative cursors.',
-      ],
+      title: "Choose by who needs to speak",
+      body: ["A company builds a chat app with an AI helper. The helper's answer arrives word by word, only from server to browser.", "<span class=\"term\">Server-Sent Events</span> (SSE) does this over plain HTTP and reconnects by itself. Turn off buffering in proxies. For people chatting, where <b>both sides</b> speak at any time, use <b>WebSockets</b>."],
       metrics: { p95: 25, conns: 100000, throughput: 15000, errors: 0 },
       scene: {
         entities: {
@@ -1161,11 +1042,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'Polling waste',
       chapter: 'problem',
-      title: 'Short polling burns QPS; long polling clogs threads',
-      body: [
-        '100k tabs polling <code>GET /messages</code> every 2 s hammer APIs with <b>50k req/s</b> (99% empty).',
-        '<b>Long polling</b> cuts empty hits but still pays full HTTP overhead after every message.',
-      ],
+      title: "Asking again and again wastes much work",
+      body: ["The first version of the chat asks for new messages every 2 s. With 100k open tabs, that is <b>50k requests each second</b>. 99% answer \"nothing new\".", "<b>Long polling</b> keeps the request open until something arrives. It wastes less, but each message still needs a whole new request."],
       metrics: { p95: 1200, conns: 100000, throughput: 50000, errors: 2 },
       scene: {
         entities: {
@@ -1186,12 +1064,9 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'SSE mechanics',
       chapter: 'solution',
-      title: 'Chunked HTTP + Last-Event-ID gives auto-reconnect free',
-      body: [
-        'An SSE response keeps a plain HTTP stream open, emitting UTF-8 lines like <code>id: 42</code> and <code>data: {...}</code> separated by blank lines. On a drop, native <code>EventSource</code> reconnects and sends <b><code>Last-Event-ID: 42</code></b> so a server that stored the events can replay the missed ones. It only sends GET: with POST + <code>fetch</code>, you write reconnect yourself.',
-        'Over <b>HTTP/2</b>, one browser tab shares dozens of SSE streams across a single TCP socket.',
-      ],
-      changes: ['− Polling loop', '+ Single open HTTP/2 stream w/ cursor'],
+      title: "SSE keeps one answer open",
+      body: ["With SSE, the server never ends the answer. It writes lines of text, each event with a number such as <code>id: 42</code>.", "If the line drops, the browser reconnects and says \"my last was 42\". The server can send what was missed, if it stored it. This works for <code>GET</code>. With <code>POST</code>, write the reconnect yourself."],
+      changes: ["− Asking in a loop","+ One open answer that remembers the position"],
       metrics: { p95: 32, conns: 100000, throughput: 14000, errors: 0 },
       scene: {
         entities: {
@@ -1217,10 +1092,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'WS upgrade',
       chapter: 'technique',
-      title: '101 Switching Protocols turns HTTP into a 2-way frame pipe',
-      body: [
-        'WebSockets open as an HTTP/1.1 <code>GET</code> with <code>Upgrade: websocket</code>. Once the server replies <b><code>101 Switching Protocols</code></b>, both peers swap tiny binary/text frames (<b>2–14 byte header</b>) bidirectionally over that raw TCP socket with zero HTTP overhead.',
-      ],
+      title: "WebSockets let both sides send at any time",
+      body: ["The browser starts with a normal request that asks to <b>upgrade</b>. The server replies <code>101 Switching Protocols</code>.", "From then on, both sides send small messages over the same connection, with a label of only <b>2–14 bytes</b>. No new request is needed for each chat line."],
       metrics: { p95: 14, conns: 100000, throughput: 32000, errors: 0 },
       scene: {
         entities: {
@@ -1240,10 +1113,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'WS scaling',
       chapter: 'problem',
-      title: 'Stateful sockets break naive horizontal scaling',
-      body: [
-        'Each idle socket pins <b>5–30 KB</b> of server RAM (1M sockets ≈ 5–30 GB plus raised <code>ulimit -n</code>). When Alice sits on Pod #1 and Bob sits on Pod #2, pods cannot reach each other’s sockets directly — add a shared <b>Pub/Sub backplane</b> (Redis, NATS, or Kafka) to route messages across pods.',
-      ],
+      title: "Open connections tie users to one server",
+      body: ["Each open connection uses <b>5–30 KB</b> of memory. 1M of them need about 5–30 GB.", "Alice is connected to server 1 and Bob to server 2. Server 1 cannot reach Bob's connection. So servers share a message channel, such as Redis, NATS or Kafka. This is <span class=\"term\">publish and subscribe</span>."],
       metrics: { p95: 22, conns: 500000, throughput: 60000, errors: 0 },
       scene: {
         entities: {
@@ -1267,11 +1138,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'Heartbeats',
       chapter: 'technique',
-      title: 'PING/PONG detects silent drops; jitter stops reconnect storms',
-      body: [
-        'Tunnel drops send no TCP <code>FIN</code>. Send <b><code>PING/PONG</code></b> every 20–30 s to evict ghosts.',
-        'Reconnect with <b>exponential backoff + jitter</b> to prevent restart self-DDoS.',
-      ],
+      title: "Check that the other side is still there",
+      body: ["Bob drives into a tunnel. No closing message is sent, so the server thinks Bob is still there.", "Send a <b>ping</b> every 20–30 s and drop users who do not answer. When a server restarts, clients should wait longer after each try, with a random part. Otherwise all return at once."],
       metrics: { p95: 20, conns: 500000, throughput: 58000, errors: 0 },
       scene: {
         entities: {
@@ -1291,11 +1159,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'REST baseline',
       chapter: 'setup',
-      title: 'REST + JSON still wins for public APIs and CDN caching',
-      body: [
-        '<b>REST + JSON</b> dominates public APIs: universal clients, CDN-cacheable <code>GET</code>s, OpenAPI, and <code>curl</code>.',
-        'Inside hot meshes, repeated JSON keys and text parsing waste CPU and lack strict contracts.',
-      ],
+      title: "REST with JSON still suits public APIs",
+      body: ["Outside programmers use the company's public API. <b>REST with JSON</b> works with every tool, can be tested with <code>curl</code>, and its <code>GET</code> answers can be saved near users.", "Between internal services, repeating long field names in text wastes processor time, and nothing strictly checks the format."],
       metrics: { p95: 42, conns: 10000, throughput: 12000, errors: 0 },
       scene: {
         entities: {
@@ -1315,11 +1180,9 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'gRPC + PB',
       chapter: 'solution',
-      title: 'Internal microservices love gRPC + binary Protobuf',
-      body: [
-        'Inside hot meshes where one user click triggers 15 RPC hops, text JSON wastes CPU. <b>gRPC</b> pairs <b>HTTP/2 multiplexing</b> with binary <b>Protobuf</b>, sending numeric field tags instead of repeated string keys — shrinking payloads <b>3–7×</b> with fast typed stubs in Go, Rust, Python, Java, and TypeScript.',
-      ],
-      changes: ['~ REST/JSON → gRPC binary over HTTP/2'],
+      title: "gRPC sends compact binary messages between services",
+      body: ["One click in the app can cause 15 calls between services. <span class=\"term\">gRPC</span> sends them over HTTP/2 in a binary format, <b>Protobuf</b>.", "It sends a number for each field instead of its name. Messages are <b>3–7 times</b> smaller. Code for Go, Java, Python and other languages is generated from one description."],
+      changes: ["~ From JSON text to binary messages over HTTP/2"],
       metrics: { p95: 8, conns: 10000, throughput: 48000, errors: 0 },
       scene: {
         entities: {
@@ -1345,10 +1208,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: '4 RPC modes',
       chapter: 'insight',
-      title: 'One gRPC connection supports four streaming patterns',
-      body: [
-        'gRPC gives 4 HTTP/2 modes plus native <b>deadline propagation</b>: <b>Unary</b> (1→1), <b>Server stream</b> (1→N), <b>Client stream</b> (N→1), and <b>Bidirectional</b> (N⇄N).',
-      ],
+      title: "One gRPC connection offers four styles",
+      body: ["The company's services can use gRPC in four ways. One request, one answer. One request, many answers. Many requests, one answer. Or both sides send many.", "A call can also carry a <b>deadline</b>. The services further down then know when to give up."],
       metrics: { p95: 9, conns: 10000, throughput: 52000, errors: 0 },
       scene: {
         entities: {
@@ -1375,11 +1236,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'PB pitfalls',
       chapter: 'tradeoff',
-      title: 'Never reuse field numbers — and watch L4 load balancers',
-      body: [
-        'Never reuse deleted Protobuf field numbers — mark them <b><code>reserved</code></b> so old clients never misread new fields.',
-        'Two ops gotchas: browsers cannot speak raw gRPC directly (use a <b>gRPC-Web / Connect</b> proxy), and a naive <b>L4 LB</b> pins all RPCs onto one HTTP/2 socket — balance per-RPC with <b>L7 Envoy</b>.',
-      ],
+      title: "Two traps when you use gRPC",
+      body: ["Delete a field, and mark its number <code>reserved</code>. Never use it again, or old programs read the wrong data.", "Browsers cannot speak gRPC directly, so they need a proxy. A load balancer that shares out only connections sends all calls to one server. Use one that shares each <b>call</b>, such as Envoy."],
       metrics: { p95: 12, conns: 10000, throughput: 45000, errors: 0 },
       scene: {
         entities: {
@@ -1402,11 +1260,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'WebRTC',
       chapter: 'technique',
-      title: 'When even WebSocket TCP is too slow, use UDP WebRTC',
-      body: [
-        'For live voice, video, and cloud gaming, WebSocket TCP retries stall calls. <b>WebRTC</b> connects peers directly over encrypted <b>UDP (SRTP)</b>.',
-        'It uses WebSockets for <b>signaling</b>, <b>STUN</b> for NAT discovery, and <b>TURN</b> relays behind strict firewalls.',
-      ],
+      title: "Live voice and video need UDP",
+      body: ["The company adds video calls. TCP resends lost data, and the call stops while waiting.", "<span class=\"term\">WebRTC</span> sends encrypted media over <b>UDP</b>, often directly between the two people. A WebSocket can exchange the setup details. A <b>STUN</b> server helps find a path, and a <b>TURN</b> server relays when firewalls block it."],
       metrics: { p95: 18, conns: 200000, throughput: 64000, errors: 0 },
       scene: {
         entities: {
@@ -1430,17 +1285,8 @@ const netWsGrpcSse = makeLesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Protocol picker: REST vs gRPC vs SSE vs WS vs WebRTC',
-      body: [
-        '<table class="compare"><thead><tr><th>Protocol</th><th>Direction</th><th>Transport / Format</th><th>Best For</th></tr></thead><tbody>'
-        + '<tr><td>REST</td><td>Req / Res</td><td>HTTP / JSON</td><td>Public APIs, CRUD, CDN caching</td></tr>'
-        + '<tr><td>gRPC</td><td>All 4 modes</td><td>HTTP/2 / Protobuf</td><td>Fast internal microservices</td></tr>'
-        + '<tr><td>SSE</td><td>1-way (S→C)</td><td>HTTP / text stream</td><td>LLM tokens, tickers, notifications</td></tr>'
-        + '<tr><td>WebSocket</td><td>2-way duplex</td><td>TCP upgraded frames</td><td>Chat, live cursors, turn-based games</td></tr>'
-        + '<tr><td>WebRTC</td><td>2-way P2P</td><td>UDP / SRTP</td><td>Voice/video calls, cloud gaming</td></tr>'
-        + '</tbody></table>',
-        '<b>Rule:</b> Pick the simplest transport matching direction — SSE for 1-way AI streams, gRPC inside meshes, WebSockets for chat, WebRTC for live media.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>REST and gRPC.</b> REST for public APIs, gRPC for calls between your own services.</li><li><b>SSE and WebSockets.</b> SSE when only the server streams, WebSockets when both sides speak.</li><li><b>WebRTC.</b> Use it for live voice and video, where late data is useless.</li></ul>", "Pick the simplest choice that matches the direction of the data. Do not open a WebSocket when a normal request is enough."],
       metrics: { p95: 14, conns: 100000, throughput: 52000, errors: 0 },
       scene: {
         entities: {
@@ -1481,24 +1327,22 @@ const netWsGrpcSse = makeLesson(
 const netL4L7Bgp = makeLesson(
   'net-l4-l7-bgp',
   'L4 vs L7 Routing & Anycast',
-  'L4 NAT & DSR vs L7 Envoy, two-tier ECMP/NLB fleets, Radix/Patricia Trie LPM routing, Anycast BGP, DDoS scrubbing, and route flaps.',
-  7, 'advanced', ['p95', 'throughput', 'avail', 'errors'],
+  "Learn how a request finds its way to a server, and which decisions each network layer can make.",
+  7, "advanced", ['p95', 'throughput', 'avail', 'errors'],
   [['req', 'packet / req'], ['res', 'nearest PoP'], ['poison', 'DDoS flood'], ['ping', 'BGP / health']],
   [
-    { text: 'L4 forwards IP+Port at millions of req/s; L7 inspects URLs & JWTs', step: 1 },
-    { text: 'DSR skips the load balancer on huge outbound responses', step: 3 },
-    { text: 'ECMP + L4 NLB/Maglev feed elastic L7 Envoy fleets', step: 5 },
-    { text: 'Radix / Patricia Tries power longest-prefix IP & HTTP route lookup', step: 6 },
-    { text: 'Anycast BGP pulls users & DDoS floods to nearest PoP', step: 8 },
+    { text: "What L4 and L7 balancers can see and what they cost", step: 1 },
+    { text: "How large answers can skip the load balancer", step: 3 },
+    { text: "How layers of balancers carry very large traffic", step: 5 },
+    { text: "How a router finds the best matching route quickly", step: 6 },
+    { text: "How one address brings users and attacks to near sites", step: 8 },
   ],
   [
     {
       short: 'OSI split',
       chapter: 'setup',
-      title: 'Higher layers buy smarter routing at the cost of CPU',
-      body: [
-        '<b>L3 (IP)</b> steers prefixes globally (BGP/ECMP); <b>L4 (TCP/UDP)</b> forwards <code>IP+Port</code>; <b>L7 (HTTP/gRPC)</b> terminates TLS to inspect URLs, headers, and JWTs — trading CPU for intelligence.',
-      ],
+      title: "Smarter routing costs more processor time",
+      body: ["A video company receives millions of requests. Each machine on the way can look at a different amount. A router looks at the <b>IP address</b> (L3). A balancer can also look at the port (<span class=\"term\">L4</span>).", "Or it can open the encryption and read the request (L7). The more it reads, the smarter it chooses, and the more work it costs."],
       metrics: { p95: 10, throughput: 2000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1528,11 +1372,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'L4 vs L7',
       chapter: 'technique',
-      title: 'Use L4 for raw throughput, L7 for smart routing & Anycast at edge',
-      body: [
-        '<b>L4</b> (NLB, IPVS, Maglev) forwards packets by IP+Port with zero TLS decryption at millions of req/s. <b>L7</b> (Envoy, ALB, Nginx) terminates TLS to inspect URLs, headers, JWT claims, and balance gRPC per RPC.',
-        'At global edge, <b>Anycast BGP</b> announces the same IP from 300+ PoPs so users land at their nearest L4→L7 stack automatically.',
-      ],
+      title: "Use each level for what it does best",
+      body: ["The company needs both speed and smart choices. So it uses a fast, simple balancer first and a smart one behind it.", "Near the users, many sites announce the <b>same address</b>, so each user reaches a near one. This is called Anycast. The next steps show each part."],
       metrics: { p95: 12, throughput: 1000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1552,10 +1393,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'L4 NAT',
       chapter: 'technique',
-      title: 'L4 packet forwarding stays blazing fast with conntrack',
-      body: [
-        'L4 NAT hashes the 4-tuple into an eBPF/kernel <b>conntrack table</b> — no HTTP buffering, millions of packets/sec. NAT keeps the client IP. If the balancer proxies the connection instead, pass the IP with <b>PROXY protocol</b>.',
-      ],
+      title: "L4 forwards packets without reading them",
+      body: ["The company's first balancer does not open the encryption. It chooses a server from the addresses and ports. It notes the choice in a table, so later packets go to the same server.", "This handles millions of packets each second. If the balancer makes a new connection instead, it can pass the client's address with the <b>PROXY protocol</b>."],
       metrics: { p95: 8, throughput: 2500000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1578,11 +1417,9 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'L4 DSR',
       chapter: 'solution',
-      title: 'Direct Server Return bypasses the LB on huge replies',
-      body: [
-        'A 500 B request can trigger a 50 MB video reply. <b>DSR</b> forwards only inbound packets (VIP on backend loopback via IPIP/L2), letting backends egress replies <b>directly to clients</b>.',
-      ],
-      changes: ['− Reply hairpin through LB', '+ Asymmetric direct egress'],
+      title: "Large answers can skip the balancer",
+      body: ["A request of 500 bytes can cause a video answer of 50 MB. Sending all answers back through the balancer would overload it.", "With <span class=\"term\">Direct Server Return</span>, only requests pass through the balancer. The video server answers the user <b>directly</b>."],
+      changes: ["− Answers passing back through the balancer","+ Answers going straight to the user"],
       metrics: { p95: 7, throughput: 8000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1604,10 +1441,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'L7 Envoy',
       chapter: 'solution',
-      title: 'L7 Envoy unlocks canary splits, gRPC, mTLS & JWT auth',
-      body: [
-        'Terminating TLS in <b>L7 Envoy</b> unlocks <b>path routing</b>, <b>99/1 canaries</b>, <b>per-RPC gRPC balancing</b>, circuit breakers, rate limits, and JWT/mTLS checks.',
-      ],
+      title: "L7 can read the request and decide",
+      body: ["The company wants 1% of users to try a new version. The first balancer cannot do this, because it reads no requests.", "An <b>L7</b> proxy such as <span class=\"term\">Envoy</span> opens the encryption. It can route by address path, send 1% to the new version, share each gRPC call, limit rates and check login tokens."],
       metrics: { p95: 16, throughput: 400000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1633,12 +1468,9 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'Two-tier LB',
       chapter: 'solution',
-      title: 'Stack ECMP + L4 Maglev/NLB in front of elastic L7 Envoy',
-      body: [
-        'TLS handshakes and WAF regex cost <b>10–50× more CPU</b> than L4 forwarding, so solo L7 fleets choke fast.',
-        'Hyperscalers pair <b>Tier 0 ECMP BGP</b> → <b>Tier 1 L4</b> (Maglev, Katran, NLB) → autoscaled <b>Tier 2 L7 Envoy pods</b> for line-rate steering plus smart routing.',
-      ],
-      changes: ['+ ECMP → L4 Katran/NLB → L7 Envoy tiering'],
+      title: "Put fast balancers in front of smart ones",
+      body: ["Encryption and attack filters cost <b>10–50 times more</b> processor time than plain forwarding. One layer of smart proxies would be overloaded.", "So large companies use three layers. Routers split traffic over several L4 balancers. These split it over many Envoy servers, and more Envoy servers start when traffic grows."],
+      changes: ["+ Routers, then L4, then L7 layers"],
       metrics: { p95: 13, throughput: 4500000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1665,11 +1497,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'Radix trie',
       chapter: 'technique',
-      title: 'Radix / Patricia Trie powers longest-prefix IP & HTTP routes',
-      body: [
-        'IP routers match destination packets against 900k+ BGP CIDR prefixes; L7 gateways match URLs like <code>/api/v2/users/:id</code>. Linear scans would stall every packet.',
-        'A compressed <b>Radix / Patricia Trie</b> merges single-child chains into shared bit or path prefixes — resolving the <b>longest-prefix match (LPM)</b> in <b>O(key bits)</b> with tiny memory. It powers Linux kernel FIB routing tables, and zero-alloc Go routers (<code>httprouter</code>/Chi).',
-      ],
+      title: "A tree finds the longest matching route",
+      body: ["A router has over 900k address ranges. Checking them one by one for each packet would be too slow.", "It stores them in a tree where shared starts are stored once. This is a <span class=\"term\">radix trie</span>. It finds the <b>longest match</b> by following the bits of the address. Web routers match paths such as <code>/api/v2/users/:id</code> the same way."],
       metrics: { p95: 1, throughput: 10000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1693,10 +1522,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'Unicast pain',
       chapter: 'problem',
-      title: 'One unicast IP forces Mumbai users across the ocean',
-      body: [
-        'With one <b>Unicast</b> IP in Virginia, Mumbai users pay <b>~220 ms fiber RTT</b> — DNS + TCP + TLS eat ~700 ms before HTML starts. Move termination closer to users.',
-      ],
+      title: "One distant server makes users wait long",
+      body: ["The company has one address in Virginia. Every request from Mumbai crosses the ocean, about <b>220 ms</b> for a round trip.", "Lookup, connection and encryption need several trips, about <b>700 ms</b> before the page starts. The company should answer the connection closer to the user."],
       metrics: { p95: 720, throughput: 200000, avail: 99.9, errors: 0 },
       scene: {
         entities: {
@@ -1717,11 +1544,9 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'Anycast BGP',
       chapter: 'solution',
-      title: 'One IP address living in 300+ cities at once',
-      body: [
-        'With <b>Anycast BGP</b>, networks like Cloudflare announce the exact same IP prefix (<code>/24</code> IPv4, <code>/48</code> IPv6) across 300+ edge cities. BGP (Border Gateway Protocol) policy sends each user to a PoP (edge site), usually but not always a near one — ending TCP/TLS there, often in <b>~10 ms</b>, before riding warm private backbone tunnels to origin.',
-      ],
-      changes: ['~ Single unicast DC → 300+ Anycast BGP edge PoPs'],
+      title: "One address can live in many cities",
+      body: ["Networks such as Cloudflare announce the same address from over 300 cities. <span class=\"term\">BGP</span> takes each user to one site, usually a near one, but not always.", "The connection ends there, often only about <b>10 ms</b> away. The site then reaches the main server over the provider's own fast network."],
+      changes: ["~ From one data centre to over 300 edge sites"],
       metrics: { p95: 18, throughput: 5000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1747,10 +1572,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'DDoS absorb',
       chapter: 'solution',
-      title: 'Anycast traps volumetric DDoS floods at local edge PoPs',
-      body: [
-        'A 1 Tbps botnet flood swamps one datacenter. With <b>Anycast</b>, bots spread across 300 scrubbing sites and are dropped early in the edge kernel (XDP). Also firewall the origin so only the edge reaches it.',
-      ],
+      title: "Attacks are split between many sites",
+      body: ["Attackers send <b>1 Tbps</b> of junk traffic. One data centre would be overloaded.", "With the shared address, the traffic <b>splits</b> between about 300 sites, and each drops its share early. Also use a firewall so that only the edge sites can reach your main server."],
       metrics: { p95: 22, throughput: 12000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {
@@ -1774,11 +1597,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'BGP pitfalls',
       chapter: 'tradeoff',
-      title: 'BGP route flaps can reset stateful TCP connections',
-      body: [
-        'Mid-download BGP route flaps can suddenly shift a user’s packets to a different PoP with no TCP state, firing <b><code>RST</code></b> and killing long transfers. BGP withdrawal also takes seconds to minutes during outages.',
-        'Defend with <b>RPKI route signing</b> against AS hijacks, graceful BGP drain, and <b>consistent-hash tunnels</b> inside PoPs.',
-      ],
+      title: "A route change can break long connections",
+      body: ["During a long video download, internet routes change. The user's packets now reach another site, which knows nothing about the connection. It answers \"reset\", and the download breaks.", "Routes can also take seconds to minutes to change after a failure. Sign routes to stop false ones (RPKI). Drain a site slowly before maintenance. Inside a site, forward packets to the server that holds the connection."],
       metrics: { p95: 38, throughput: 4500000, avail: 99.95, errors: 1 },
       scene: {
         entities: {
@@ -1801,16 +1621,8 @@ const netL4L7Bgp = makeLesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Full edge-to-pod production packet journey',
-      body: [
-        '<table class="compare"><thead><tr><th>Layer</th><th>Tech Examples</th><th>Sees</th><th>Primary Job</th></tr></thead><tbody>'
-        + '<tr><td>Global L3</td><td>Anycast BGP / ECMP</td><td>IP prefix</td><td>Nearest PoP, DDoS absorb</td></tr>'
-        + '<tr><td>Tier-1 L4</td><td>NLB / Maglev / Katran / DSR</td><td>IP + Port</td><td>Line-rate steering, no TLS</td></tr>'
-        + '<tr><td>Tier-2 L7</td><td>Envoy / ALB / Nginx</td><td>URL, JWT, gRPC</td><td>TLS, WAF, canary, retries</td></tr>'
-        + '<tr><td>Lookup</td><td>Radix / Patricia Trie</td><td>CIDR / URL</td><td>O(k) longest-prefix match</td></tr>'
-        + '</tbody></table>',
-        '<b>Takeaway:</b> <b>Anycast BGP</b> pulls traffic close, <b>L4 DSR/ECMP</b> absorbs volume, <b>Radix Tries</b> steer prefixes, and <b>L7 Envoy</b> enforces app routing.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Anycast brings users close.</b> The same address in many cities also splits attacks.</li><li><b>L4 for volume.</b> It forwards by address and port, and large answers can bypass it.</li><li><b>L7 for decisions.</b> It reads requests to route, limit and check them.</li></ul>", "Use all these layers for global services with much traffic. A small application needs one load balancer."],
       metrics: { p95: 14, throughput: 5000000, avail: 99.99, errors: 0 },
       scene: {
         entities: {

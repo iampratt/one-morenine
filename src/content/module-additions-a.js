@@ -21,7 +21,7 @@ const netIpNat = makeLesson(
   'net-ip-nat',
   'IP Addresses, Subnets & NAT',
   'IP addresses, ports, private ranges, CIDR arithmetic, routes and the default gateway, NAT and its port limit, IPv6, and how to debug "cannot connect".',
-  6, 'beginner', ['connect', 'errors', 'conns'],
+  6, "beginner", ['connect', 'errors', 'conns'],
   [['req', 'packet out'], ['res', 'reply'], ['poison', 'dropped packet'], ['slow', 'waiting packet'], ['ping', 'test']],
   goals(['An IP address picks the machine, a port picks the program', 1], ['CIDR: a /n prefix leaves 32 − n bits for hosts', 3], ['NAT shares one public address, and its ports can run out', 6], ['Two private machines need help to connect', 9], ['Debug "cannot connect" one layer at a time', 10]),
   [
@@ -82,7 +82,7 @@ const osCpuScheduling = makeLesson(
   'os-cpu-scheduling',
   'CPU Scheduling & Container Limits',
   'Run queues, time slices, preemption, CFS and EEVDF, load average, container CPU requests and limits, quota throttling, p99, and pool sizes.',
-  6, 'intermediate', ['p99', 'util', 'throughput'],
+  6, "intermediate", ['p99', 'util', 'throughput'],
   [['req', 'runnable work'], ['res', 'finished work'], ['slow', 'waiting'], ['ping', 'timer tick']],
   goals(['Threads wait in a run queue for a CPU', 1], ['EEVDF replaces CFS since kernel 6.6, step by step', 3], ['Load average is not CPU use', 5], ['A CPU limit throttles, and p99 pays', 8], ['Size pools from cores and wait time', 10]),
   [
@@ -143,7 +143,7 @@ const dataModeling = makeLesson(
   'data-modeling',
   'Data Modeling for an Online Shop',
   'Entities, keys, one-to-many and many-to-many, normal forms up to 3NF, constraints, denormalisation, access patterns and safe schema change.',
-  6, 'beginner', ['rows', 'p95', 'conflicts'],
+  6, "beginner", ['rows', 'p95', 'conflicts'],
   [['req', 'query'], ['res', 'rows returned'], ['write', 'write'], ['slow', 'slow query'], ['poison', 'rejected write']],
   goals(['Name the entities and give each row a key', 2], ['Many-to-many needs a table in the middle', 4], ['3NF stores each fact one time', 6], ['Constraints stop bad data', 7], ['Model from the queries, then change the schema safely', 10]),
   [
@@ -204,7 +204,7 @@ const interviewMethod = makeLesson(
   'interview-method',
   'How to Run a System Design Interview',
   'Requirements, numbers, estimates, entities, API, data flow, high-level design, deep dives, trade-offs and a 45-minute plan, with one photo-share app.',
-  6, 'beginner', ['interviewMin', 'output'],
+  6, "beginner", ['interviewMin', 'output'],
   [['req', 'request'], ['res', 'response'], ['write', 'upload'], ['msg', 'job'], ['ping', 'question']],
   goals(['Agree on what the system must do', 1], ['Put numbers on the quality goals', 2], ['Estimate only to make a decision', 3], ['Build a simple design before the deep dives', 7], ['Keep a time plan for 45 minutes', 10]),
   [

@@ -424,27 +424,25 @@ export const SYSTEMS_LESSONS = {
   "design-youtube": {
     id: "design-youtube",
     title: "Design Video Streaming",
-    summary: "Handle 4K uploads via presigned multipart S3 URLs, encode adaptive HLS chunks in parallel, shield origins, serve 96% from CDN, and batch viral view counts.",
+    summary: "How to accept large video uploads, convert them to several qualities and play them smoothly around the world.",
     minutes: 6,
     level: "intermediate",
     metrics: ["uploadMs","cdnHit","p95","cost"],
     legend: [["heavy","4K video"],["req","metadata / URL"],["res","HLS chunk"],["write","transcode job"],["ping","view event"],["poison","hot row / miss"]],
     goals: [
-      {"text":"Direct presigned multipart uploads keep gigabytes off APIs","step":1},
-      {"text":"Parallel GOP transcoding into adaptive HLS/DASH bitrates","step":2},
-      {"text":"Global CDN edges + Origin Shield cut origin hits to 3%","step":4},
-      {"text":"Tiered storage & signed CDN cookies / DRM","step":6},
-      {"text":"Kafka batched view counters & bot-spam filtering","step":8},
+      {"text":"How large uploads go to storage without passing your servers","step":1},
+      {"text":"How one video becomes several qualities at the same time","step":2},
+      {"text":"How caches near users protect your own servers","step":4},
+      {"text":"How to store old videos cheaply and protect paid ones","step":6},
+      {"text":"How to count views in groups and ignore bots","step":8},
     ],
     steps: [
       {
         short: "Gigabytes",
         chapter: "problem",
-        title: "Proxying 4K uploads kills your web servers",
-        body: [
-          "Proxying 4 GB <code>.mov</code> uploads through REST servers pins threads, RAM, and NIC bandwidth — starving logins and search site-wide.",
-        ],
-        callout: {"kind":"warn","text":"Separate control traffic (JSON metadata, auth, comments) from bulk media bytes early — never mix them on one app tier."},
+        title: "Large uploads through your servers stop the site",
+        body: ["A creator uploads a 4 GB video file. It passes through your web servers, which also handle logins and search.", "A few such uploads take all the memory and network speed. Nobody else can sign in. So video data must not pass through these servers."],
+        callout: {"kind":"warn","text":"Keep small requests, such as login and comments, apart from large video files."},
         metrics: {"uploadMs":"saturated 100%","cdnHit":0,"p95":3200,"cost":24000},
         scene: {
           entities: {
@@ -772,11 +770,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "End-to-end video streaming architecture",
-        body: [
-          "Keep video bytes off API servers both ways: <b>presigned uploads</b> in, <b>CDN edges + Origin Shield</b> out. Handle transcoding, DRM, view batching, and bot filtering asynchronously.",
-          "<b>Trade-offs:</b> balance encode compute (AV1 vs H.264), CDN egress, and segment length (2 s switch speed vs 6 s cache efficiency).",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Keep video off your servers.</b> Upload straight to storage, and play from caches near users.</li><li><b>Work in the background.</b> Convert videos and count views with queues.</li><li><b>Balance the cost.</b> Smaller files save network cost but need more computing.</li></ul>", "Use this design for video at large scale. For a few videos, a video hosting service is simpler."],
         metrics: {"uploadMs":"bypass 0%","cdnHit":96,"p95":42,"cost":4800},
         scene: {
           entities: {
@@ -811,27 +806,25 @@ export const SYSTEMS_LESSONS = {
   "design-payments": {
     id: "design-payments",
     title: "Design a Payment System",
-    summary: "Move money safely with idempotency keys, immutable double-entry ledgers, transactional outboxes, strict state machines, PSP failover, and 3-way reconciliation.",
+    summary: "How to move money so that no customer pays twice and every cent can be checked.",
     minutes: 7,
     level: "advanced",
     metrics: ["doubleCharge","reconciled","p95","errors"],
     legend: [["req","pay request"],["write","ledger entry"],["res","confirmed / webhook"],["poison","timeout / dup"],["queue","outbox event"],["ping","audit check"]],
     goals: [
-      {"text":"Why network timeouts trigger double charges on retry","step":0},
-      {"text":"Idempotency keys make payment retries safe","step":1},
-      {"text":"Double-entry immutable ledgers sum to $0.00","step":2},
-      {"text":"Outbox, state machines & safe PSP failover","step":3},
-      {"text":"Hot-account sharding, PCI vaulting & 3-way reconciliation","step":8},
+      {"text":"Why a lost reply can cause a double charge","step":0},
+      {"text":"How a unique key makes payment retries safe","step":1},
+      {"text":"How two entries per movement keep totals correct","step":2},
+      {"text":"How to publish events, track states and switch providers safely","step":3},
+      {"text":"How to handle busy accounts, card data and daily checks","step":8},
     ],
     steps: [
       {
         short: "Timeout bug",
         chapter: "problem",
-        title: "The most expensive retry in software",
-        body: [
-          "Stripe charges $100, then Wi-Fi drops before the ACK arrives. The buyer taps Pay again and gets charged twice.",
-        ],
-        callout: {"kind":"warn","text":"A network timeout never means “failed” — it means “unknown outcome.”"},
+        title: "A lost reply can charge the buyer twice",
+        body: ["A buyer pays $100. The payment company charges the card, but the Wi-Fi drops before the reply arrives.", "The buyer sees an error and presses Pay again. Now the card is charged twice. Your app did not know that the first try had worked."],
+        callout: {"kind":"warn","text":"A network timeout does not mean \"failed\". It means \"result unknown\"."},
         metrics: {"doubleCharge":"12 / day","reconciled":"mismatch","p95":1400,"errors":4},
         scene: {
           entities: {
@@ -1152,12 +1145,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "How payment systems stay boring and exact",
-        body: [
-          "Tokenize cards at the edge, block retries with <b>Idempotency-Keys</b>, append pennies to a <b>double-entry ledger</b>, emit via <b>outbox</b>, handle PSP failover safely, and reconcile daily.",
-          "<b>Trade-off:</b> trade a few extra milliseconds of ACID strictness for mathematical exactness and legal auditability.",
-          "Keep raw card numbers off internal services, audit reversals immutably, and reconcile every pending settlement nightly.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Retry safely.</b> A unique key makes a repeated request return the first result.</li><li><b>Only add records.</b> Two balanced ledger entries show every movement, and corrections are new entries.</li><li><b>Check daily.</b> Compare your records with the payment company and the bank.</li></ul>", "Use this when your system records money itself. A small shop can leave most of this to a payment company."],
         metrics: {"doubleCharge":"0","reconciled":"balanced","p95":380,"errors":0.1},
         scene: {
           entities: {
@@ -1188,27 +1177,24 @@ export const SYSTEMS_LESSONS = {
   "design-collab-docs": {
     id: "design-collab-docs",
     title: "Design Collaborative Docs",
-    summary: "Merge concurrent edits with OT vs CRDTs, keep cursors off SQL, route editors to sticky WebSocket rooms, compact snapshots, and revoke live ACLs.",
+    summary: "How several people can edit one document at the same time without erasing each other's changes.",
     minutes: 6,
     level: "advanced",
     metrics: ["mergeConflicts","syncMs","conns","errors"],
     legend: [["mine","Alice edit"],["req","Bob edit"],["push","merged sync"],["write","durable op"],["ping","cursor / presence"],["poison","lost / conflict"]],
     goals: [
-      {"text":"Why last-write-wins silently erases teammate edits","step":0},
-      {"text":"OT vs CRDTs: central transform vs order-free convergence","step":2},
-      {"text":"Sticky WebSocket rooms & RAM-only cursor presence","step":3},
-      {"text":"Snapshots, offline state vectors & tombstone GC","step":5},
-      {"text":"Live ACL revocation & WAL crash recovery","step":8},
+      {"text":"Why saving the whole document erases others' changes","step":0},
+      {"text":"Two ways to merge edits made at the same time","step":2},
+      {"text":"How one server holds each document and live cursors","step":3},
+      {"text":"How saved copies, offline edits and cleanup work","step":5},
+      {"text":"How to remove access at once and recover after crashes","step":8},
     ],
     steps: [
       {
         short: "Lost edit",
         chapter: "problem",
-        title: "Saving the whole doc overwrites your teammate",
-        body: [
-          "Alice fixes a typo while Bob appends text. Full-doc <code>PUT</code> with <span class=\"term\">last-write-wins</span> silently wipes Alice’s edit.",
-        ],
-        callout: {"kind":"warn","text":"Optimistic version checks prevent silent overwrites but force annoying manual merges — real-time collaboration needs op-level merging."},
+        title: "Saving the whole document erases a teammate's edit",
+        body: ["Alice fixes a spelling error while Bob adds a paragraph in the same document. Alice saves, then Bob saves the whole text. Alice's fix is gone.", "This rule is called <span class=\"term\">last write wins</span>. Refusing the second save prevents the loss, but Bob must then merge by hand. So the system must send and merge small changes."],
         metrics: {"mergeConflicts":"lost edits","syncMs":900,"conns":2,"errors":12},
         scene: {
           entities: {
@@ -1513,10 +1499,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Collaborative editor architecture",
-        body: [
-          "Sticky room pods by <code>doc_id</code>, <b>OT or CRDT</b> convergence, RAM-only cursor lane, WAL + S3 snapshots, state-vector offline sync, and live <code>acl.revoked</code>.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Send changes, not files.</b> OT or CRDT merges edits so that all copies agree.</li><li><b>One room per document.</b> Cursors stay in memory, and edits go to a durable log.</li><li><b>Plan for trouble.</b> Saved copies help recovery, offline users catch up and removed access applies at once.</li></ul>", "Use this for live editing by several people. If only one person edits at a time, a version check is enough."],
         metrics: {"mergeConflicts":"0","syncMs":28,"conns":200000,"errors":0},
         scene: {
           entities: {
@@ -1547,27 +1531,25 @@ export const SYSTEMS_LESSONS = {
   "design-notifications": {
     id: "design-notifications",
     title: "Design a Notification System",
-    summary: "Deliver OTPs in < 2 s and 10M promos reliably with preference gates, priority lanes, templates, multi-vendor failover, dedupe keys, and bounce tracking.",
+    summary: "How to send email, text and phone messages reliably, so urgent codes arrive fast even during large campaigns.",
     minutes: 6,
     level: "intermediate",
     metrics: ["deliveryRate","dedupe","p95","errors"],
     legend: [["req","app event"],["msg","bulk alert"],["res","delivered / OTP"],["poison","vendor fail / DLQ"],["ping","pref / dedupe"],["write","delivery log"]],
     goals: [
-      {"text":"Decouple product APIs from slow email/SMS vendors","step":0},
-      {"text":"Preferences, quiet hours, templates & rate limits","step":1},
-      {"text":"Priority queues keep OTPs fast during promo blasts","step":2},
-      {"text":"Multi-vendor failover, DLQs & dedupe keys","step":5},
-      {"text":"Chunked fanout for 50M followers & bounce suppression","step":8},
+      {"text":"How to keep your app fast when a message company is slow","step":0},
+      {"text":"How user choices, quiet hours, templates and limits work","step":1},
+      {"text":"How separate queues keep sign-in codes fast","step":2},
+      {"text":"How backups, failed-message lists and keys improve delivery","step":5},
+      {"text":"How to reach 50M followers and stop sending to bad addresses","step":8},
     ],
     steps: [
       {
         short: "Blocked API",
         chapter: "problem",
-        title: "A slow email provider stalls user signup",
-        body: [
-          "Calling SendGrid/Twilio synchronously stalls signups during vendor blips — and promo blasts can starve password resets.",
-        ],
-        callout: {"kind":"warn","text":"Sending emails or SMS inline inside user-facing HTTP requests ties your core SLA directly to third-party vendor uptime."},
+        title: "A slow email company stops new signups",
+        body: ["A shop sends a welcome email during signup. It waits for the email company, which is slow today. New customers wait and give up.", "On the same day, a large sale campaign fills the same path. A user who forgot a password waits behind millions of offers."],
+        callout: {"kind":"warn","text":"Do not send messages inside the request that the user waits for."},
         metrics: {"deliveryRate":84,"dedupe":"dups possible","p95":3900,"errors":16},
         scene: {
           entities: {
@@ -1586,12 +1568,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Router & gate",
         chapter: "solution",
-        title: "Decouple with a router and user-preference gate",
-        body: [
-          "APIs fire an event and return in ~18 ms. The <b>Router</b> checks opt-outs, local quiet hours, and frequency caps before queuing.",
-          "Respect mandatory legal overrides: security alerts and password resets bypass marketing opt-outs and quiet hours.",
-          "Store per-channel preferences (email, SMS, push, in-app) separately so turning off promos never silences order receipts.",
-        ],
+        title: "Answer first and send in the background",
+        body: ["The app should not wait. It records an event, such as \"order shipped\", and answers in about 18 ms. Another part sends the message later.", "That part checks the user's choices, quiet hours and message limits, and then queues it. This part is the <span class=\"term\">router</span>. Security alerts and password resets ignore marketing choices and quiet hours."],
         changes: ["+ Async notification API","+ Preferences & quiet hours"],
         metrics: {"deliveryRate":96,"dedupe":"0","p95":18,"errors":2},
         scene: {
@@ -1616,12 +1594,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Priority lanes",
         chapter: "technique",
-        title: "Give OTP codes their own isolated fast lane",
-        body: [
-          "Split queues by urgency <i>and</i> channel: dedicated Critical workers deliver OTPs in &lt; 2 s even while Bulk drains 10M promos.",
-          "Reserve dedicated rate capacity with SMS carriers for OTP short codes so marketing blasts cannot throttle login codes.",
-        ],
-        callout: {"kind":"tip","text":"Separate SMS/push/email queues so a Twilio blip never delays iOS pushes."},
+        title: "Give sign-in codes their own queue",
+        body: ["A campaign sends 10M offers. A sign-in code must not stand at the end of that line.", "Use separate queues with separate workers for urgent and bulk messages. This is a <span class=\"term\">priority lane</span>. Codes arrive within 2 seconds. Keep sending capacity reserved for them, and separate email, text and phone alerts."],
         changes: ["+ Critical lane (OTP < 2 s)","+ Throttled Bulk lane"],
         metrics: {"deliveryRate":98,"dedupe":"0","p95":18,"errors":1},
         scene: {
@@ -1648,11 +1622,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Templates",
         chapter: "technique",
-        title: "Render copy centrally with versioned templates",
-        body: [
-          "Send structured events (<code>{template:\"order_shipped\", lang:\"es\", vars}</code>). A central <b>Template Engine</b> manages i18n, branding, and legal footers without redeploys.",
-          "Preview and validate template variables at CI time so a missing <code>{{first_name}}</code> never ships to 5M inboxes.",
-        ],
+        title: "Keep message texts in one place",
+        body: ["If each service writes its own message text, a change needs a new release, and languages differ.", "Services send only facts, such as the order and language. One service fills a stored text, a <span class=\"term\">template</span>, and adds the brand and legal lines. Check each template before release, so no field is left empty."],
         changes: ["+ Versioned template store"],
         metrics: {"deliveryRate":98.4,"dedupe":"0","p95":18,"errors":0.9},
         scene: {
@@ -1676,12 +1647,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Rate limits",
         chapter: "technique",
-        title: "Throttle for both user sanity and vendor quotas",
-        body: [
-          "Enforce two token buckets: <b>per-user caps</b> (avoid mutes) and <b>per-vendor quotas</b> (avoid carrier <code>429</code> bans).",
-          "Read vendor rate-limit headers dynamically and pause bulk queues briefly when carrier error rates spike.",
-          "Honor per-timezone sending windows so regional campaigns never ping customers at 3 AM local time.",
-        ],
+        title: "Limit messages per user and per vendor",
+        body: ["Ten messages in an hour make a user turn alerts off. Too many calls make a vendor refuse you with <code>429</code>.", "Set both limits. A limit per user is a <span class=\"term\">frequency cap</span>. Slow the bulk queue when vendor errors rise. Send campaigns at a sensible local time, not at 3 AM."],
         changes: ["+ Per-user frequency cap","+ Per-vendor token bucket"],
         metrics: {"deliveryRate":99,"dedupe":"0","p95":18,"errors":0.7},
         scene: {
@@ -1706,11 +1673,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Failover",
         chapter: "solution",
-        title: "Wrap every vendor with automatic backup failover",
-        body: [
-          "Retry transient timeouts with backoff + jitter; auto-fail over primary → backup vendor (Twilio → Vonage) via circuit breaker.",
-          "Test backup failover paths monthly — untested secondary credentials quietly expire right before your primary vendor goes down.",
-        ],
+        title: "Keep a backup vendor for each channel",
+        body: ["Your text message company has an outage. Users cannot sign in.", "Retry a short error with longer and random waits. If errors continue, send through a second company. This switch is a <span class=\"term\">failover</span>. Test the backup each month, because unused passwords can expire."],
         changes: ["+ Backup provider adapters","+ Circuit-breaker failover"],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.4},
         scene: {
@@ -1734,11 +1698,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "DLQ & replay",
         chapter: "technique",
-        title: "Dead-Letter Queues hold messages that still fail",
-        body: [
-          "Do not retry a permanent error: delete dead push tokens and suppress bad numbers at once. Retry only temporary errors. After 3 tries, move the message to a <b>Dead-Letter Queue</b> (DLQ) for replay.",
-          "Alert on DLQ depth and age: a stuck OTP queue blocks logins.",
-        ],
+        title: "Set aside messages that keep failing",
+        body: ["A phone number is wrong. Trying it forever wastes work.", "Remove dead addresses at once. Retry only temporary errors. After 3 tries, move the message to a separate list, the <span class=\"term\">dead-letter queue</span>. After a fix, send it again. Watch how long messages wait there."],
         changes: ["+ DLQ after 3 retries","+ Ops replay tool"],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.3},
         scene: {
@@ -1763,11 +1724,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Dedupe",
         chapter: "technique",
-        title: "Dedupe keys cut duplicate sends",
-        body: [
-          "Claim <code>{event_id}:{uid}:{ch}</code> in Redis as <b>sending</b>, with a short TTL. Mark it <b>sent</b> only after the vendor accepts. Release it on failure.",
-          "A duplicate is still possible after a timeout. Pass the vendor an idempotency key, if it has one.",
-        ],
+        title: "Mark each send to avoid doubles",
+        body: ["A worker crashes and takes the same task again. The user gets two codes.", "Before sending, record the event, user and channel as \"sending\", with a short life. Mark it \"sent\" after the vendor accepts. Remove it on failure. This mark is a <span class=\"term\">deduplication key</span>."], callout: { kind: 'tip', text: "A timeout can still cause a double. Give the vendor your key if it accepts one." },
         changes: ["+ Dedupe key: sending → sent"],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.2},
         scene: {
@@ -1792,11 +1750,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Fanout storm",
         chapter: "problem",
-        title: "Breaking news push to 50M followers safely",
-        body: [
-          "Never load 50M device tokens at once. Read ranges of 1,000, queue one job per range, and send many requests in parallel on shared HTTP/2 connections.",
-          "Delete a token as soon as APNs or FCM says it is <code>UNREGISTERED</code>.",
-        ],
+        title: "Split a huge push into small jobs",
+        body: ["A news story must reach 50M phones. Loading every phone address at once would exhaust memory.", "Read 1,000 addresses at a time and make one job for each group. Many workers send them in parallel. This is called <span class=\"term\">fanout</span>. Delete an address when Apple or Google says that it is no longer registered."],
         changes: ["+ 1k-token sharded fanout","+ Async bulk push workers"],
         metrics: {"deliveryRate":99.5,"dedupe":"0","p95":22,"errors":0.2},
         scene: {
@@ -1824,11 +1779,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Tracking",
         chapter: "technique",
-        title: "Consume bounce webhooks to guard reputation",
-        body: [
-          "Ingest <code>delivered</code>, <code>hard_bounced</code>, and <code>spam</code> webhooks, auto-suppressing bad addresses to protect domain reputation.",
-          "Track open/click/delivery rates per vendor and region so routing shifts automatically toward healthier carriers.",
-        ],
+        title: "Listen for bounces and spam reports",
+        body: ["An email to a dead address comes back. This is a <span class=\"term\">bounce</span>. Many bounces make mail companies distrust your domain.", "Vendors call you with results: delivered, bounced or marked as spam. Add bad addresses to a block list automatically. Compare delivery rates per vendor and region, and move traffic to the healthier one."],
         changes: ["+ Bounce webhook consumer","+ Auto suppression list"],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.2},
         scene: {
@@ -1853,11 +1805,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Trade-offs",
         chapter: "tradeoff",
-        title: "Match delivery guarantees to message urgency",
-        body: [
-          "Match cost to urgency: spend multi-vendor failover and &lt; 2 s SLAs on OTPs/fraud; optimize bulk promos for batching and easy opt-out.",
-          "Offer one-click unsubscribe headers (RFC 8058) and crisp category toggles to keep spam complaints near zero.",
-        ],
+        title: "Spend more care on urgent messages",
+        body: ["Not all messages deserve the same cost. A sign-in code or a fraud alert needs fast delivery and a backup vendor. A sale offer can wait and go in large batches.", "Offer a one-click way to unsubscribe and clear choices by category. Then fewer users report you as spam."],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.2},
         scene: {
           entities: {
@@ -1876,12 +1825,8 @@ export const SYSTEMS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Reliable notification architecture",
-        body: [
-          "Async router + preferences + isolated priority lanes + templates + dedupe keys + backup failover + DLQ replay + bounce suppression.",
-          "<b>Trade-off:</b> guarantee at-least-once delivery with dedupe keys rather than risking dropped OTP codes via brittle fire-and-forget calls.",
-        ],
-        callout: {"kind":"insight","text":"Measure end-to-end delivery latency from event emit to device ACK — vendor HTTP 200 only means queued."},
+        title: "Remember this",
+        body: ["<ul><li><b>Queue, do not wait.</b> Record the event, check the user's choices and send in the background.</li><li><b>Separate urgent from bulk.</b> Codes get their own lane and a backup vendor.</li><li><b>Plan for repeats.</b> Deduplication keys, failed-message lists and block lists control errors.</li></ul>", "Use this when many services send many messages. A small app can send email from one background job."],
         metrics: {"deliveryRate":99.6,"dedupe":"0","p95":18,"errors":0.2},
         scene: {
           entities: {

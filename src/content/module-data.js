@@ -21,9 +21,9 @@ export const DATA_MODULE = {
 const cdcPipelines = {
   id: 'cdc-pipelines',
   title: 'Change Data Capture (CDC)',
-  summary: 'Stream DB inserts, updates, and deletes in ms via Debezium WAL — guarded by Schema Registry and data contracts.',
+  summary: "Copy each database change to other systems within moments, without loading the database.",
   minutes: 6,
-  level: 'intermediate',
+  level: "intermediate",
   metrics: ['dataLoss', 'syncLag', 'dbLoad', 'errors'],
   legend: [
     ['write', 'WAL change'],
@@ -33,24 +33,21 @@ const cdcPipelines = {
     ['kill', 'tombstone / DLQ'],
   ],
   goals: [
-    { text: 'Why polling SELECT * misses deletes and spikes DB CPU', step: 0 },
-    { text: 'How Debezium tails Postgres WAL via logical replication', step: 1 },
-    { text: 'How Schema Registry stops breaking column changes', step: 3 },
-    { text: 'Incremental snapshots and replication-slot bloat outages', step: 5 },
-    { text: 'Ordering, transactional outbox, and replayable recovery', step: 9 },
+    { text: "Why asking the database again and again misses deletes", step: 0 },
+    { text: "How Debezium reads the database's own change diary", step: 1 },
+    { text: "How to stop a column change from breaking readers", step: 3 },
+    { text: "How to copy old rows safely and protect the disk", step: 5 },
+    { text: "Order of events, safe publishing and recovery from errors", step: 9 },
   ],
   steps: [
     {
       short: 'Batch dump',
       chapter: 'problem',
-      title: 'Cron SELECT * misses deletes and hammers prod',
-      body: [
-        'Running <code>SELECT * FROM orders WHERE updated_at &gt; last_run</code> every hour scans unindexed heap pages, spikes production CPU to <b>88%</b>, and leaves dashboards up to 60 minutes stale.',
-        'Worse, it <b>silently misses every hard DELETE</b> — deleted rows cannot match a <code>WHERE</code> clause — and clock skew between app servers skips boundary commits.',
-      ],
+      title: "Asking every hour misses deleted rows",
+      body: ["A shop wants new orders in its reports. Each hour, a job runs <code>SELECT * FROM orders WHERE updated_at &gt; last_run</code>.", "This reads many rows and pushes database CPU to <b>88%</b>. Reports can be 60 minutes old. A deleted order never appears in the query, because the row is gone. Different server clocks can also make the job skip rows."],
       callout: {
         kind: 'warn',
-        text: 'Even soft-deletes fail when manual cleanups or GDPR purges run.',
+        text: "Marking rows as deleted also fails when manual clean-ups or privacy purges remove them.",
       },
       metrics: { dataLoss: 'deletes lost', syncLag: '1 hour', dbLoad: 88, errors: 5 },
       scene: {
@@ -75,15 +72,13 @@ const cdcPipelines = {
     {
       short: 'WAL tailing',
       chapter: 'solution',
-      title: 'Read the database’s own Write-Ahead Log (CDC)',
-      body: [
-        'Postgres already writes every committed insert, update, and delete to its sequential <span class="term">WAL (Write-Ahead Log)</span>. With <code>wal_level=logical</code>, <b>Debezium</b> decodes changes via <code>pgoutput</code> without querying heap tables — dropping prod DB load to <b>~12%</b> while capturing <b>100% of deletes</b> in under a second.',
-      ],
+      title: "Read the database's own diary of changes",
+      body: ["Postgres already writes every saved change into a file, the <span class=\"term\">Write-Ahead Log</span> or WAL. So do not ask the tables. Read the diary.", "The tool <b>Debezium</b> does this, with the setting <code>wal_level=logical</code>. It sends changes to <b>Kafka</b>. Database load drops to about <b>12%</b>. Every delete is captured in under a second."],
       callout: {
         kind: 'insight',
-        text: 'Kafka retention (7–30 d) lets consumers reset offsets and replay history.',
+        text: "Kafka keeps messages for 7–30 days, so readers can go back and read again.",
       },
-      changes: ['+ Debezium logical WAL reader', '+ Durable Kafka change topic', '− Hourly SELECT * polling'],
+      changes: ["+ Debezium logical WAL reader","+ Durable Kafka change topic","− Hourly SELECT * polling"],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0.1 },
       scene: {
         entities: {
@@ -105,14 +100,11 @@ const cdcPipelines = {
     {
       short: 'Envelope',
       chapter: 'technique',
-      title: 'Before/after payloads and delete tombstones',
-      body: [
-        'Each CDC envelope carries <code>before</code>, <code>after</code>, <code>op</code> (<code>c</code> create, <code>u</code> update, <code>d</code> delete, <code>r</code> snapshot), commit timestamp, and <b>LSN (Log Sequence Number)</b>.',
-        'On delete, Debezium emits <code>op: "d"</code> followed by a <b>null tombstone</b> (key set, value <code>null</code>) so Kafka log compaction purges deleted keys permanently.',
-      ],
+      title: "Each message shows what changed",
+      body: ["An order is paid, then removed. The reader needs the story. So each message holds the row <code>before</code> and <code>after</code>, the action <code>op</code>, the time and a log position, called <b>LSN</b>.", "The action is create, update, delete or a first copy. After a delete, Debezium also sends an empty message for that key. It is a <span class=\"term\">tombstone</span>. It lets Kafka later remove the key fully."],
       callout: {
         kind: 'tip',
-        text: 'Set <code>REPLICA IDENTITY FULL</code> if consumers need old values in <code>before</code>.',
+        text: "Set <code>REPLICA IDENTITY FULL</code> if readers need the old values.",
       },
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0.1 },
       scene: {
@@ -143,15 +135,13 @@ const cdcPipelines = {
     {
       short: 'Schema reg',
       chapter: 'technique',
-      title: 'Protect consumers with a Schema Registry',
-      body: [
-        'Renaming SQL column <code>amount</code> to <code>total_cents</code> breaks downstream consumers silently for days. A <span class="term">Schema Registry</span> versions Avro/Protobuf schemas by ID and enforces <b>data contracts</b> (<code>BACKWARD</code> / <code>FULL</code> compatibility) right in CI — rejecting breaking PRs before bad bytes enter Kafka.',
-      ],
+      title: "Check column changes before they break readers",
+      body: ["A developer renames the column <code>amount</code> to <code>total_cents</code>. Reports break, and nobody notices for days.", "Keep every message format in one place with a version number. This is a <span class=\"term\">Schema Registry</span>. It checks in CI, the automatic test server, that old readers still work. A change that breaks them is rejected."],
       callout: {
         kind: 'tip',
-        text: 'Use <b>expand-and-contract</b> migrations: add column, dual-write, switch readers, drop old.',
+        text: "Change in steps: add the new column, write both, move readers, then remove the old one.",
       },
-      changes: ['+ Schema Registry (Avro/Protobuf)', '+ CI compatibility gate'],
+      changes: ["+ Schema Registry (Avro/Protobuf)","+ CI compatibility gate"],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0 },
       scene: {
         entities: {
@@ -176,12 +166,9 @@ const cdcPipelines = {
     {
       short: 'Fan-out',
       chapter: 'solution',
-      title: 'One change stream feeds every downstream system',
-      body: [
-        'Application <b>dual-writes</b> (write Postgres, then Redis, then Search) silently diverge when step 2 fails mid-flight.',
-        'With CDC, Postgres stays the single source of truth: one Kafka topic fans out independently to OpenSearch, Redis cache invalidation, and Iceberg via separate consumer groups.',
-      ],
-      changes: ['+ Independent consumer groups', '− Fragile app dual-writes'],
+      title: "One stream feeds many systems",
+      body: ["The app could write to Postgres, then the cache, then the search index. If step 2 fails, they disagree and nobody knows. This is the <b>dual write</b> problem.", "With CDC, only Postgres takes the write. Search, the cache cleaner and the data lake each read the same topic. Each reads at its own speed, as a separate <span class=\"term\">consumer group</span>."],
+      changes: ["+ Independent consumer groups","− Fragile app dual-writes"],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0 },
       scene: {
         entities: {
@@ -204,13 +191,11 @@ const cdcPipelines = {
     {
       short: 'Init snapshot',
       chapter: 'technique',
-      title: 'Backfill 500M existing rows without locking prod',
-      body: [
-        'Tailing the WAL captures only new writes. To backfill 500M existing rows without <code>LOCK TABLE</code> stalling checkout, use <span class="term">incremental snapshotting</span>: Debezium reads 10k-row PK chunks interleaved with live WAL events via a watermark signal table.',
-      ],
+      title: "Copy old rows without locking the table",
+      body: ["The diary holds only new changes. The shop also has 500 million old rows. Locking the table to copy them would stop checkout.", "So copy them in chunks of 10,000 rows, in key order, while new changes keep flowing. This is an <span class=\"term\">incremental snapshot</span>. Markers in a signal table show where each chunk starts and ends."],
       callout: {
         kind: 'insight',
-        text: 'Pod restarts resume at chunk 421 instead of row 1.',
+        text: "After a restart, copying continues at the last chunk, not at row 1.",
       },
       metrics: { dataLoss: '0 (replayable)', syncLag: '2 s', dbLoad: 22, errors: 0 },
       scene: {
@@ -236,13 +221,11 @@ const cdcPipelines = {
     {
       short: 'Slot bloat',
       chapter: 'problem',
-      title: 'The #1 CDC outage: runaway WAL disk bloat',
-      body: [
-        'Postgres pins WAL segments behind Debezium’s <span class="term">replication slot</span>. If the connector stalls over a long weekend at 4 GB/hr, <code>pg_wal/</code> swells to <b>~400 GB</b> until disk hits 100% and production crashes.',
-      ],
+      title: "A stopped reader can fill the disk",
+      body: ["Debezium stops on Friday. Postgres keeps every diary file that Debezium has not read. The pointer that holds them is a <span class=\"term\">replication slot</span>.", "At 4 GB per hour, the files grow to about <b>400 GB</b> over a long weekend. When the disk is full, the production database stops."],
       callout: {
         kind: 'warn',
-        text: 'Writes to unrelated tables still pin WAL unless a heartbeat advances your slot.',
+        text: "Even changes in other tables pile up, unless a regular signal moves your pointer forward.",
       },
       metrics: { dataLoss: 'disk risk', syncLag: '14 hours', dbLoad: 94, errors: 18 },
       scene: {
@@ -266,11 +249,9 @@ const cdcPipelines = {
     {
       short: 'Guardrails',
       chapter: 'technique',
-      title: 'Cap slot WAL, send heartbeats, page on lag',
-      body: [
-        'Never ship Debezium without three guardrails: cap retained WAL with <code>max_slot_wal_keep_size = 50GB</code> (past it, the slot breaks and you must re-snapshot; alert well below), emit a <b>60 s heartbeat</b> so quiet tables advance the slot LSN, and page on-call when lag crosses 5 GB or 5 minutes.',
-      ],
-      changes: ['+ max_slot_wal_keep_size=50GB', '+ 60 s heartbeat table', '+ Prometheus lag alert'],
+      title: "Set a limit, send signals and alert early",
+      body: ["The team needs three guards. First, <code>max_slot_wal_keep_size = 50GB</code> limits the kept diary. Past that limit, the slot breaks and you must copy everything again.", "Second, send a small signal every <b>60 seconds</b>, so quiet tables still move the pointer. Third, alert a person when the delay passes 5 GB or 5 minutes."],
+      changes: ["+ max_slot_wal_keep_size=50GB","+ 60 s heartbeat table","+ Prometheus lag alert"],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 14, errors: 0.1 },
       scene: {
         entities: {
@@ -296,10 +277,8 @@ const cdcPipelines = {
     {
       short: 'Ordering',
       chapter: 'insight',
-      title: 'Keyed partitions preserve per-row event order',
-      body: [
-        'Kafka guarantees order <b>within one partition</b> — key messages by primary key (<code>order_id</code>) so <code>CREATE → PAY → CANCEL</code> stay sequenced. Cross-table joins need event-time state in Flink.',
-      ],
+      title: "Keep the changes of one order in order",
+      body: ["An order is created, paid and cancelled. A reader must not see the cancel first.", "Kafka keeps order only <b>inside one partition</b>, which is one part of a topic. So use the order id as the message key. All changes of one order then go to the same partition. Joining several tables needs extra logic that tracks event time."],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0 },
       scene: {
         entities: {
@@ -330,11 +309,9 @@ const cdcPipelines = {
     {
       short: 'Outbox pattern',
       chapter: 'technique',
-      title: 'Transactional Outbox eliminates dual-write bugs',
-      body: [
-        'Write the business row and an <code>outbox</code> event row inside <b>one ACID transaction</b>. Debezium relays clean domain events (<code>OrderPaid</code>) — zero lost or phantom publishes.',
-      ],
-      changes: ['+ outbox table in same TX', '+ Debezium Outbox Router SMT'],
+      title: "Publish business events with the same save",
+      body: ["The app must save the payment and announce <code>OrderPaid</code>. If it does them separately, one can fail.", "Write the order and an event row in an <code>outbox</code> table inside <b>one transaction</b>. Debezium reads the outbox and publishes the event. No event is lost, and none appears without its payment. This is the <span class=\"term\">transactional outbox</span>."],
+      changes: ["+ outbox table in same TX","+ Debezium Outbox Router SMT"],
       metrics: { dataLoss: '0 (atomic)', syncLag: '< 1 s', dbLoad: 14, errors: 0 },
       scene: {
         entities: {
@@ -360,10 +337,8 @@ const cdcPipelines = {
     {
       short: 'Replay & SMT',
       chapter: 'tradeoff',
-      title: 'At-least-once means idempotent sinks + DLQ',
-      body: [
-        'CDC is <b>at-least-once</b>: guard upserts with <code>WHERE EXCLUDED.lsn &gt; target.lsn</code>, and send corrupt rows to a <b>DLQ</b> so one poison pill never halts throughput.',
-      ],
+      title: "Expect repeated messages and bad rows",
+      body: ["A message can arrive more than once. Before writing, check that its log position is newer: <code>WHERE EXCLUDED.lsn &gt; target.lsn</code>. Then a repeat does no harm.", "One broken row must not stop everything. Move it aside to a <span class=\"term\">dead letter queue</span>, a place for failed messages. A person looks at it later."],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0.05 },
       scene: {
         entities: {
@@ -386,11 +361,8 @@ const cdcPipelines = {
     {
       short: 'CDC playbook',
       chapter: 'recap',
-      title: 'When to pick polling vs dual-write vs WAL CDC',
-      body: [
-        'Use <b>WAL CDC + Schema Registry + data contracts + Outbox</b> for live pipelines feeding search, caches, lakehouses, or AI indexes.',
-        '<b>Checklist:</b> WAL keep-size cap (alert before it), 60 s heartbeat, backward-compat contracts, LSN-guarded upserts, and DLQ alerts.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Read the diary.</b> CDC catches every change, deletes too, without heavy queries.</li><li><b>Protect the source and the readers.</b> Limit kept files, send heartbeats, and check message formats.</li><li><b>Expect repeats.</b> Check the log position, and set bad rows aside.</li></ul>", "Use this to feed search, caches and data lakes quickly. An hourly job is enough when old data and missed deletes are acceptable."],
       metrics: { dataLoss: '0 (replayable)', syncLag: '< 1 s', dbLoad: 12, errors: 0 },
       scene: {
         entities: {
@@ -430,9 +402,9 @@ const cdcPipelines = {
 const dataLakehouse = {
   id: 'data-lakehouse',
   title: 'Data Lakes & Lakehouse',
-  summary: 'Medallion layers, columnar Parquet, and Apache Iceberg ACID snapshots, hidden partitioning, and time travel on S3.',
+  summary: "How to keep all company data in cheap file storage, and still get fast and correct answers from it.",
   minutes: 6,
-  level: 'beginner',
+  level: "advanced",
   metrics: ['scanCost', 'quality', 'syncLag', 'errors'],
   legend: [
     ['write', 'raw ingest'],
@@ -442,21 +414,18 @@ const dataLakehouse = {
     ['heavy', 'compaction'],
   ],
   goals: [
-    { text: 'Why raw CSV/JSON dumps turn a data lake into a swamp', step: 0 },
-    { text: 'The Medallion pattern: Bronze → Silver → Gold', step: 1 },
-    { text: 'How columnar Parquet pruning cuts TB scans down to MB', step: 3 },
-    { text: 'Apache Iceberg ACID commits, time travel & schema evolution', step: 5 },
-    { text: 'Solving the small-files problem via compaction & cold tiering', step: 9 },
+    { text: "Why a folder of raw files gives slow and wrong answers", step: 0 },
+    { text: "How data moves through three levels of trust: Bronze, Silver, Gold", step: 1 },
+    { text: "Why a query reads much less when columns are stored together", step: 3 },
+    { text: "How Iceberg gives safe changes and a way back to old versions", step: 5 },
+    { text: "Why many small files are slow, and how to merge them", step: 9 },
   ],
   steps: [
     {
       short: 'Data swamp',
       chapter: 'problem',
-      title: 'Dumping raw CSVs turns a lake into a swamp',
-      body: [
-        'Raw CSV/JSON dumps mix types, retries, and half-written files: <code>"$12.50"</code> sits beside <code>1250</code>.',
-        'One analyst query summing <code>revenue</code> scans <b>2 TB of uncompressed text</b> ($10–$80 per run on serverless SQL) and still returns wrong numbers.',
-      ],
+      title: "A folder of raw files becomes a swamp",
+      body: ["A shop copies all its data into one cheap storage folder: orders, clicks and payments. Nobody checks the files. One file says <code>\"$12.50\"</code> and the next says <code>1250</code>.", "An analyst asks for the total revenue. The query must read <b>2 TB of text</b>, costs $10–$80, and the answer is still wrong."],
       metrics: { scanCost: '2 TB full scan', quality: 'dirty', syncLag: '24 h', errors: 14 },
       scene: {
         entities: {
@@ -480,15 +449,13 @@ const dataLakehouse = {
     {
       short: 'Medallion',
       chapter: 'solution',
-      title: 'Bronze → Silver → Gold keeps data clean',
-      body: [
-        'The <span class="term">Medallion Architecture</span> separates tables by trust level: <b>Bronze</b> keeps untouched immutable raw inputs (replay insurance), <b>Silver</b> deduplicates, parses strict types, and masks PII in Parquet, and <b>Gold</b> publishes curated business KPI tables (<code>daily_revenue</code>) for BI and ML.',
-      ],
+      title: "The idea: clean the data in three levels",
+      body: ["Do not clean everything at once. Move the data through three levels. <b>Bronze</b> keeps the raw copy. <b>Silver</b> holds the cleaned rows. <b>Gold</b> holds small tables that are ready for reports, such as <code>daily_revenue</code>.", "This pattern has a name: the <span class=\"term\">Medallion Architecture</span>. Each level is more trusted than the one before it."],
       callout: {
         kind: 'tip',
-        text: 'Columnar Parquet lets 1-column queries read MBs instead of TBs.',
+        text: "A report reads only Gold, so a bad raw file does not reach it directly.",
       },
-      changes: ['+ Bronze raw archive', '+ Silver cleaned Parquet', '+ Gold metric tables'],
+      changes: ["+ Bronze: the raw copy","+ Silver: cleaned rows","+ Gold: tables for reports"],
       metrics: { scanCost: '180 MB pruned', quality: '99.8% clean', syncLag: '5 min', errors: 0.2 },
       scene: {
         entities: {
@@ -522,11 +489,8 @@ const dataLakehouse = {
     {
       short: 'Bronze raw',
       chapter: 'setup',
-      title: 'Bronze is your immutable replay insurance',
-      body: [
-        'Never mutate source payloads in Bronze. Append every API response, webhook, or CDC event verbatim alongside <code>_ingested_at</code>, <code>_source</code>, <code>_batch_id</code>, and <code>_schema_version</code>.',
-        'When a mapping bug surfaces months later, fix Silver SQL and <b>replay straight from Bronze</b> with zero rate-limited vendor re-fetches.',
-      ],
+      title: "Bronze: keep the original and never change it",
+      body: ["Save each input exactly as it arrives. Add only a few notes: when it came (<code>_ingested_at</code>), from where (<code>_source</code>), in which batch and with which version of the format.", "Why? Months later, you find a mistake in your cleaning code. You correct the code and <b>run it again on Bronze</b>. You do not ask the supplier for the data a second time."],
       metrics: { scanCost: 'archive only', quality: 'raw preserved', syncLag: '1 min', errors: 0.2 },
       scene: {
         entities: {
@@ -552,10 +516,8 @@ const dataLakehouse = {
     {
       short: 'Parquet win',
       chapter: 'insight',
-      title: 'Columnar Parquet shrinks scans by 100×+',
-      body: [
-        'CSV forces S3 to transfer all 80 columns even when reading 2. <span class="term">Apache Parquet</span> stores each column contiguously using <b>dictionary + RLE + ZSTD</b> codecs, plus row-group <b>min/max stats</b> so engines skip 99% of irrelevant bytes.',
-      ],
+      title: "Store columns together, and read much less",
+      body: ["A CSV file stores row after row. To add up one column, the query must read all 80 columns.", "<span class=\"term\">Apache Parquet</span> stores each column together and compresses it. It also notes the smallest and largest value of each block, so a query can <b>skip blocks</b> that cannot match. The same question now reads 180 MB and not 2 TB."],
       metrics: { scanCost: '180 MB pruned', quality: 'typed', syncLag: '5 min', errors: 0.2 },
       scene: {
         entities: {
@@ -586,11 +548,8 @@ const dataLakehouse = {
     {
       short: 'Silver clean',
       chapter: 'technique',
-      title: 'Silver enforces types, dedupe, and quarantine',
-      body: [
-        'Silver transforms raw blobs into trusted entities: deduplicate retries by <code>event_id</code>, normalize timestamps to <b>UTC</b>, store money in integer cents, and enforce strict schemas.',
-        'Route malformed records to a <code>_quarantine</code> table with the failure reason instead of dropping them silently.',
-      ],
+      title: "Silver: one correct row for each event",
+      body: ["The cleaning job makes the data uniform. It removes repeated events by <code>event_id</code>, writes every time in <b>UTC</b>, and stores money as whole cents.", "What about a row that is broken? Do not delete it silently. Put it in a <code>_quarantine</code> table with the reason, so that a person can look at it."],
       metrics: { scanCost: '180 MB pruned', quality: '99.8% clean', syncLag: '5 min', errors: 0.1 },
       scene: {
         entities: {
@@ -613,12 +572,9 @@ const dataLakehouse = {
     {
       short: 'Iceberg ACID',
       chapter: 'solution',
-      title: 'Apache Iceberg adds ACID commits on cheap S3',
-      body: [
-        'Plain S3 folders lack ACID transactions: a crashed Spark job leaves half-written files visible to analysts. <span class="term">Apache Iceberg</span> adds an atomic <b>metadata catalog + snapshot manifest tree</b>.',
-        'Writers build new Parquet files silently in the background, then swap one pointer atomically so readers always see a consistent snapshot.',
-      ],
-      changes: ['+ Iceberg Catalog + Manifest Tree', '+ Atomic snapshot swap'],
+      title: "A crashed job must not show half its work",
+      body: ["A folder has no protection. If a job stops in the middle, analysts see half of the new files.", "<span class=\"term\">Apache Iceberg</span> adds a list of the files that belong to the table. A job writes its new files first, and nobody sees them. Then it <b>changes one pointer</b> to the new list. Readers see the old table or the new table, and never a mix."],
+      changes: ["+ Iceberg: the list of files in the table","+ One pointer that changes in one step"],
       metrics: { scanCost: '160 MB pruned', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
         entities: {
@@ -644,10 +600,8 @@ const dataLakehouse = {
     {
       short: 'Time travel',
       chapter: 'technique',
-      title: 'Time travel and instant zero-copy rollback',
-      body: [
-        'Iceberg retains previous manifest pointers, turning every commit into a queryable <b>snapshot</b>. Reproduce an ML dataset from any snapshot you still retain (tag the ones to keep) with <code>FOR SYSTEM_TIME AS OF</code>, inspect sudden KPI jumps, or roll back a botched job in <b>&lt;1 s</b> by flipping the table pointer back to <code>v41</code>.',
-      ],
+      title: "Go back to an earlier version",
+      body: ["Each change makes a new <span class=\"term\">snapshot</span>, and the old ones stay for some time. So you can ask what the table looked like last week, with <code>FOR SYSTEM_TIME AS OF</code>.", "This also repairs mistakes. A bad job made version 42? Point the table back to <code>v41</code>. It takes <b>less than 1 second</b>, because no file moves. Tag the snapshots that you must keep."],
       metrics: { scanCost: '160 MB pruned', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
         entities: {
@@ -671,11 +625,8 @@ const dataLakehouse = {
     {
       short: 'Partitioning',
       chapter: 'technique',
-      title: 'Hidden partitioning ends brittle Hive folders',
-      body: [
-        'Legacy Hive lakes forced analysts to filter <code>dt = "2026-12-21"</code> manually or miss pruning. <span class="term">Iceberg hidden partitioning</span> derives buckets from transforms like <code>days(event_ts)</code> and <code>bucket(16, tenant_id)</code> automatically.',
-        '<b>Partition evolution</b> even changes monthly to daily going forward with zero historical file rewrites.',
-      ],
+      title: "Split the table by day, without extra work for the reader",
+      body: ["Most questions are about a few days. So the files are split into groups, for example one group for each day. This is a <span class=\"term\">partition</span>. The query opens only the days that it needs.", "In older systems, the analyst had to name the partition in each query, or the query read everything. Iceberg finds it from the normal time column: this is <b>hidden partitioning</b>. You can also change from months to days later, and old files stay as they are."],
       metrics: { scanCost: '95 MB pruned', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
         entities: {
@@ -699,10 +650,8 @@ const dataLakehouse = {
     {
       short: 'Schema evol',
       chapter: 'technique',
-      title: 'Column-ID tracking makes schema changes safe',
-      body: [
-        'Traditional Parquet pipelines match columns by name or position, filling renamed columns with NULLs. Iceberg assigns every column an immutable <b>integer ID</b> — letting you add, rename, widen <code>int → bigint</code>, or reorder columns safely without rewriting historic files.',
-      ],
+      title: "Rename a column without damage",
+      body: ["Many older tools find a column by its name or its position. After a rename, old files show empty values.", "Iceberg gives each column a <b>fixed number</b>. The name can change, but the number stays. So you can add, rename or move columns, and no old file must be written again."],
       metrics: { scanCost: '95 MB pruned', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
         entities: {
@@ -725,13 +674,11 @@ const dataLakehouse = {
     {
       short: 'Small files',
       chapter: 'problem',
-      title: 'Streaming micro-batches create the small-files tax',
-      body: [
-        'Streaming jobs committing every 10 seconds emit <b>8,640 tiny 200 KB Parquet files/day</b> per partition. Query planners burn 90% of runtime just calling S3 <code>LIST/GET</code> and reading file footers — turning 200 ms queries into 18-second stalls.',
-      ],
+      title: "Too many small files make queries slow",
+      body: ["A live job saves a file every 10 seconds. That is <b>8,640 small files a day</b>. Each file is only 200 KB.", "To answer a question, the engine must first find and open each file. It uses 90% of its time for that. A query of 200 ms now takes 18 seconds."],
       callout: {
         kind: 'warn',
-        text: 'Target <b>128–512 MB</b> Parquet files; <5 MB destroys scan speed and S3 cost.',
+        text: "Good files have 128–512 MB. Files below 5 MB make queries slow and costly.",
       },
       metrics: { scanCost: '8,640 S3 GETs', quality: '99.9% ACID', syncLag: '18 s query', errors: 4 },
       scene: {
@@ -753,12 +700,9 @@ const dataLakehouse = {
     {
       short: 'Compaction',
       chapter: 'technique',
-      title: 'Bin-pack compaction, sort keys & Glacier tiering',
-      body: [
-        'Run scheduled off-peak <b>compaction</b> to bin-pack tiny files into sorted <b>256 MB Parquet files</b> clustered on hot filter columns like <code>tenant_id</code>.',
-        'Pair with <code>expire_snapshots</code> (retain 7 d; tagged snapshots stay), orphan-file GC, and S3 lifecycle rules shifting partitions &gt;90 d to <b>Glacier Instant Retrieval</b> (~80% cheaper).',
-      ],
-      changes: ['+ Rewrite-data-files compaction', '+ Snapshot expiry + orphan GC', '+ S3 90-day cold tiering'],
+      title: "Merge the small files at night",
+      body: ["Run a job at a quiet hour that joins the small files into sorted files of <b>256 MB</b>. This is <span class=\"term\">compaction</span>. Sort by the column that people filter most, for example <code>tenant_id</code>.", "Clean up too: remove snapshots after 7 days, but keep the tagged ones. Move data older than 90 days to <b>cold storage</b>, which costs about 80% less."],
+      changes: ["+ Compaction: small files become large files","+ Old snapshots removed","+ Data older than 90 days moves to cold storage"],
       metrics: { scanCost: '90 MB (3 files)', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
         entities: {
@@ -782,11 +726,8 @@ const dataLakehouse = {
     {
       short: 'Gold + FDE',
       chapter: 'recap',
-      title: 'One open lakehouse serves BI, ML, and AI',
-      body: [
-        'Instead of paying to duplicate tables across a proprietary warehouse, an ML bucket, and an analytics cluster, one open <b>Gold Iceberg</b> copy serves Trino/Snowflake (BI), Spark/Ray (ML), and RAG ingestion simultaneously.',
-        'Confirm daily compaction SLA, retention window, and partition keys aligned with top filters.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Three levels.</b> Bronze keeps the original, Silver is clean, Gold is ready for reports.</li><li><b>Files that act like a table.</b> Parquet reads less, and Iceberg makes changes safe.</li><li><b>Care each day.</b> Merge small files and remove old snapshots, or queries become slow.</li></ul>", "Use this when many teams and tools need the same large data. For a few gigabytes, one normal database is simpler."],
       metrics: { scanCost: '90 MB pruned', quality: '99.9% ACID', syncLag: '2 min', errors: 0 },
       scene: {
         entities: {
@@ -820,9 +761,9 @@ const dataLakehouse = {
 const pipelineOrchestration = {
   id: 'pipeline-orchestration',
   title: 'DAGs, Backfills & Quality',
-  summary: 'DAGs & topological sort, idempotent partition overwrites, throttled backfills, data quality gates, and WAP publishing.',
+  summary: "Run data jobs in the right order, repeat them safely, and publish only checked results.",
   minutes: 6,
-  level: 'intermediate',
+  level: "intermediate",
   metrics: ['quality', 'dataLoss', 'errors', 'mttr'],
   legend: [
     ['write', 'partition run'],
@@ -832,20 +773,18 @@ const pipelineOrchestration = {
     ['kill', 'halted publish'],
   ],
   goals: [
-    { text: 'Why clock-chained cron jobs publish silently corrupt data', step: 0 },
-    { text: 'DAGs & topological sort run tasks strictly in dependency order', step: 1 },
-    { text: 'Idempotent date partitions and safe bounded backfills', step: 3 },
-    { text: 'Data quality contracts, anomaly checks & WAP publishing', step: 6 },
-    { text: 'Retries, quarantine DLQs, and SLA-based alerting', step: 9 },
+    { text: "Why starting jobs by the clock can publish wrong data", step: 0 },
+    { text: "Running tasks in the order that they depend on", step: 1 },
+    { text: "Repeating a day safely and refilling past days", step: 3 },
+    { text: "Data checks, and publishing only after they pass", step: 6 },
+    { text: "Retries, bad rows and useful alerts", step: 9 },
   ],
   steps: [
     {
       short: 'Cron guess',
       chapter: 'problem',
-      title: '“Run job B at 2:15 AM and hope A finished”',
-      body: [
-        'Chaining ETL jobs by wall-clock time works only on calm days. When Black Friday makes Job A run 25 minutes instead of 10, Job B wakes on time, reads <b>half-written tables</b>, exits <code>0</code>, and CEO charts plunge −40% with zero pages fired.',
-      ],
+      title: "Job B starts before job A ends",
+      body: ["A shop builds its daily sales chart with two jobs. Job B starts at 2:15 and hopes that job A has finished.", "On Black Friday, job A takes 25 minutes, not 10. Job B reads <b>half-written tables</b> and reports success. The boss sees sales drop by 40%, and nobody gets an alert."],
       metrics: { quality: 'silent errors', dataLoss: 'partial day', errors: 9, mttr: '3 hours' },
       scene: {
         entities: {
@@ -863,12 +802,9 @@ const pipelineOrchestration = {
     {
       short: 'DAG & Topo Sort',
       chapter: 'solution',
-      title: 'DAGs & Topological Sort schedule by dependencies, not clocks',
-      body: [
-        'Airflow, Dagster, and dbt model pipelines as a <b>DAG (Directed Acyclic Graph)</b>. <b>Topological Sort</b> (Kahn’s in-degree 0 algorithm) catches illegal cycles before launch, outputs a valid execution order, and runs independent zero-indegree branches (<code>orders</code>, <code>users</code>, <code>refunds</code>) in parallel.',
-        'If extraction fails, downstream Gold tasks stay cleanly in <code>upstream_failed</code> — never reading partial data.',
-      ],
-      changes: ['+ DAG + Topological Sort scheduler', '+ Cycle check & parallel branches', '− Clock-time guessing'],
+      title: "Start each job when its inputs are ready",
+      body: ["Do not guess times. Write down which job needs which. This drawing of jobs and arrows is a <span class=\"term\">DAG</span>: it has no loops.", "A method called <b>topological sort</b> finds a valid order and catches loops before the start. Jobs that do not need each other run together. When one job fails, the jobs after it do not run."],
+      changes: ["+ DAG + Topological Sort scheduler","+ Cycle check &amp; parallel branches","− Clock-time guessing"],
       metrics: { quality: 'verified', dataLoss: '0', errors: 0.5, mttr: '8 min' },
       scene: {
         entities: {
@@ -896,10 +832,8 @@ const pipelineOrchestration = {
     {
       short: 'dbt layers',
       chapter: 'technique',
-      title: 'Structure SQL transforms like software with dbt',
-      body: [
-        'Replace hidden 1,000-line stored procedures with <span class="term">dbt</span> SQL models chained via <code>ref()</code>: <b>staging</b> (renames/types) → <b>intermediate</b> (joins/dedupe) → <b>marts</b> (business KPIs). Every PR builds a CI staging schema and tests contracts before merge.',
-      ],
+      title: "Write data steps as small tested files",
+      body: ["The shop's logic hides in one stored program of 1,000 lines. Nobody dares to change it.", "Split it into small SQL files with the tool <span class=\"term\">dbt</span>. Each file names its inputs with <code>ref()</code>. Staging files clean names and types. Middle files join and remove repeats. Final tables give business numbers. Every code change is tested before merge."],
       metrics: { quality: 'verified', dataLoss: '0', errors: 0.4, mttr: '7 min' },
       scene: {
         entities: {
@@ -922,15 +856,13 @@ const pipelineOrchestration = {
     {
       short: 'Idempotency',
       chapter: 'solution',
-      title: 'Idempotent partitions stop duplicate revenue',
-      body: [
-        'If a task runs plain <code>INSERT INTO daily_kpis</code> and crashes at 60%, retries duplicate rows and inflate revenue. Make tasks <span class="term">idempotent</span>: scope writes to logical date <code>{{ ds }}</code> and run atomic <b>INSERT OVERWRITE</b> (or <code>DELETE + INSERT</code> in one transaction) so reruns yield identical bytes.',
-      ],
+      title: "Running a job twice must give the same result",
+      body: ["A job adds today's rows with <code>INSERT INTO daily_kpis</code> and crashes at 60%. It runs again and adds the same rows. Revenue looks too high.", "Make the job <span class=\"term\">idempotent</span>: a repeat gives the same result. Each run replaces exactly one day, <code>{{ ds }}</code>, in one step, with <b>INSERT OVERWRITE</b> or delete and insert in one transaction."],
       callout: {
         kind: 'insight',
-        text: 'Pass <code>{{ ds }}</code> explicitly; never call <code>NOW()</code> inside ETL SQL.',
+        text: "Pass the date in. Never use <code>NOW()</code> inside the job's SQL.",
       },
-      changes: ['+ Logical date partition overwrite', '− Blind append INSERT'],
+      changes: ["+ Logical date partition overwrite","− Blind append INSERT"],
       metrics: { quality: 'verified', dataLoss: '0', errors: 0.2, mttr: '6 min' },
       scene: {
         entities: {
@@ -953,10 +885,8 @@ const pipelineOrchestration = {
     {
       short: 'Backfills',
       chapter: 'technique',
-      title: 'Throttle 365-day backfills so prod stays fast',
-      body: [
-        'Re-running 365 daily partitions at once saturates warehouse slots and starves today’s live dashboard SLA. Isolate historical <b>backfills</b> inside a capped concurrency pool (e.g., <code>max_active_runs = 4</code>) running newest-first so recent numbers recover immediately.',
-      ],
+      title: "Refill old days slowly",
+      body: ["The team fixes a bug and must redo 365 days. If all days run at once, they use all the capacity. Today's chart is then late.", "Run the old days in a small separate group, for example at most 4 at a time. This is a <span class=\"term\">backfill</span>. Start with the newest days, so recent numbers are right first."],
       metrics: { quality: 'verified', dataLoss: '0', errors: 0.2, mttr: '6 min' },
       scene: {
         entities: {
@@ -979,10 +909,8 @@ const pipelineOrchestration = {
     {
       short: 'Late data',
       chapter: 'problem',
-      title: 'Offline mobile events arrive 14 hours late',
-      body: [
-        'An offline delivery driver uploads 400 package scans 14 hours late — vanishing from yesterday’s dashboard if you only process yesterday once. Re-merge a <b>3-day rolling lookback window</b> (or watermarked event time) to absorb late events cheaply.',
-      ],
+      title: "Some data arrives a day late",
+      body: ["A delivery driver has no network. The phone uploads 400 package scans 14 hours late. If you process yesterday only once, these scans are missing.", "So each run also redoes the last <b>3 days</b>. Late events then appear. This is a <span class=\"term\">lookback window</span>."],
       metrics: { quality: 'guarded 99.8%', dataLoss: '0 (3 d window)', errors: 0.2, mttr: '6 min' },
       scene: {
         entities: {
@@ -1005,11 +933,9 @@ const pipelineOrchestration = {
     {
       short: 'Quality gates',
       chapter: 'technique',
-      title: 'Test data contracts like you test production code',
-      body: [
-        'Run automated data-quality assertions right after Silver and before promoting Gold: <b>not_null</b> primary keys, <b>unique</b> grain checks, <b>accepted_values</b> enums, <b>relationships</b> foreign keys, and <b>freshness</b> (<code>max(loaded_at) &lt; 30m</code>).',
-      ],
-      changes: ['+ Automated dbt / Great Expectations checks'],
+      title: "Test the data, not only the code",
+      body: ["A job can finish and still produce nonsense. So check the data before it moves to the final tables.", "Is each key filled and unique? Is each status an allowed value? Does each order point to a real customer? Is the newest data less than 30 minutes old? Tools run these checks automatically."],
+      changes: ["+ Automated dbt / Great Expectations checks"],
       metrics: { quality: 'guarded 99.9%', dataLoss: '0', errors: 0.2, mttr: '5 min' },
       scene: {
         entities: {
@@ -1032,10 +958,8 @@ const pipelineOrchestration = {
     {
       short: 'Volume drift',
       chapter: 'insight',
-      title: 'Valid schemas can still hide empty tables',
-      body: [
-        'An upstream API returning 0 rows passes every type and null test! Layer <span class="term">statistical anomaly checks</span> comparing today’s row count, null ratio, and revenue sum against a <b>14-day rolling band (±20%)</b>.',
-      ],
+      title: "Also compare with normal days",
+      body: ["A source returns zero rows. Every check on columns passes, because there are no bad rows.", "So compare today with the past. Count rows, empty values and total revenue. Compare each with the last <b>14 days</b>. Alert when a value is more than 20% away. This is an <span class=\"term\">anomaly check</span>."],
       metrics: { quality: 'guarded 99.9%', dataLoss: '0', errors: 0.1, mttr: '5 min' },
       scene: {
         entities: {
@@ -1067,13 +991,11 @@ const pipelineOrchestration = {
     {
       short: 'WAP pattern',
       chapter: 'technique',
-      title: 'Write-Audit-Publish keeps bad runs invisible',
-      body: [
-        'Writing straight to Gold exposes bad runs for 10 minutes before rollback. <span class="term">WAP (Write → Audit → Publish)</span> writes onto an isolated Iceberg branch, audits every contract and anomaly test, and flips the live pointer <b>only when 100% green</b>.',
-      ],
+      title: "Check in private, then publish",
+      body: ["If a job writes straight into the final table, users see bad numbers before you can undo them.", "Write the new data to a hidden copy first. Run all checks on it. Only when every check passes, switch the live table to it. This is <span class=\"term\">Write-Audit-Publish</span>."],
       callout: {
         kind: 'tip',
-        text: 'Failed audits leave yesterday’s clean snapshot visible — zero bad charts.',
+        text: "When a check fails, users still see yesterday's clean data.",
       },
       metrics: { quality: 'guarded 99.9%', dataLoss: '0', errors: 0, mttr: '4 min' },
       scene: {
@@ -1098,10 +1020,8 @@ const pipelineOrchestration = {
     {
       short: 'Retries & DLQ',
       chapter: 'technique',
-      title: 'Backoff retries for flakes, DLQ for poison rows',
-      body: [
-        'Transient vendor 429/503 blips self-heal with <b>exponential backoff retries</b> (1m → 4m → 16m + jitter). Deterministic corrupt rows never recover on retry — quarantine them to a <span class="term">DLQ</span> so 3 poison pills never block 10M clean rows.',
-      ],
+      title: "Retry brief errors and set bad rows aside",
+      body: ["A supplier answers with error 429 or 503 for a moment. Waiting helps. Retry after 1, 4 and 16 minutes, with a little random delay.", "A broken row fails every time, so retrying is useless. Move it to a <span class=\"term\">dead letter queue</span>, a place for failed rows. Then 3 bad rows do not block 10 million good ones."],
       metrics: { quality: 'guarded 99.9%', dataLoss: '0', errors: 0.1, mttr: '5 min' },
       scene: {
         entities: {
@@ -1124,10 +1044,8 @@ const pipelineOrchestration = {
     {
       short: 'SLAs & MTTR',
       chapter: 'tradeoff',
-      title: 'Page on broken SLAs, not every transient retry',
-      body: [
-        'Paging on-call for every transient retry burns teams out. Log retries to Slack and wake a human <i>only</i> when a customer-facing <b>data SLA</b> is threatened (<i>"Gold revenue &gt;45 min late"</i>), attaching a runbook link and owner tag.',
-      ],
+      title: "Wake people only when a promise is at risk",
+      body: ["An alert for every retry wakes people all night, and soon they ignore alerts.", "Write retries to a chat channel. Call a person only when a promise to users is at risk, such as revenue data more than 45 minutes late. This promise is an <span class=\"term\">SLA</span>. Add a link to the repair guide and name the owner."],
       metrics: { quality: 'guarded 99.9%', dataLoss: '0', errors: 0.1, mttr: '5 min' },
       scene: {
         entities: {
@@ -1150,10 +1068,8 @@ const pipelineOrchestration = {
     {
       short: 'Ops recap',
       chapter: 'recap',
-      title: 'Production orchestration in one clean diagram',
-      body: [
-        'Reliable flow: <b>DAG + topological sort</b> → <b>idempotent <code>ds</code> overwrite</b> → <b>WAP branch</b> → <b>contracts &amp; ±20% anomaly checks</b> → <b>atomic Gold publish</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Order by inputs.</b> A job starts when the jobs that it needs have finished.</li><li><b>Make repeats safe.</b> Each run replaces one day, so reruns and backfills cause no duplicates.</li><li><b>Check before you publish.</b> Test the data and compare it with normal days.</li></ul>", "Use a scheduler like this when jobs depend on each other. For one small independent job, a simple timer is enough."],
       metrics: { quality: 'guarded 99.9%', dataLoss: '0', errors: 0, mttr: '5 min' },
       scene: {
         entities: {
@@ -1185,9 +1101,9 @@ const pipelineOrchestration = {
 const piiGovernance = {
   id: 'pii-governance',
   title: 'PII, Masking & Data Lineage',
-  summary: 'Tokenization vaults, column lineage, dynamic masking, LLM redaction, and instant GDPR crypto-shredding across backups.',
+  summary: "Keep personal data in one safe place, hide it elsewhere, and be able to erase it fully.",
   minutes: 6,
-  level: 'intermediate',
+  level: "advanced",
   metrics: ['piiRisk', 'isolation', 'errors', 'quality'],
   legend: [
     ['poison', 'raw PII'],
@@ -1197,20 +1113,18 @@ const piiGovernance = {
     ['req', 'policy check'],
   ],
   goals: [
-    { text: 'Where raw PII leaks silently across logs, BI & LLM traces', step: 0 },
-    { text: 'Tokenization and encrypted PII Vault isolation', step: 1 },
-    { text: 'Crypto-shredding makes GDPR deletes instant across backups', step: 2 },
-    { text: 'Dynamic column masking, RBAC & EU residency isolation', step: 5 },
-    { text: 'LLM redaction proxies, column lineage & SOC 2 audit logs', step: 8 },
+    { text: "Where personal data spreads without anyone noticing", step: 0 },
+    { text: "Replacing real values with stand-ins from a vault", step: 1 },
+    { text: "Erasing a person from all backups by destroying a key", step: 2 },
+    { text: "Showing each role only what it needs, and regional rules", step: 5 },
+    { text: "Cleaning data sent to AI models, tracing columns and records", step: 8 },
   ],
   steps: [
     {
       short: 'PII sprawl',
       chapter: 'problem',
-      title: 'One signup leaks raw emails into 9 systems',
-      body: [
-        'A customer enters their email, phone, and SSN once — minutes later those raw values appear inside debug logs, Sentry crashes, staging DB clones, analytics tables, and <b>LLM prompt traces</b>. One leaked log token or missed backup purge becomes a major breach.',
-      ],
+      title: "One signup copies data into many places",
+      body: ["A customer types their email, phone number and social security number (SSN) once. Minutes later, the raw values appear in logs, crash reports, test databases, report tables and <b>AI prompt logs</b>.", "One leaked log key or forgotten backup can then expose this person. This kind of data is called <span class=\"term\">PII</span>."],
       metrics: { piiRisk: 'raw exposed', isolation: 'weak', errors: 0, quality: 'risky' },
       scene: {
         entities: {
@@ -1230,11 +1144,9 @@ const piiGovernance = {
     {
       short: 'Tokenize',
       chapter: 'solution',
-      title: 'Lock real PII in a vault, share tokens everywhere else',
-      body: [
-        'Lock raw sensitive fields inside one KMS-encrypted <span class="term">PII Vault</span> in a restricted VPC, and emit opaque surrogate tokens (<code>usr_tok_81f2</code>) into Kafka, BI, staging, and LLMs. Analytics joins still work with <b>zero raw PII exposure</b>.',
-      ],
-      changes: ['+ Encrypted PII Vault (isolated VPC)', '+ Redact / tokenize ingest proxy'],
+      title: "Keep real values in one place only",
+      body: ["Store the real values in one encrypted <span class=\"term\">PII Vault</span> inside a closed network. Everywhere else, use a random stand-in such as <code>usr_tok_81f2</code>.", "Reports can still join records by this stand-in. But they never see a real email or number. Replace the values as data enters."],
+      changes: ["+ Encrypted PII Vault (isolated VPC)","+ Redact / tokenize ingest proxy"],
       metrics: { piiRisk: 'tokenized', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1259,16 +1171,13 @@ const piiGovernance = {
     {
       short: 'Crypto-shred',
       chapter: 'solution',
-      title: 'Crypto-shredding simplifies GDPR deletes',
-      body: [
-        'Hunting through 400 immutable S3 backups to erase one user is slow and error-prone. Encrypt each user’s vault record with a unique <b>per-user DEK</b> wrapped in KMS.',
-        'Keep the wrapped keys in a separate store, outside long-lived backups. <b>Destroy the key</b> (<span class="term">crypto-shredding</span>): erasure is complete when every key copy is gone. Delete plaintext copies.',
-      ],
+      title: "Erase a person by destroying their key",
+      body: ["A customer asks you to delete their data. Copies sit in 400 backups that cannot be changed.", "Encrypt each person's record with their own key, and protect that key with a key service. Keep these locked keys outside long-lived backups. Destroy the key, and the data is unreadable. This is <span class=\"term\">crypto-shredding</span>. It is complete only when every key copy is gone."],
       callout: {
         kind: 'insight',
-        text: 'Keep tax-ledger totals under opaque tokens while shredding the identity key.',
+        text: "Delete plain copies too. Tax totals can stay under stand-ins.",
       },
-      changes: ['+ Per-user DEK in KMS', '+ One-call GDPR key shred'],
+      changes: ["+ Per-user DEK in KMS","+ One-call GDPR key shred"],
       metrics: { piiRisk: 'none', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1290,10 +1199,8 @@ const piiGovernance = {
     {
       short: 'Classification',
       chapter: 'setup',
-      title: 'Classify columns automatically at ingest',
-      body: [
-        'Spreadsheet classifications drift immediately. Run regex + NER scanners at schema registration to auto-tag every column (<code>PUBLIC</code>, <code>INTERNAL</code>, <code>CONFIDENTIAL</code>, <code>RESTRICTED_PII</code>) so masking, TTLs, and LLM redaction policies attach automatically on day one.',
-      ],
+      title: "Label each column automatically",
+      body: ["Someone keeps a spreadsheet of sensitive columns. It is wrong within weeks.", "Instead, scan each new table when it is registered. Pattern rules and name detection tag every column: public, internal, confidential or restricted personal data. Hiding rules, expiry times and AI cleaning then apply from the first day."],
       metrics: { piiRisk: 'masked', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1316,10 +1223,8 @@ const piiGovernance = {
     {
       short: 'Hash vs enc',
       chapter: 'tradeoff',
-      title: 'Hashing vs encryption vs vault tokenization',
-      body: [
-        'For one-way dedupe/joins, use a <b>keyed hash</b> (HMAC-SHA-256) with the key in a KMS; the result is still personal data. Use <b>format-preserving encryption (FPE)</b> for legacy fixed-width fields. Choose <b>vault tokens + per-user DEK</b> for maximum isolation and instant GDPR shredding.',
-      ],
+      title: "Pick the protection that fits the need",
+      body: ["To match records without showing values, use a <b>keyed hash</b>, a fingerprint made with a secret key. The result is still personal data.", "For old systems that need a fixed format, use <b>format-preserving encryption</b>: the output looks like the input. For the strongest separation and easy erasure, use vault stand-ins with one key per person."],
       metrics: { piiRisk: 'tokenized', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1349,10 +1254,8 @@ const piiGovernance = {
     {
       short: 'Dynamic mask',
       chapter: 'technique',
-      title: 'Dynamic column masking tailors views by role',
-      body: [
-        'Stop duplicating 5 copies of <code>customers</code>. <span class="term">Dynamic column masking</span> evaluates RBAC roles at read time: <b>Analytics</b> gets <code>NULL</code>, <b>Support</b> sees <code>j***@acme.com</code> to verify callers, and audited <b>Billing</b> reads raw values under short-lived credentials.',
-      ],
+      title: "Show each role only what it needs",
+      body: ["The team keeps five copies of the customer table, one per team. Keep one table, and hide values when someone reads it. This is <span class=\"term\">dynamic column masking</span>.", "Analysts see nothing in the column. Support staff see <code>j***@acme.com</code> to check a caller. Billing staff see the real value, with short-lived access that is recorded."],
       metrics: { piiRisk: 'masked', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1378,10 +1281,8 @@ const piiGovernance = {
     {
       short: 'Row security',
       chapter: 'technique',
-      title: 'Row-level security & regional residency pinning',
-      body: [
-        'Enterprise contracts prohibit cross-tenant leaks and some contracts or national rules keep health or payroll data inside <code>eu-central-1</code>. Enforce <b>Row-Level Security</b> (<code>tenant_id = current_tenant()</code>) natively in the engine and pin storage + compute inside regional VPCs.',
-      ],
+      title: "Limit rows by customer and by region",
+      body: ["A business customer requires that no other customer sees their rows. Some contracts or national laws also keep health or payroll data in one region, such as <code>eu-central-1</code>.", "Let the database filter rows by customer, with <b>row-level security</b>. Keep storage and processing inside the required region."],
       metrics: { piiRisk: 'masked', isolation: 'dedicated', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1406,10 +1307,8 @@ const piiGovernance = {
     {
       short: 'LLM redaction',
       chapter: 'problem',
-      title: 'RAG & prompt logs quietly ingest unredacted secrets',
-      body: [
-        'AI chat flows introduce a sneaky leak vector: users paste SSNs, contracts, and API keys into prompts that get baked permanently into <b>vector embeddings</b>, third-party LLM vendor logs, and human evaluation queues where deletion is painful.',
-      ],
+      title: "AI chats can collect secrets",
+      body: ["A user pastes an SSN, a contract and an API key into an AI chat.", "The text can be turned into stored search data, called <span class=\"term\">embeddings</span>. It can also stay in the AI supplier's logs and in review queues. Deleting it there is hard."],
       metrics: { piiRisk: 'high (LLM)', isolation: 'weak', errors: 0, quality: 'risky' },
       scene: {
         entities: {
@@ -1432,11 +1331,9 @@ const piiGovernance = {
     {
       short: 'Prompt guard',
       chapter: 'technique',
-      title: 'Scrub PII at the AI gateway before calling the model',
-      body: [
-        'Insert a deterministic <span class="term">redaction proxy</span> before every LLM call and RAG embedder. Replace detected emails, SSNs, and secrets with placeholders (<code>[EMAIL_1]</code>), send clean text to the model, and re-hydrate authorized values only at the user’s UI edge.',
-      ],
-      changes: ['+ AI Gateway PII scrubber', '+ Zero-retention eval logging'],
+      title: "Clean text before it reaches the model",
+      body: ["Put a filter in front of every AI model call and search indexer. It finds emails, SSNs and secrets and replaces them with marks such as <code>[EMAIL_1]</code>. This is a <span class=\"term\">redaction proxy</span>.", "The model sees only clean text. Put real values back only on the screen of a user who may see them."],
+      changes: ["+ AI Gateway PII scrubber","+ Zero-retention eval logging"],
       metrics: { piiRisk: 'none', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1460,10 +1357,8 @@ const piiGovernance = {
     {
       short: 'Lineage graph',
       chapter: 'insight',
-      title: 'Column-level lineage traces every downstream impact',
-      body: [
-        'When a privacy officer asks which dashboards and ML models touch <code>users.ssn</code>, grepping takes weeks. Automated <span class="term">column-level lineage</span> (OpenLineage, dbt, DataHub) parses SQL ASTs and job runs to build the live blast-radius graph automatically.',
-      ],
+      title: "Know where each column travels",
+      body: ["A privacy officer asks which dashboards and AI models use <code>users.ssn</code>. Searching the code takes weeks.", "Tools can read every query and job and draw the path of each column. This map is called <span class=\"term\">column-level lineage</span>. It shows at once what a change will affect."],
       metrics: { piiRisk: 'none', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1489,10 +1384,8 @@ const piiGovernance = {
     {
       short: 'Audit & TTL',
       chapter: 'technique',
-      title: 'Immutable audit logs & automated retention TTLs',
-      body: [
-        'SOC 2 and HIPAA audits expect a record of who unmasked customer #42, when, and why. Pipe every vault read to an append-only <b>WORM audit log</b>, and automate retention TTLs (90 d logs, 7 y ledgers) — data purged can never leak.',
-      ],
+      title: "Record access and delete old data",
+      body: ["Auditors, for rules such as SOC 2 and HIPAA, ask who saw customer #42, when and why.", "Write every vault read to a log that nobody can change. It is an <span class=\"term\">audit log</span>. Also delete data automatically when its time ends: logs after 90 days, money records after 7 years. Deleted data cannot leak."],
       metrics: { piiRisk: 'none', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1518,10 +1411,8 @@ const piiGovernance = {
     {
       short: 'Gov recap',
       chapter: 'recap',
-      title: 'Zero-trust data governance end to end',
-      body: [
-        'Bake privacy into plumbing: <b>auto-tag PII</b> → <b>tokenize + per-user DEK vault</b> → <b>dynamic masking / LLM scrub</b> → <b>column lineage + WORM audit</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>One home for real data.</b> Keep it in a vault, and use stand-ins everywhere else.</li><li><b>Show less.</b> Hide columns by role and clean text before AI models see it.</li><li><b>Prove and erase.</b> Record access, trace columns, and destroy keys to delete.</li></ul>", "Use this when you store personal data, and design it early. A full vault can be too much for data that identifies nobody."],
       metrics: { piiRisk: 'none', isolation: 'strict', errors: 0, quality: 'verified' },
       scene: {
         entities: {
@@ -1553,9 +1444,9 @@ const piiGovernance = {
 const realtimeAnalytics = {
   id: 'realtime-analytics',
   title: 'Real-Time Analytics (OLAP)',
-  summary: 'Columnar codecs, ClickHouse MergeTree & rollups, HyperLogLog, embedded DuckDB OLAP, and a shared Semantic Layer.',
+  summary: "Answer large report questions in moments, without slowing the database that takes orders.",
   minutes: 6,
-  level: 'intermediate',
+  level: "intermediate",
   metrics: ['p95', 'scanCost', 'syncLag', 'dbLoad'],
   legend: [
     ['write', 'event stream'],
@@ -1565,20 +1456,18 @@ const realtimeAnalytics = {
     ['poison', 'high-card OOM'],
   ],
   goals: [
-    { text: 'Row storage (OLTP) vs columnar storage (OLAP)', step: 0 },
-    { text: 'Columnar codecs + ClickHouse MergeTree vs row OLTP', step: 1 },
-    { text: 'Micro-batch inserts & sparse ORDER BY keys', step: 3 },
-    { text: 'Materialized rollups & HyperLogLog approximate counts', step: 6 },
-    { text: 'DuckDB embedded OLAP & Semantic Layer shared metrics', step: 10 },
+    { text: "Storing by row compared with storing by column", step: 0 },
+    { text: "Why column storage with ClickHouse reads far less", step: 1 },
+    { text: "Inserting in groups and choosing the sort key", step: 3 },
+    { text: "Ready-made totals and estimated counts of users", step: 6 },
+    { text: "A small in-program database and shared metric names", step: 10 },
   ],
   steps: [
     {
       short: 'Row DB stall',
       chapter: 'problem',
-      title: 'One dashboard refresh freezes live checkout',
-      body: [
-        'Row-oriented Postgres packs all columns of one order onto 8 KB heap pages — great for 0.8 ms PK reads, terrible when one <code>GROUP BY</code> drags 30 unused columns across 50M rows, spiking CPU to <b>96%</b> and stalling live checkout.',
-      ],
+      title: "One report slows down checkout",
+      body: ["A shop uses Postgres for orders. Someone opens a sales chart, and buying becomes slow.", "Postgres stores each row together on a page of 8 KB. That is fast to find one order. But a sum over 50 million rows also reads 30 columns that it does not need. CPU reaches <b>96%</b>."],
       metrics: { p95: 9200, scanCost: '400 GB full', syncLag: '0 ms', dbLoad: 96 },
       scene: {
         entities: {
@@ -1599,11 +1488,9 @@ const realtimeAnalytics = {
     {
       short: 'Columnar OLAP',
       chapter: 'solution',
-      title: 'Stream events into columnar ClickHouse / Pinot',
-      body: [
-        'Stream events through Kafka into columnar <b>ClickHouse / Pinot / Druid</b>. <b>Columnar codecs</b> (Dictionary, RLE, Delta + ZSTD/LZ4) compress data <b>10× tighter</b>, and vectorized <b>SIMD</b> scans read only needed columns in <b>~110 ms</b> with near-zero Postgres load.',
-      ],
-      changes: ['+ Kafka → ClickHouse OLAP pipeline', '− Analytics queries on Prod OLTP'],
+      title: "Copy events into a column database",
+      body: ["Send each change through Kafka into a database that stores <b>columns</b> together, such as <span class=\"term\">ClickHouse</span>. Reports go there, not to Postgres.", "A query reads only the needed columns. Similar values sit together, so they compress about <b>10 times</b> smaller. The chart now takes about <b>110 ms</b>, with almost no load on Postgres."],
+      changes: ["+ Kafka → ClickHouse OLAP pipeline","− Analytics queries on Prod OLTP"],
       metrics: { p95: 110, scanCost: '240 MB pruned', syncLag: '2 s', dbLoad: 14 },
       scene: {
         entities: {
@@ -1636,10 +1523,8 @@ const realtimeAnalytics = {
     {
       short: 'OLTP vs OLAP',
       chapter: 'insight',
-      title: 'Two storage engines, two completely different jobs',
-      body: [
-        'Neither engine replaces the other: Postgres owns high-concurrency ACID point lookups and updates, while ClickHouse serves rebuildable append-heavy analytical projections over millions to trillions of rows.',
-      ],
+      title: "Two databases for two different jobs",
+      body: ["Should ClickHouse replace Postgres? No.", "Postgres handles many small reads and updates at once, with safe transactions. It remains the true record. ClickHouse keeps a copy for large questions, over millions to trillions of rows. It mostly adds rows, and you can rebuild it from the source."],
       metrics: { p95: 110, scanCost: '240 MB pruned', syncLag: '2 s', dbLoad: 14 },
       scene: {
         entities: {
@@ -1665,13 +1550,11 @@ const realtimeAnalytics = {
     {
       short: 'Ingest batch',
       chapter: 'problem',
-      title: 'Why inserting 1 row at a time crashes ClickHouse',
-      body: [
-        'Every <code>INSERT</code> into ClickHouse creates a new immutable <b>data part</b> on disk. Firing 2,000 tiny 1-row inserts/sec throws <code>Too many parts!</code> and rejects writes — <b>micro-batch 5k–50k rows</b> via Kafka or async inserts every 1–2 s.',
-      ],
+      title: "Send rows in groups, not one by one",
+      body: ["The shop sends 2,000 single-row inserts each second. ClickHouse answers <code>Too many parts!</code> and rejects writes.", "Each insert creates a new file set on disk, called a <span class=\"term\">data part</span>. So collect <b>5,000 to 50,000 rows</b> per insert, through Kafka. Or let ClickHouse collect them for 1 or 2 seconds."],
       callout: {
         kind: 'warn',
-        text: 'Never call ClickHouse INSERT per HTTP request; buffer through Kafka or async inserts.',
+        text: "Never insert once for each web request.",
       },
       metrics: { p95: 95, scanCost: '220 MB pruned', syncLag: '2 s', dbLoad: 14 },
       scene: {
@@ -1693,10 +1576,8 @@ const realtimeAnalytics = {
     {
       short: 'Sort key',
       chapter: 'technique',
-      title: 'Sparse ORDER BY keys skip 99.9% of granules',
-      body: [
-        'Unlike Postgres B-Trees indexing every row, ClickHouse’s sparse sorting key stores <b>1 mark per 8,192 rows</b> — fitting billions of rows into MBs of RAM. Lead <code>ORDER BY (tenant_id, toDate(ts), country)</code> with your always-filtered dashboard key.',
-      ],
+      title: "Sort by the field that you always filter",
+      body: ["Each shop owner sees only their own data. How does the database skip the rest?", "ClickHouse sorts rows by a key. It notes one mark per <b>8,192 rows</b>, so the index stays very small. This is a <span class=\"term\">sparse index</span>. Put the field that you always filter first: <code>ORDER BY (tenant_id, toDate(ts), country)</code>."],
       metrics: { p95: 62, scanCost: '18 MB pruned', syncLag: '2 s', dbLoad: 12 },
       scene: {
         entities: {
@@ -1718,10 +1599,8 @@ const realtimeAnalytics = {
     {
       short: 'MergeTree',
       chapter: 'technique',
-      title: 'MergeTree compaction & handling CDC updates',
-      body: [
-        'ClickHouse’s <span class="term">MergeTree</span> continuously merges sorted parts in the background like an LSM-tree. Pair CDC streams with <b><code>ReplacingMergeTree(version, is_deleted)</code></b>, with version = the source LSN (log position), so deletes apply too. Query with <code>FINAL</code>.',
-      ],
+      title: "Apply updates by merging files",
+      body: ["ClickHouse merges its sorted files in the background. Its table type is called <span class=\"term\">MergeTree</span>. But what if an order changes?", "Use <code>ReplacingMergeTree(version, is_deleted)</code>. Set the version to the log position from the source. A newer row replaces the older one, and deletes work too. Add <code>FINAL</code> to queries to see the correct result."],
       metrics: { p95: 62, scanCost: '18 MB pruned', syncLag: '2 s', dbLoad: 12 },
       scene: {
         entities: {
@@ -1744,11 +1623,9 @@ const realtimeAnalytics = {
     {
       short: 'Rollups',
       chapter: 'solution',
-      title: 'Pre-aggregate hot windows with materialized views',
-      body: [
-        'An <code>AggregatingMergeTree</code> materialized view updates totals at insert time, serving dashboards from 40 KB rows in <b>~22 ms</b>. It counts every inserted row, so a CDC update counts twice. Feed it append-only events; for updated rows, send sign/delta rows or use a refreshable view over <code>FINAL</code>.',
-      ],
-      changes: ['+ Incremental hourly/daily rollup MV'],
+      title: "Prepare the totals in advance",
+      body: ["A chart that adds up raw rows at each view repeats the same work.", "A <span class=\"term\">materialized view</span> updates totals when rows arrive. The chart reads small ready rows in about <b>22 ms</b>. But it counts every inserted row, so an updated order counts twice. Feed it rows that are only added. For changing rows, send correction rows instead."],
+      changes: ["+ Incremental hourly/daily rollup MV"],
       metrics: { p95: 22, scanCost: '40 KB rollup', syncLag: '2 s', dbLoad: 10 },
       scene: {
         entities: {
@@ -1769,13 +1646,11 @@ const realtimeAnalytics = {
     {
       short: 'Approx counts',
       chapter: 'technique',
-      title: 'HyperLogLog counts unique users in kilobytes',
-      body: [
-        'Exact <code>COUNT(DISTINCT user_id)</code> across 10B events holds every seen ID in RAM (tens of GBs). <span class="term">HyperLogLog</span> (Redis <code>PFCOUNT</code>, ClickHouse <code>uniqCombined()</code>) estimates uniques cheaply: Redis uses about <b>12 KB (0.81% standard error)</b>, ClickHouse up to about 96 KB — and sketches merge cheaply across hours and days.',
-      ],
+      title: "Estimate unique users with little memory",
+      body: ["How many different users visited? An exact count over 10 billion events keeps every id in memory, tens of GB.", "<span class=\"term\">HyperLogLog</span> estimates the count. In Redis it uses about <b>12 KB</b>, with an error of about 0.81%. ClickHouse uses up to about 96 KB. You can merge results from hours into days."],
       callout: {
         kind: 'tip',
-        text: 'Use HLL for analytics; keep exact counts strictly for billing invoices.',
+        text: "Use exact counts for bills.",
       },
       metrics: { p95: 18, scanCost: '≤96 KB sketch', syncLag: '2 s', dbLoad: 8 },
       scene: {
@@ -1799,10 +1674,8 @@ const realtimeAnalytics = {
     {
       short: 'High card trap',
       chapter: 'problem',
-      title: 'Unbounded GROUP BY keys blow up OLAP RAM',
-      body: [
-        'Letting users run <code>GROUP BY request_id, full_url</code> creates 100M hash buckets in RAM and OOMs shared nodes. Enforce per-tenant quotas (<code>max_execution_time=5s</code>, <code>max_memory_usage</code>), a 30 s <b>Redis cache</b> for hot refreshes, and a dedicated replica for heavy ad-hoc BI.',
-      ],
+      title: "Limit what one query may use",
+      body: ["A user groups results by request id. That makes 100 million groups in memory, and the server runs out.", "Give each customer limits, such as <code>max_execution_time=5s</code> and <code>max_memory_usage</code>. Keep popular results for 30 seconds in a Redis cache. Send large one-off questions to a separate copy of the database."],
       metrics: { p95: 4800, scanCost: 'OOM risk', syncLag: '2 s', dbLoad: 92 },
       scene: {
         entities: {
@@ -1823,10 +1696,8 @@ const realtimeAnalytics = {
     {
       short: 'Hot/cold tier',
       chapter: 'technique',
-      title: 'NVMe SSD for hot 30 d, cheap S3 for 365 d history',
-      body: [
-        '95% of chart refreshes read only the last 7–30 days. Serve hot partitions from fast <b>NVMe SSDs</b> (22 ms), and auto-tier older partitions (31–365+ d) to cheap <b>S3 object storage</b> (~10× cheaper) via TTL rules with identical SQL.',
-      ],
+      title: "Keep new data fast and old data cheap",
+      body: ["Most chart views, 95%, read only the last 7 to 30 days.", "So keep recent data on fast <b>SSD</b> disks. Move older data automatically to <b>object storage</b>, cheap file storage such as S3, which costs about 10 times less. The queries stay the same."],
       metrics: { p95: 25, scanCost: '40 KB rollup', syncLag: '2 s', dbLoad: 12 },
       scene: {
         entities: {
@@ -1851,11 +1722,8 @@ const realtimeAnalytics = {
     {
       short: 'DuckDB & Metrics',
       chapter: 'technique',
-      title: 'Embedded DuckDB OLAP & a shared Semantic Layer',
-      body: [
-        'Don’t stand up a distributed cluster for &lt;100 GB datasets: <b>DuckDB</b> runs vectorized columnar OLAP <i>in-process</i> straight over local or S3 Parquet in milliseconds (Python, CLI, serverless workers).',
-        'Layer a <b>Semantic Layer</b> (dbt MetricFlow, Cube) on top: define <code>net_revenue</code> once in version-controlled code so BI charts, notebooks, and AI agents always agree on metric SQL.',
-      ],
+      title: "Use a small tool for small data",
+      body: ["For data under 100 GB, a server cluster is too much. <span class=\"term\">DuckDB</span> runs inside your own program and reads column files in milliseconds.", "Another problem: two charts calculate revenue differently. Define each number, such as <code>net_revenue</code>, once in code. This shared list is a <b>semantic layer</b>. Charts and notebooks then agree."],
       metrics: { p95: 35, scanCost: 'Parquet direct', syncLag: '0 s (in-proc)', dbLoad: 8 },
       scene: {
         entities: {
@@ -1880,10 +1748,8 @@ const realtimeAnalytics = {
     {
       short: 'OLAP recap',
       chapter: 'recap',
-      title: 'The complete real-time analytics blueprint',
-      body: [
-        '<b>OLTP</b> (Postgres) → <b>CDC + Kafka batches</b> → <b>ClickHouse MergeTree</b> (columnar codecs, rollups, HLL, S3 tiering) or embedded <b>DuckDB</b> for &lt;100 GB, unified behind one <b>Semantic Layer</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Split the work.</b> Postgres takes orders, and a column database answers large questions.</li><li><b>Prepare for speed.</b> Insert in groups, sort by your filter, and keep ready totals.</li><li><b>Agree on numbers.</b> Define each metric once and use it everywhere.</li></ul>", "Use this when reports scan millions of rows. For small data, DuckDB or your normal database is enough."],
       metrics: { p95: 22, scanCost: '40 KB rollup', syncLag: '2 s', dbLoad: 10 },
       scene: {
         entities: {

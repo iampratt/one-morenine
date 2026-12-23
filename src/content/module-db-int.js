@@ -26,9 +26,9 @@ export const DB_INT_MODULE = {
 const dbBtreeLsm = L(
   'db-btree-lsm',
   'Storage Engines: WAL, B-Tree & LSM',
-  'WAL + fsync group commit + checkpoints, B+Tree pages & splits, LSM sequential writes with Skip List MemTables, SSTables, Bloom/Cuckoo filters, compaction backlog, and row vs column stores.',
+  "Learn how two kinds of storage engine write data, survive crashes and trade read speed for write speed.",
   7,
-  'intermediate',
+  "intermediate",
   ['diskPattern', 'p95', 'writes', 'reads'],
   [
     ['req', 'point / range read'],
@@ -38,21 +38,18 @@ const dbBtreeLsm = L(
     ['msg', 'background compaction'],
   ],
   [
-    { text: 'Random page writes vs sequential append-only logs', step: 0 },
-    { text: 'B-Tree in-place pages vs LSM MemTable + SSTables', step: 1 },
-    { text: 'WAL group commit & checkpoints guarantee crash durability', step: 2 },
-    { text: 'Skip List MemTable, Bloom/Cuckoo filters & compaction stalls', step: 5 },
-    { text: 'Row vs column store layout dictates OLTP vs OLAP speed', step: 10 },
+    { text: "Random page writes against adding at the end", step: 0 },
+    { text: "Change pages in place, or write new sorted files", step: 1 },
+    { text: "How a log and checkpoints survive a crash", step: 2 },
+    { text: "The sorted memory list, filters and merge delays", step: 5 },
+    { text: "Why row and column layouts suit different work", step: 10 },
   ],
   [
     {
       short: 'I/O physics',
       chapter: 'setup',
-      title: 'Storage engines are shaped by random vs sequential disk I/O',
-      body: [
-        'Storage engines trade off <b>read, write, and space overhead</b> around one physics rule: random 8–16 KB writes trigger SSD garbage collection and controller overhead, while sequential appends fly.',
-        'That splits engines into <b>update-in-place B+Trees</b> (Postgres, InnoDB) and <b>append-only LSM-Trees</b> (RocksDB, Cassandra, ScyllaDB).',
-      ],
+      title: "Writing in order is cheaper than writing anywhere",
+      body: ["A shop's database saves millions of changes. Writing 8–16 KB pages at random places makes an SSD do much hidden cleanup. Adding data at the end of a file is far faster.", "So there are two designs. Postgres and InnoDB <b>change pages in place</b>, using a B+tree. RocksDB and Cassandra only <b>add new data</b>, using an LSM-tree."],
       metrics: { diskPattern: 'random vs seq', p95: 8, writes: 25000, reads: 70000 },
       scene: {
         entities: {
@@ -79,14 +76,11 @@ const dbBtreeLsm = L(
     {
       short: 'B-Tree vs LSM',
       chapter: 'insight',
-      title: 'In-place pages (great reads) vs MemTable + SSTables (blazing writes)',
-      body: [
-        '<b>B+Tree</b> mutates 8–16 KB pages in place: 3–4 hop lookups and steady p99 reads, but scattered updates rewrite whole pages.',
-        '<b>LSM-Tree</b> writes to a sequential <b>WAL</b> + RAM <b>MemTable</b>, flushing sorted immutable <b>SSTables</b> merged later by compaction.',
-      ],
+      title: "Fast reads or fast writes",
+      body: ["A <span class=\"term\">B+tree</span> keeps data sorted in pages and changes them in place. It finds a row in 3–4 steps, but scattered updates rewrite whole pages.", "An <span class=\"term\">LSM-tree</span> first writes to a log and to memory. Later it saves sorted files and merges them. Writes are fast, but reads may check several files."],
       callout: {
         kind: 'insight',
-        text: 'RUM Conjecture: optimize any two of Read, Update (write), or Memory overhead — never all three.',
+        text: "You cannot make reading, writing and space all cheap at once.",
       },
       metrics: { diskPattern: 'all sequential', p95: 5, writes: 140000, reads: 65000 },
       scene: {
@@ -123,11 +117,8 @@ const dbBtreeLsm = L(
     {
       short: 'WAL & fsync',
       chapter: 'technique',
-      title: 'WAL + group commit + checkpoints guarantee crash recovery',
-      body: [
-        'Before modifying any B+Tree page, engines append sequentially to a <b>WAL (Write-Ahead Log)</b>. <b>Group commit</b> batches concurrent transactions into a single <code>fdatasync()</code>, turning ~1k (on a disk with 1 ms fsync) into 50k+ durable tx/s.',
-        'Periodic <b>checkpoints</b> flush dirty RAM pages to disk and record a safe log position. Crash recovery then replays only the work since the last checkpoint (seconds to minutes).',
-      ],
+      title: "A log keeps saved data safe",
+      body: ["Before the database changes a page in memory, it adds the change to a <span class=\"term\">write-ahead log</span> on disk. Many transactions share one flush. This raises about 1k safe orders a second to 50k+, with 1 ms per flush.", "Now and then, a <b>checkpoint</b> writes changed pages and notes the log position. After a crash, only the later part is replayed, in seconds to minutes."],
       metrics: { diskPattern: 'seq WAL + ckpt', p95: 3, writes: 64000, reads: 95000 },
       scene: {
         entities: {
@@ -153,16 +144,13 @@ const dbBtreeLsm = L(
     {
       short: 'B+Tree splits',
       chapter: 'problem',
-      title: 'B+Tree pages give 3–4 hop reads — random keys split pages',
-      body: [
-        'With ~500 keys per <b>8–16 KB page</b>, 4 levels index 100M+ rows (top levels stay pinned in RAM), and linked leaf pointers speed ordered range scans.',
-        'Insert random UUID v4 keys into a full leaf and it <b>splits</b> (~69% average fill), rewriting parent + WAL. Prefer time-ordered <b>UUID v7 / bigserial</b>.',
-      ],
+      title: "Random keys split pages",
+      body: ["With about 500 keys in a page, 4 levels can index 100M+ rows. The shop uses random IDs (UUID v4) as keys. New rows land in pages that are already full, so a page <b>splits</b> into two.", "Pages end up about 69% full, with extra writes. Use keys that rise with time, such as UUID v7 or <code>bigserial</code>."],
       callout: {
         kind: 'warn',
-        text: 'Random UUID v4 PKs trash buffer caches with constant splits; use UUID v7 or bigserial.',
+        text: "Random keys make constant splits and waste memory.",
       },
-      changes: ['~ Leaf page full (100%)', '+ Split into 2 half-empty pages', '~ Parent node updated + WAL'],
+      changes: ["~ A full page","+ It splits into 2 half-empty pages","~ The parent page and the log change too"],
       metrics: { diskPattern: 'random splits', p95: 28, writes: 9000, reads: 72000 },
       scene: {
         entities: {
@@ -192,12 +180,9 @@ const dbBtreeLsm = L(
     {
       short: 'Fillfactor',
       chapter: 'technique',
-      title: 'Tune fillfactor (70–90%) to leave headroom for updates & inserts',
-      body: [
-        'Default heap pages pack to <b>100%</b>, causing updates to spill and break HOT chains. Setting <code>fillfactor = 80</code> keeps 20% headroom so updates stay in-page — trading disk for stable write p99.',
-        'Without slack, a <b>100-byte update</b> dirties an 8 KB heap page, WAL full-page image, and secondary index pages: <b>10×–100× write amplification</b>.',
-      ],
-      changes: ['~ Heap fillfactor: 100 → 80', '+ 20% slack per 8 KB page', '+ Fewer splits + more HOT updates'],
+      title: "Leave free space in pages for updates",
+      body: ["Postgres table pages are filled to <b>100%</b> by default. An update then puts the new row version in another page, and indexes must change too.", "Set <code>fillfactor</code> to 70–90%. With 80, 20% stays free for updates in the same page. Without it, a 100-byte change can cause 10–100 times more bytes to be written."],
+      changes: ["~ Fill factor: 100 → 80","+ 20% free space in each page","+ Fewer splits and more updates in the same page"],
       metrics: { diskPattern: 'random (buffered)', p95: 9, writes: 24000, reads: 88000 },
       scene: {
         entities: {
@@ -222,12 +207,9 @@ const dbBtreeLsm = L(
     {
       short: 'Skip List Mem',
       chapter: 'solution',
-      title: 'LSM writes: sequential WAL + Skip List MemTable',
-      body: [
-        'LSM-Trees append sequentially to a durable <b>WAL</b> and insert into a RAM <b>MemTable</b> — usually a <b>Skip List</b> (layered probabilistic linked list giving O(log n) sorted inserts/scans with lock-free CAS and zero complex tree rotations).',
-        'No random disk seeks or page splits on the write path — write throughput jumps <b>5×–10×</b>.',
-      ],
-      changes: ['+ Sequential WAL append', '+ Skip List MemTable (lock-free)', '- Zero random disk seeks'],
+      title: "An LSM-tree writes to a log and memory",
+      body: ["The shop's click data arrives very fast. The engine adds each change to a log and puts it in a sorted list in memory, the <span class=\"term\">MemTable</span>.", "The list is often a skip list, a sorted list with shortcuts. No page on disk is changed, so writes can be 5–10 times faster."],
+      changes: ["+ Add to the log","+ A sorted list in memory","− No random disk writes"],
       metrics: { diskPattern: 'all sequential', p95: 2, writes: 165000, reads: 50000 },
       scene: {
         entities: {
@@ -252,11 +234,8 @@ const dbBtreeLsm = L(
     {
       short: 'SSTable flush',
       chapter: 'technique',
-      title: 'Flush frozen MemTables into immutable, sorted SSTables',
-      body: [
-        'At ~64 MB, the active MemTable freezes and flushes sequentially to disk as an immutable, LZ4/Zstd-compressed sorted <b>SSTable</b>.',
-        'Updates append a newer sequence number; deletes append a <b>tombstone</b> marker — never mutating old files.',
-      ],
+      title: "Full memory lists become sorted files",
+      body: ["At about 64 MB, the MemTable is frozen and written to disk in one go, compressed. This file is an <span class=\"term\">SSTable</span>. It never changes.", "An update writes a newer version in a later file. A delete writes a marker, called a <b>tombstone</b>. The old data stays until files are merged."],
       metrics: { diskPattern: 'all sequential', p95: 4, writes: 145000, reads: 48000 },
       scene: {
         entities: {
@@ -280,16 +259,13 @@ const dbBtreeLsm = L(
     {
       short: 'Bloom/Cuckoo',
       chapter: 'solution',
-      title: 'Bloom & Cuckoo filters skip missing SSTables',
-      body: [
-        'Each SSTable carries an in-memory <b>Bloom filter</b> (~10 bits/key → ~1% false positive, <b>0% false negative</b>): if it says “NO,” skip the SSD read completely.',
-        'Need deletes without rebuilding the filter? A <b>Cuckoo filter</b> stores compact fingerprints in bucket slots, supporting deletions and tighter space at low false-positive rates.',
-      ],
+      title: "A small filter skips files that lack the key",
+      body: ["To find one key, the engine might check many files. Each file has a <span class=\"term\">Bloom filter</span> in memory. It answers \"not here\" or \"maybe here\". A \"no\" is always right.", "With about 10 bits per key, \"maybe\" is wrong about 1% of the time. A Cuckoo filter is similar and can also remove keys."],
       callout: {
         kind: 'tip',
-        text: '10 bits/key lets 100M keys sit in ~120 MB RAM and skip 99% of wasted SSTable reads.',
+        text: "100M keys need about 120 MB of memory for such filters.",
       },
-      changes: ['+ Per-SSTable Bloom / Cuckoo filter', '- 99% of missing-key I/O skipped', '+ Fence pointers locate block'],
+      changes: ["+ A filter for each file","− 99% of useless reads for missing keys","+ An index to find the block in the file"],
       metrics: { diskPattern: 'all sequential', p95: 5, writes: 140000, reads: 82000 },
       scene: {
         entities: {
@@ -313,11 +289,8 @@ const dbBtreeLsm = L(
     {
       short: 'Compaction',
       chapter: 'tradeoff',
-      title: 'Leveled (RocksDB) vs Size-Tiered (Cassandra) compaction',
-      body: [
-        '<b>Leveled</b> (RocksDB): 10× disjoint levels — fast reads, ~1.1× space amp. <b>Size-Tiered</b> (Cassandra): lower write amp, <b>2× free disk</b> spikes.',
-        '<b>Compaction backlog trap:</b> if flush rate outpaces merge I/O, L0 files pile up and the engine triggers write stalls to protect reads.',
-      ],
+      title: "Merging files has a price",
+      body: ["The engine merges old files in the background. This is <b>compaction</b>. The levelled method of RocksDB gives fast reads and uses little extra space, about 1.1 times. The size-based method of Cassandra writes less, but can need <b>twice the disk</b> for a while.", "If new data arrives faster than merging, the engine must slow or stop writes."],
       metrics: { diskPattern: 'all sequential', p95: 7, writes: 120000, reads: 74000 },
       scene: {
         entities: {
@@ -341,14 +314,11 @@ const dbBtreeLsm = L(
     {
       short: 'Tombstones',
       chapter: 'problem',
-      title: 'Tombstone storms: deletes actually slow down LSM range scans',
-      body: [
-        'Queue-style insert/delete churn piles up <b>tombstones</b> until compaction reaches the oldest overlapping SSTable.',
-        'A <code>LIMIT 10</code> range scan may skip <b>500k tombstones</b> first — exploding latency. Partition TTL data by time window (TWCS) or use Kafka/SQS.',
-      ],
+      title: "Many deletes make range reads slow",
+      body: ["The shop uses the database as a job queue: add, take, delete. Delete markers pile up until a merge removes them with the old data.", "A read for 10 jobs may first skip <b>500k markers</b>. For data that expires, group files by time window, or use a real queue such as Kafka or SQS."],
       callout: {
         kind: 'warn',
-        text: 'Avoid FIFO queue patterns on LSM engines; use time-window compaction or a real queue.',
+        text: "Avoid queue use on such engines.",
       },
       metrics: { diskPattern: 'all sequential', p95: 420, writes: 95000, reads: 8000 },
       scene: {
@@ -372,11 +342,8 @@ const dbBtreeLsm = L(
     {
       short: 'Row vs Col',
       chapter: 'insight',
-      title: 'Row stores (OLTP) vs column stores (OLAP)',
-      body: [
-        '<b>Row stores</b> (Postgres, MySQL) pack all columns of one record together — ideal for 0.8 ms single-row PK reads/updates, slow when summing 1 column across 50M rows.',
-        '<b>Column stores</b> (ClickHouse, Parquet, DuckDB) group each column contiguously for <b>10× compression</b> and vectorized SIMD scans skipping unused columns.',
-      ],
+      title: "Rows together or columns together",
+      body: ["To show one order, a <b>row store</b> such as Postgres or MySQL reads all its fields from one place, in about 0.8 ms.", "To sum one column over 50M orders, a <span class=\"term\">column store</span> such as ClickHouse or DuckDB is better. It keeps each column together, compresses it about 10 times and skips other columns."],
       metrics: { diskPattern: 'row vs column', p95: 4, writes: 140000, reads: 95000 },
       scene: {
         entities: {
@@ -400,15 +367,8 @@ const dbBtreeLsm = L(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: storage engine cheat sheet',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>WAL + group commit + checkpoints</b> keep writes durable and crash recovery fast.</li>' +
-        '<li><b>B+Tree</b>: in-place 8–16 KB pages, steady reads; avoid random UUID v4 PKs and tune <code>fillfactor</code>.</li>' +
-        '<li><b>LSM-Tree</b>: Skip List MemTable → immutable SSTables, <b>Bloom/Cuckoo filters</b>, watch compaction backlog &amp; tombstones.</li>' +
-        '<li><b>Row vs Column</b>: row stores power OLTP point writes; column stores power analytical scans.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Log first.</b> A write-ahead log with shared flushes and checkpoints survives crashes.</li><li><b>Two designs.</b> B+trees read steadily, and LSM-trees write fast but need merging.</li><li><b>Layout fits work.</b> Row stores for single records, column stores for totals over many rows.</li></ul>", "Choose by what you do most: reads, writes or totals. For most applications, a normal SQL database is fine."],
       metrics: { diskPattern: 'all sequential', p95: 4, writes: 140000, reads: 95000 },
       scene: {
         entities: {
@@ -442,9 +402,9 @@ const dbBtreeLsm = L(
 const dbQueryPlanner = L(
   'db-query-planner',
   'EXPLAIN & Query Planning',
-  'EXPLAIN ANALYZE, Seq/Index/Bitmap scans, Nested Loop/Hash/Merge joins, cardinality misestimates, composite equality-sort-range order, covering & partial indexes.',
+  "Learn to read how a database runs a query, and to make slow queries fast.",
   6,
-  'intermediate',
+  "intermediate",
   ['p95', 'scanCost', 'dbLoad', 'errors'],
   [
     ['req', 'SQL query'],
@@ -453,24 +413,21 @@ const dbQueryPlanner = L(
     ['heavy', 'join / hash spill'],
   ],
   [
-    { text: 'Composite index rule: Equality first, Sort second, Range last', step: 0 },
-    { text: 'Covering indexes (INCLUDE) enable Index-Only Scans', step: 1 },
-    { text: 'Read EXPLAIN (ANALYZE, BUFFERS) cost & row mismatches', step: 2 },
-    { text: 'Pick Nested Loop vs Hash Join vs Merge Join', step: 6 },
-    { text: 'Eliminate N+1 storms & non-SARGable predicates', step: 10 },
+    { text: "Order index columns: equal, then sort, then range", step: 0 },
+    { text: "Answer a query from the index alone", step: 1 },
+    { text: "Read the real plan and its row counts", step: 2 },
+    { text: "Choose between the three ways to join tables", step: 6 },
+    { text: "Remove repeated queries and filters that hide an index", step: 10 },
   ],
   [
     {
       short: 'Seq Scan',
       chapter: 'problem',
-      title: 'Wrong composite index order forces a 5 GB Seq Scan',
-      body: [
-        'An index on <code>(created_at, tenant_id)</code> cannot seek (jump straight to the rows for) <code>WHERE tenant_id = 42 AND created_at &gt; ...</code> because rows sort by date first.',
-        'Rule: <b>equality (<code>=</code>) columns first, then the sort column (<code>ORDER BY</code>), then the range (<code>&gt;, BETWEEN</code>).</b> If the range keeps very few rows, range before sort can win: check <code>EXPLAIN</code>.',
-      ],
+      title: "A wrong column order makes the index useless",
+      body: ["A shop asks for the recent orders of customer company 42. The table has an index on <code>(created_at, tenant_id)</code>, date first. The rows of company 42 are spread over all dates, so the database reads the whole 5 GB table.", "Put columns that must be <b>equal</b> first, then the sort column, then the range. If a range keeps very few rows, check <code>EXPLAIN</code>."],
       callout: {
         kind: 'warn',
-        text: 'Reversed column order turns a 2 ms seek into a 1.8 s full table scan.',
+        text: "A wrong order turns a 2 ms lookup into a 1.8 s scan.",
       },
       metrics: { p95: 1800, scanCost: '5 GB full', dbLoad: 88, errors: 0 },
       scene: {
@@ -501,12 +458,9 @@ const dbQueryPlanner = L(
     {
       short: 'Covering idx',
       chapter: 'solution',
-      title: 'INCLUDE creates a covering index for 2 ms Index-Only Scans',
-      body: [
-        'Reorder to <code>(tenant_id, created_at) INCLUDE (status)</code> so the payload rides inside leaf pages.',
-        'When the <b>Visibility Map</b> marks pages all-visible, Postgres runs an <b>Index-Only Scan</b> — 0 heap fetches, <b>2 ms</b>.',
-      ],
-      changes: ['~ Key: (tenant_id, created_at)', '+ INCLUDE (status) covering', '+ Heap fetches: 0 (all-visible)'],
+      title: "Let the index answer the whole query",
+      body: ["The shop reorders the index to <code>(tenant_id, created_at)</code> and adds <code>INCLUDE (status)</code>. The status is now stored in the index too.", "Postgres can then skip the table, when its map says that the pages are visible to everyone. This is an <span class=\"term\">Index-Only Scan</span>: <b>2 ms</b>."],
+      changes: ["~ Index key: (tenant_id, created_at)","+ INCLUDE (status)","+ No table reads when pages are visible to all"],
       metrics: { p95: 2, scanCost: '16 KB pruned', dbLoad: 8, errors: 0 },
       scene: {
         entities: {
@@ -526,11 +480,8 @@ const dbQueryPlanner = L(
     {
       short: 'EXPLAIN cost',
       chapter: 'setup',
-      title: 'Read EXPLAIN (ANALYZE, BUFFERS) from the bottom leaf node up',
-      body: [
-        'Plain <code>EXPLAIN</code> prints estimates; <b><code>EXPLAIN (ANALYZE, BUFFERS)</code></b> runs the query and prints real time, loop counts, and pages read from memory or disk. It really runs writes: wrap them in <code>BEGIN … ROLLBACK</code>.',
-        'Compare estimated <code>rows=</code> with <code>actual rows</code>: both are per loop. Multiply by loops only for total work. A 100× gap means the planner chose its plan on wrong numbers.',
-      ],
+      title: "Ask the database what it really did",
+      body: ["<code>EXPLAIN</code> shows only guesses. <code>EXPLAIN (ANALYZE, BUFFERS)</code> <b>runs the query</b> and shows real times, rows and pages read. It really writes, so wrap writes in <code>BEGIN … ROLLBACK</code>.", "Read from the inner steps outwards. Compare guessed and real rows, both for one loop. A gap of 100 times means the plan was built on wrong numbers."],
       metrics: { p95: 42, scanCost: '12 MB cached', dbLoad: 24, errors: 0 },
       scene: {
         entities: {
@@ -555,13 +506,11 @@ const dbQueryPlanner = L(
     {
       short: 'Stale stats',
       chapter: 'problem',
-      title: 'Stale histograms & correlated columns trick the planner',
-      body: [
-        'The planner estimates selectivity from sampled histograms in <code>pg_statistic</code>. After bulk backfills or on correlated columns (<code>city = \'SF\' AND state = \'CA\'</code>), cardinality estimates collapse — causing the planner to pick a Nested Loop for 500k rows instead of a Hash Join, turning 100 ms into a 45 s timeout.',
-      ],
+      title: "Old statistics mislead the planner",
+      body: ["The <span class=\"term\">planner</span> chooses a plan from samples of the data. After a large import, or with linked columns such as city and state, its guess can be very wrong.", "It then picks a method meant for few rows and uses it on 500k rows. A query of 100 ms becomes a 45 s timeout."],
       callout: {
         kind: 'tip',
-        text: 'Run ANALYZE after bulk loads; add CREATE STATISTICS for correlated columns.',
+        text: "Run <code>ANALYZE</code> after large imports. Add <code>CREATE STATISTICS</code> for linked columns.",
       },
       metrics: { p95: 940, scanCost: '1.8 GB full', dbLoad: 76, errors: 1 },
       scene: {
@@ -582,10 +531,8 @@ const dbQueryPlanner = L(
     {
       short: 'Seq wins',
       chapter: 'technique',
-      title: 'When a Seq Scan actually BEATS an index scan',
-      body: [
-        'A common myth is “Seq Scan = bug.” If a query returns <b>&gt;10–15% of a table</b>, sequential OS read-ahead streams megabytes linearly and beats thousands of random 8 KB index-to-heap jumps by <b>3×</b>.',
-      ],
+      title: "Reading the whole table can be right",
+      body: ["The shop asks for 40% of all orders. Jumping from the index to the table for each row means thousands of random reads.", "When a query returns more than <b>10–15%</b> of a table, reading it in order can be about 3 times faster. A full scan is not always a fault."],
       metrics: { p95: 18, scanCost: '64 MB seq', dbLoad: 28, errors: 0 },
       scene: {
         entities: {
@@ -609,11 +556,8 @@ const dbQueryPlanner = L(
     {
       short: 'Bitmap Heap',
       chapter: 'technique',
-      title: 'Bitmap Heap Scan combines indexes & sorts physical page I/O',
-      body: [
-        'For medium selectivity (1–15% of rows), Postgres collects matching page numbers into an in-memory bitmap, bitwise-ANDs multiple indexes, and reads each heap page <b>once in physical disk order</b>.',
-        'Watch <code>Heap Blocks: lossy=N</code> — it signals <code>work_mem</code> overflow forcing per-row rechecks.',
-      ],
+      title: "Collect page numbers first, then read in order",
+      body: ["For a middle amount of rows, about 1–15%, Postgres first notes which pages hold matches. It can combine two indexes this way. Then it reads each page <b>once, in disk order</b>.", "This is a <span class=\"term\">bitmap scan</span>. If the report shows <code>lossy</code> blocks, the memory for the list was too small, and rows are checked again."],
       metrics: { p95: 24, scanCost: '48 MB bitmap', dbLoad: 32, errors: 0 },
       scene: {
         entities: {
@@ -636,10 +580,8 @@ const dbQueryPlanner = L(
     {
       short: 'Nested Loop',
       chapter: 'technique',
-      title: 'Nested Loop Join: unbeatable for tiny outer × indexed inner',
-      body: [
-        'For each row of the first (outer) table, Postgres looks up the second (inner) table, usually by index. Joining <b>15 orders</b> to 10M users takes 15 lookups (&lt;1 ms). If stale statistics hide 200k outer rows, 200k lookups are far slower than one hash join.',
-      ],
+      title: "For few rows, look up one by one",
+      body: ["The shop joins 15 orders with 10M users. For each order, the database looks up the user in an index: 15 lookups, under 1 ms.", "This is a <span class=\"term\">nested loop join</span>. It is very fast for few rows. If wrong statistics hide 200k rows, it does 200k lookups, which is much slower."],
       metrics: { p95: 4, scanCost: '120 KB pruned', dbLoad: 12, errors: 0 },
       scene: {
         entities: {
@@ -659,14 +601,11 @@ const dbQueryPlanner = L(
     {
       short: 'Hash Join',
       chapter: 'technique',
-      title: 'Hash Join runs O(N+M) — watch work_mem for disk spills',
-      body: [
-        'Large unsorted equality joins (<code>a.org_id = b.org_id</code>) hash the smaller input in RAM and stream-probe the larger in <b>O(N + M)</b>.',
-        'When the hash exceeds <b><code>work_mem × 2</code></b> (8 MB by default), Postgres partitions into <code>Batches: 16</code> and spills temp files to disk — spiking latency 10×.',
-      ],
+      title: "For many rows, build a lookup table",
+      body: ["To join two large tables, the database puts the smaller one in memory, keyed by the join column. Then it reads the larger one once. This is a <span class=\"term\">hash join</span>.", "If the smaller one does not fit, about 8 MB by default, parts go to disk. That can be 10 times slower. The plan shows <code>Batches</code> above 1."],
       callout: {
         kind: 'tip',
-        text: 'Aim for Batches: 1; raise work_mem per session to avoid global OOM.',
+        text: "Raise <code>work_mem</code> only for the session that needs it, or memory can run out.",
       },
       metrics: { p95: 38, scanCost: '32 MB RAM hash', dbLoad: 44, errors: 0 },
       scene: {
@@ -690,10 +629,8 @@ const dbQueryPlanner = L(
     {
       short: 'Merge Join',
       chapter: 'technique',
-      title: 'Sort-Merge Join streams two sorted inputs in lockstep',
-      body: [
-        'When both huge inputs are <b>already sorted</b> on the join key (via B-Tree index scans), Merge Join zips both cursors in one low-RAM linear pass. If either input isn’t pre-sorted, watch for <code>Sort Method: external merge Disk</code>.',
-      ],
+      title: "Two sorted lists can be joined in one pass",
+      body: ["Both tables are large and already sorted by the join column through their indexes. The database walks through both together, like merging two sorted card piles.", "This is a <span class=\"term\">merge join</span>, and it needs little memory. If one side is not sorted, watch for a sort that uses the disk."],
       metrics: { p95: 32, scanCost: 'stream sorted', dbLoad: 34, errors: 0 },
       scene: {
         entities: {
@@ -716,11 +653,8 @@ const dbQueryPlanner = L(
     {
       short: 'E-S-R rule',
       chapter: 'insight',
-      title: 'Master E-S-R: Equality → Sort → Range + Partial Indexes',
-      body: [
-        'Order multi-column index keys: <b>Equality (<code>=</code>) → Sort (<code>ORDER BY</code>) → Range (<code>&gt;, BETWEEN</code>)</b>, because a range before the sort column breaks its order. A very selective range can win first: check <code>EXPLAIN</code>. <code>(a, b, c)</code> serves <code>(a)</code> and <code>(a, b)</code>, rarely <code>(b, c)</code>.',
-        'A <b>partial index</b> (<code>ON jobs(run_at) WHERE status = \'pending\'</code>) indexes only the 1% live rows — staying tiny in RAM and fast to vacuum.',
-      ],
+      title: "Order columns well and index only what you need",
+      body: ["The order is: <b>equal</b> columns, then <b>sort</b>, then <b>range</b>. A range before the sort column breaks the sorted order. An index on <code>(a, b, c)</code> helps searches on <code>a</code> or <code>a, b</code>, rarely on <code>b, c</code>.", "A <span class=\"term\">partial index</span> covers only some rows, such as pending jobs, 1% of all. It stays small."],
       metrics: { p95: 3, scanCost: '8 KB partial', dbLoad: 10, errors: 0 },
       scene: {
         entities: {
@@ -740,11 +674,8 @@ const dbQueryPlanner = L(
     {
       short: 'N+1 & SARG',
       chapter: 'problem',
-      title: 'Kill ORM N+1 query storms & non-SARGable expressions',
-      body: [
-        '<b>N+1 queries</b> fire 100 round trips for 100 posts — batch them into <b>1 query</b> with <code>WHERE id = ANY($1)</code> or a JOIN.',
-        '<b>Non-SARGable filters</b> wrap indexed columns in functions (<code>LOWER(email)</code>, <code>created_at::date</code>), hiding them from B-Trees — rewrite as ranges or create an <b>expression index</b>.',
-      ],
+      title: "Avoid repeated queries and hidden columns",
+      body: ["The shop's code loads 100 posts and then asks for each author: 100 extra queries. This is the <b>N+1 problem</b>. Ask for all at once with a join or <code>ANY($1)</code>.", "A filter such as <code>LOWER(email)</code> hides the column from a normal index. Rewrite it, or create an index on that expression."],
       metrics: { p95: 620, scanCost: '101 round trips', dbLoad: 68, errors: 0 },
       scene: {
         entities: {
@@ -768,15 +699,8 @@ const dbQueryPlanner = L(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: 30-second EXPLAIN triage checklist',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>EXPLAIN (ANALYZE, BUFFERS)</b>: spot large Seq Scans, row-estimate gaps, and disk spills.</li>' +
-        '<li><b>E-S-R + Covering + Partial</b>: Equality → Sort → Range, <code>INCLUDE</code> payload, narrow <code>WHERE</code>.</li>' +
-        '<li><b>Joins</b>: Nested Loop (tiny × indexed), Hash (<code>Batches: 1</code>), Merge (pre-sorted).</li>' +
-        '<li>Kill <b>N+1 loops</b> and non-SARGable function filters.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Measure.</b> Use <code>EXPLAIN (ANALYZE, BUFFERS)</code> and compare guessed with real rows.</li><li><b>Index to fit.</b> Equal, sort, range, and add columns so the index can answer alone.</li><li><b>Avoid waste.</b> Stop N+1 queries and filters that hide a column.</li></ul>", "Use this for slow queries that matter. A full scan of a small table needs no fix."],
       metrics: { p95: 3, scanCost: '16 KB pruned', dbLoad: 10, errors: 0 },
       scene: {
         entities: {
@@ -807,9 +731,9 @@ const dbQueryPlanner = L(
 const dbMvccIsolation = L(
   'db-mvcc-isolation',
   'Transactions, MVCC & Isolation',
-  'MVCC xmin/xmax versions, lost updates under Read Committed, atomic UPDATEs, SELECT FOR UPDATE vs optimistic version checks, constraints as last defense, phantom reads, Snapshot vs Serializable (SSI).',
+  "Learn how a database lets many users work at once, and which errors can still happen.",
   7,
-  'advanced',
+  "advanced",
   ['lockWait', 'errors', 'p95', 'conflicts'],
   [
     ['write', 'new row version'],
@@ -819,20 +743,18 @@ const dbMvccIsolation = L(
     ['poison', 'anomaly / skew'],
   ],
   [
-    { text: 'MVCC xmin/xmax versions let readers never block writers', step: 0 },
-    { text: 'Lost updates under Read Committed & atomic/lock/CAS fixes', step: 4 },
-    { text: 'DB constraints defend invariants; never hold locks on HTTP calls', step: 6 },
-    { text: 'Repeatable Read freezes snapshots; stops phantoms, not write skew', step: 8 },
-    { text: 'Serializable (SSI) catches cross-row cycles non-blockingly', step: 10 },
+    { text: "How row versions let reading and writing go together", step: 0 },
+    { text: "How updates get lost, and three fixes", step: 4 },
+    { text: "Database rules as a last guard, and short locks", step: 6 },
+    { text: "A fixed view stops new rows, not every error", step: 8 },
+    { text: "Serializable catches conflicts between different rows", step: 10 },
   ],
   [
     {
       short: 'MVCC',
       chapter: 'setup',
-      title: 'Writers create new row versions — readers never block writers',
-      body: [
-        'Postgres uses <b>MVCC</b> so readers never block writers. Every tuple carries hidden <b><code>xmin</code></b> (inserting tx) and <b><code>xmax</code></b> (updating/deleting tx, or 0 if live) — old and new versions coexist.',
-      ],
+      title: "Writing makes a new version, so readers do not wait",
+      body: ["A shop's report reads a price while an employee changes it. In Postgres, neither waits. The update creates a <b>new version</b> of the row, and the old one stays.", "Each version records which transaction created it (<code>xmin</code>) and which one replaced or deleted it (<code>xmax</code>). This method is <span class=\"term\">MVCC</span>."],
       metrics: { lockWait: 0, errors: 0, p95: 5, conflicts: 0 },
       scene: {
         entities: {
@@ -853,11 +775,8 @@ const dbMvccIsolation = L(
     {
       short: 'Visibility',
       chapter: 'technique',
-      title: 'Snapshot visibility decides which tuple version you see',
-      body: [
-        'Snapshots store <code>snap.xmin</code>, <code>snap.xmax</code>, and active <code>xip[]</code>.',
-        'A tuple is visible iff <code>xmin</code> committed before the snapshot (not in <code>xip[]</code>) and <code>xmax</code> (the deleting transaction) is 0, aborted, still running at snapshot time, or committed after.',
-      ],
+      title: "A snapshot decides which version you see",
+      body: ["The report takes a <span class=\"term\">snapshot</span>: a note of which transactions are already saved.", "It sees a row version if its creator committed before the snapshot. Also, nobody may have removed it before then. A removal that was cancelled or committed later does not hide it."],
       metrics: { lockWait: 0, errors: 0, p95: 6, conflicts: 0 },
       scene: {
         entities: {
@@ -883,11 +802,8 @@ const dbMvccIsolation = L(
     {
       short: 'UPDATE path',
       chapter: 'technique',
-      title: 'Under the hood, UPDATE is DELETE (mark xmax) + INSERT (new xmin)',
-      body: [
-        '<code>UPDATE</code> stamps old tuple <code>xmax = 102</code> and appends a new tuple with <code>xmin = 102</code>.',
-        'Rolling back simply marks tx 102 aborted in <code>pg_xact</code> — instant rollback with zero undo replay.',
-      ],
+      title: "An update marks the old row and adds another",
+      body: ["The employee is transaction 102. The <code>UPDATE</code> writes 102 as <code>xmax</code> on the old version. It adds a new version with 102 as <code>xmin</code>.", "If the employee cancels, the database only notes in its log that 102 <b>failed</b>. The old version is valid again at once, with nothing to undo."],
       metrics: { lockWait: 0, errors: 0, p95: 6, conflicts: 0 },
       scene: {
         entities: {
@@ -911,11 +827,8 @@ const dbMvccIsolation = L(
     {
       short: 'Read Commit',
       chapter: 'solution',
-      title: 'Read Committed: fresh snapshot per SQL statement',
-      body: [
-        'Postgres’s default takes a <b>new snapshot per statement</b>: zero dirty reads (Read Uncommitted maps straight here because MVCC hides uncommitted <code>xmin</code>), high concurrency.',
-        'Trade-off: two identical reads inside one tx can see different results (<b>non-repeatable read</b>) if another tx commits in between.',
-      ],
+      title: "The default sees new data at each statement",
+      body: ["By default, Postgres takes a <b>new snapshot for every statement</b>. This level is <span class=\"term\">Read Committed</span>. You never see unsaved changes of others.", "But the report reads a price twice and gets two different values, because someone committed in between."],
       metrics: { lockWait: 2, errors: 0, p95: 6, conflicts: 0 },
       scene: {
         entities: {
@@ -937,11 +850,8 @@ const dbMvccIsolation = L(
     {
       short: 'Lost update',
       chapter: 'problem',
-      title: 'Lost updates silently overwrite work under Read Committed',
-      body: [
-        'Under Read Committed, both checkouts read <code>qty = 10</code>, subtract 1 in app code, and write <code>9</code> — two items sold, inventory only dropped once!',
-        'Never do read-modify-write in application memory without an atomic guard or version check.',
-      ],
+      title: "Two buyers can overwrite each other",
+      body: ["The shop has 10 items. Two checkouts read <code>qty = 10</code>. Each subtracts 1 in the program and writes <code>9</code>.", "Two items are sold, but stock fell by one. This is a <span class=\"term\">lost update</span>. Never read, calculate in the program and write back without a guard."],
       metrics: { lockWait: 8, errors: 2, p95: 10, conflicts: 1 },
       scene: {
         entities: {
@@ -964,12 +874,9 @@ const dbMvccIsolation = L(
     {
       short: 'Lock vs Opt',
       chapter: 'solution',
-      title: 'Atomic UPDATE, SELECT FOR UPDATE, or optimistic version',
-      body: [
-        'Best fix: <b>atomic SQL</b> — <code>UPDATE items SET qty = qty - 1 WHERE id = $1 AND qty &gt;= 1</code> (checks affected rows).',
-        'Multi-step logic: use pessimistic <b><code>SELECT ... FOR UPDATE</code></b> under high contention, or optimistic <b><code>WHERE version = $v</code></b> (retry if 0 rows) when conflicts are rare.',
-      ],
-      changes: ['+ Atomic UPDATE ... WHERE guard', '+ Pessimistic FOR UPDATE (hot)', '+ Optimistic version check (low conflict)'],
+      title: "Three ways to stop lost updates",
+      body: ["Best: let the database calculate: <code>SET qty = qty - 1 WHERE id = $1 AND qty &gt;= 1</code>. Then check that one row changed.", "For several steps with many conflicts, lock the row with <code>SELECT ... FOR UPDATE</code>. With rare conflicts, keep a version number and write only if it is unchanged, otherwise retry."],
+      changes: ["+ Calculate inside the UPDATE","+ Lock the row first when conflicts are common","+ Check a version number when they are rare"],
       metrics: { lockWait: 3, errors: 0, p95: 7, conflicts: 0 },
       scene: {
         entities: {
@@ -991,14 +898,11 @@ const dbMvccIsolation = L(
     {
       short: 'Safe TX',
       chapter: 'technique',
-      title: 'Constraints as last defense & no network calls under locks',
-      body: [
-        'Treat DB constraints (<b><code>CHECK (bal &gt;= 0)</code></b>, <b><code>UNIQUE</code></b>, foreign keys) as your unbypassable last line of defense against buggy app deploys.',
-        'And <b>never hold row locks across slow network calls</b> (Stripe, email, LLM): commit state locally first, then run external calls with an idempotency key.',
-      ],
+      title: "Add database rules, and never wait under a lock",
+      body: ["Add rules in the database, such as <code>CHECK (bal &gt;= 0)</code> and <code>UNIQUE</code>. A faulty new release of the program cannot get past them.", "Do not call the payment service or send mail while holding a row lock. Save first, then call, with a unique key so that a retry is safe."],
       callout: {
         kind: 'warn',
-        text: 'One 3-second Stripe timeout inside BEGIN...FOR UPDATE exhausts your whole DB pool fast.',
+        text: "A 3-second wait inside a lock soon uses up all database connections.",
       },
       metrics: { lockWait: 2, errors: 0, p95: 6, conflicts: 0 },
       scene: {
@@ -1022,10 +926,8 @@ const dbMvccIsolation = L(
     {
       short: 'Phantom',
       chapter: 'problem',
-      title: 'Phantom reads: new matching rows appear in a range query',
-      body: [
-        'Tx A counts <b>5</b> open seats; Tx B <b>inserts</b> seat #6 and commits. Re-running the range query under Read Committed returns <b>6</b> — a <b>phantom row</b>.',
-      ],
+      title: "New rows can appear between two reads",
+      body: ["The shop counts <b>5</b> reserved seats. Another transaction adds a sixth and commits. Counting again under Read Committed gives <b>6</b>.", "The extra row is called a <span class=\"term\">phantom</span>. A decision based on the first count may now be wrong."],
       metrics: { lockWait: 0, errors: 3, p95: 9, conflicts: 1 },
       scene: {
         entities: {
@@ -1046,16 +948,9 @@ const dbMvccIsolation = L(
     {
       short: 'Repeatable',
       chapter: 'solution',
-      title: 'Repeatable Read freezes ONE snapshot at the first statement',
-      body: [
-        '<b>Repeatable Read (Snapshot Isolation)</b> pins one snapshot on the first statement — blocking non-repeatable and phantom reads.',
-        'Concurrent writes to the <b>same row</b> trigger <i>first-committer-wins</i> (<code>ERROR 40001</code> — retry in app code).',
-      ],
-      callout: {
-        kind: 'tip',
-        text: 'Ideal for consistent financial reports and pg_dump snapshots.',
-      },
-      changes: ['+ Frozen snapshot for whole tx', '- No fuzzy or phantom reads', '~ Concurrent same-row write → 40001'],
+      title: "Repeatable Read keeps one view",
+      body: ["At <span class=\"term\">Repeatable Read</span>, Postgres takes <b>one snapshot</b> at the first statement and keeps it. Repeated reads give the same rows, and no phantoms appear.", "If two transactions change the <b>same row</b>, the second gets error <code>40001</code> and must retry. It is good for reports that must agree with each other."],
+      changes: ["+ One view for the whole transaction","− No changed or new rows between reads","~ A conflict on one row gives error 40001"],
       metrics: { lockWait: 2, errors: 1, p95: 7, conflicts: 0 },
       scene: {
         entities: {
@@ -1078,14 +973,11 @@ const dbMvccIsolation = L(
     {
       short: 'Write skew',
       chapter: 'problem',
-      title: 'Write skew breaks invariants across DIFFERENT rows',
-      body: [
-        'Invariant: <i>≥1 doctor on call</i>. Under Snapshot Isolation, Alice updates <b>row A</b> to <code>off</code> while Bob updates <b>row B</b> to <code>off</code> — both saw <code>count = 2</code>.',
-        'Because they edited <b>different rows</b>, both commit and <b>0 doctors remain on call!</b>',
-      ],
+      title: "Two correct changes can break a shared rule",
+      body: ["A hospital needs at least 1 doctor on call. Alice and Bob are both on call. Each checks \"2 on call\", and each removes themself.", "They changed <b>different rows</b>, so both succeed. Now nobody is on call. This error is <span class=\"term\">write skew</span>."],
       callout: {
         kind: 'insight',
-        text: 'Cross-row invariants need Serializable (SSI) or explicit SELECT ... FOR UPDATE.',
+        text: "Such rules need Serializable, or locking the rows that you read.",
       },
       metrics: { lockWait: 0, errors: 0, p95: 8, conflicts: 2 },
       scene: {
@@ -1111,11 +1003,9 @@ const dbMvccIsolation = L(
     {
       short: 'SSI',
       chapter: 'solution',
-      title: 'Serializable Snapshot Isolation (SSI) catches skew without blocking',
-      body: [
-        'Postgres <b>Serializable (SSI)</b> uses non-blocking <code>SIREAD</code> predicate locks to spot <code>rw</code>-antidependency cycles (Alice/Bob), aborting one tx with <code>40001</code> to retry cleanly.',
-      ],
-      changes: ['+ Non-blocking SIREAD locks', '+ Detects rw-dependency cycles', '~ Abort + retry 1 tx (40001)'],
+      title: "Serializable detects the conflict",
+      body: ["At <span class=\"term\">Serializable</span>, Postgres notes what each transaction read, without making anyone wait. It finds that Alice and Bob each changed what the other had read.", "It stops one of them with error <code>40001</code>. The program runs it again, sees one doctor left and refuses."],
+      changes: ["+ Records of what was read, with no waiting","+ Detection of the conflict","~ One transaction is stopped and retried"],
       metrics: { lockWait: 4, errors: 1, p95: 14, conflicts: 0 },
       scene: {
         entities: {
@@ -1138,15 +1028,8 @@ const dbMvccIsolation = L(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: isolation levels & anomaly matrix',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>MVCC</b> uses <code>xmin/xmax</code> so readers never block writers; <b>Read Committed</b> bans dirty reads only.</li>' +
-        '<li>Fix <b>lost updates</b> with atomic <code>UPDATE ... WHERE</code>, <code>FOR UPDATE</code>, or optimistic <code>version</code> checks.</li>' +
-        '<li>Keep <b>constraints</b> as last defense; never hold locks across slow network calls.</li>' +
-        '<li><b>Repeatable Read</b> stops phantoms; <b>Serializable (SSI)</b> stops write skew (retry <code>40001</code>).</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Versions.</b> Readers and writers do not block each other, and the default hides only unsaved data.</li><li><b>Guard updates.</b> Calculate in the UPDATE, lock the row or check a version.</li><li><b>Stronger levels.</b> Repeatable Read keeps one view, and Serializable stops write skew with retries.</li></ul>", "Use the default for simple work. Choose stronger levels when a rule spans several rows."],
       metrics: { lockWait: 2, errors: 0, p95: 8, conflicts: 0 },
       scene: {
         entities: {
@@ -1180,9 +1063,9 @@ const dbMvccIsolation = L(
 const dbLocksVacuum = L(
   'db-locks-vacuum',
   'Deadlocks, Bloat & VACUUM',
-  'Row vs table locks, lock-queue pile-ups, NOT VALID migrations, deadlocks, HOT updates, autovacuum, bloat, and TXID wraparound.',
+  "Learn why one schema change can stop a whole database, and how to keep it clean and fast.",
   6,
-  'advanced',
+  "advanced",
   ['dbLoad', 'storage', 'p95', 'errors'],
   [
     ['write', 'dead tuple / DDL'],
@@ -1192,21 +1075,18 @@ const dbLocksVacuum = L(
     ['poison', 'deadlock / stall'],
   ],
   [
-    { text: 'Row locks vs table locks & DDL lock-queue pile-ups', step: 1 },
-    { text: 'Zero-downtime ADD CONSTRAINT ... NOT VALID', step: 2 },
-    { text: 'Deadlock detection & canonical lock ordering', step: 3 },
-    { text: 'Dead tuples, autovacuum, FSM/VM & idle-in-tx danger', step: 5 },
-    { text: 'TXID wraparound: why freezing keeps Postgres alive', step: 10 },
+    { text: "Row locks against table locks, and waiting lines", step: 1 },
+    { text: "Add a rule to a large table without stopping work", step: 2 },
+    { text: "Find and prevent deadlocks", step: 3 },
+    { text: "Old row versions, automatic cleanup and forgotten sessions", step: 5 },
+    { text: "Why transaction numbers must be renewed", step: 10 },
   ],
   [
     {
       short: 'Lock levels',
       chapter: 'setup',
-      title: 'Row locks coexist; table locks can freeze the whole fleet',
-      body: [
-        'Postgres uses a strict table-lock hierarchy. Normal <code>SELECT</code> takes <code>ACCESS SHARE</code>; <code>INSERT/UPDATE/DELETE</code> takes <code>ROW EXCLUSIVE</code> plus a per-row lock — readers and writers coexist peacefully.',
-        'Danger starts with heavy DDL: <code>ALTER TABLE</code> often asks for <b><code>ACCESS EXCLUSIVE</code></b>, blocking every query including reads.',
-      ],
+      title: "Row locks share well, table locks can stop everything",
+      body: ["A shop's database is busy with reads and writes. A read takes a light lock on the table. A write also locks only the <b>rows</b> that it changes. So they work side by side.", "Changing the table's structure is different. <code>ALTER TABLE</code> often needs a lock that <b>blocks everything</b>, even reads."],
       metrics: { dbLoad: 18, storage: 'clean', p95: 6, errors: 0 },
       scene: {
         entities: {
@@ -1229,14 +1109,11 @@ const dbLocksVacuum = L(
     {
       short: 'Lock queue',
       chapter: 'problem',
-      title: 'One waiting ALTER TABLE blocks EVERY new SELECT behind it',
-      body: [
-        'Postgres lock queues are strictly <b>FIFO</b>. If a 30 s analytics query holds <code>ACCESS SHARE</code> when your migration requests <code>ALTER TABLE</code>, the migration waits in line.',
-        'Every brand-new 2 ms <code>SELECT</code> now queues <b>behind the waiting migration</b> — saturating your connection pool within seconds.',
-      ],
+      title: "One waiting change makes everyone wait",
+      body: ["A report runs for 30 s. A developer starts <code>ALTER TABLE</code>, which must wait for it.", "Lock requests are served <b>in order</b>. So each new 2 ms read now waits behind the change. In seconds, all database connections are busy and the shop stops."],
       callout: {
         kind: 'warn',
-        text: 'Always set lock_timeout = \'2s\' on migrations and retry safely.',
+        text: "Set <code>lock_timeout = '2s'</code> for such changes and try again later.",
       },
       metrics: { dbLoad: 92, storage: 'clean', p95: 8500, errors: 18 },
       scene: {
@@ -1260,11 +1137,9 @@ const dbLocksVacuum = L(
     {
       short: 'NOT VALID',
       chapter: 'solution',
-      title: 'Zero-downtime constraints: ADD ... NOT VALID, then VALIDATE',
-      body: [
-        'Adding a FK or <code>CHECK</code> constraint normally scans the entire table under an exclusive lock. Split DDL into two safe steps: <b>1.</b> <code>ADD CONSTRAINT ... NOT VALID</code> (1 ms metadata lock enforcing new writes). <b>2.</b> <code>VALIDATE CONSTRAINT</code> (non-blocking scan while reads and writes flow) — same spirit as <code>CREATE INDEX CONCURRENTLY</code>.',
-      ],
-      changes: ['+ SET lock_timeout = 2s', '+ Step 1: NOT VALID (1 ms)', '+ Step 2: VALIDATE (non-blocking)'],
+      title: "Add a rule in two safe steps",
+      body: ["The developer adds a rule that all old and new orders must obey. Doing it at once reads the whole table under a strong lock.", "First add it with <code>NOT VALID</code>: it takes about 1 ms and checks new writes only. Then run <code>VALIDATE CONSTRAINT</code>, which checks old rows while work goes on."],
+      changes: ["+ lock_timeout = 2s","+ Step 1: add with NOT VALID","+ Step 2: validate without blocking"],
       metrics: { dbLoad: 26, storage: 'clean', p95: 7, errors: 0 },
       scene: {
         entities: {
@@ -1288,10 +1163,8 @@ const dbLocksVacuum = L(
     {
       short: 'Deadlock',
       chapter: 'problem',
-      title: 'Deadlocks happen when two transactions lock rows in opposite order',
-      body: [
-        'Tx A locks row #1 then waits for row #2, while Tx B locks row #2 then waits for row #1. Neither can finish. After <b><code>deadlock_timeout</code> (default 1 s)</b>, Postgres detects the cycle in its wait-for graph and aborts one victim transaction with <code>ERROR 40P01</code>.',
-      ],
+      title: "Opposite lock order causes a deadlock",
+      body: ["One transaction locks order 1 and then wants order 2. Another locks order 2 and wants order 1. Neither can finish.", "This is a <span class=\"term\">deadlock</span>. After 1 s by default, Postgres notices it, stops one transaction with error <code>40P01</code> and lets the other finish."],
       metrics: { dbLoad: 48, storage: 'clean', p95: 1020, errors: 6 },
       scene: {
         entities: {
@@ -1317,12 +1190,9 @@ const dbLocksVacuum = L(
     {
       short: 'Lock order',
       chapter: 'solution',
-      title: 'Sort lock acquisition order & keep transactions ultra-short',
-      body: [
-        'Break cycles mathematically by acquiring row locks in <b>ascending primary-key order</b> (<code>SELECT ... WHERE id IN (1, 2) ORDER BY id FOR UPDATE</code>).',
-        'Equally vital: keep transactions ultra-short and <b>never hold DB locks across slow external HTTP calls</b> (Stripe, email, LLM).',
-      ],
-      changes: ['+ Canonical ORDER BY id ASC', '- Zero circular wait possible', '- Zero network I/O inside tx'],
+      title: "Lock in one order and finish fast",
+      body: ["Always lock rows in order of their ID, lowest first. For example, use <code>ORDER BY id FOR UPDATE</code>. Then no circle of waiting can form.", "Also keep transactions <b>very short</b>. Never call the payment or mail service while holding locks."],
+      changes: ["+ Always lock the lowest ID first","− No circle of waiting","− No network calls inside a transaction"],
       metrics: { dbLoad: 22, storage: 'clean', p95: 8, errors: 0 },
       scene: {
         entities: {
@@ -1345,11 +1215,8 @@ const dbLocksVacuum = L(
     {
       short: 'Dead tuples',
       chapter: 'problem',
-      title: 'MVCC updates leave dead tuples behind — bloating tables 5×',
-      body: [
-        'Because MVCC never overwrites bytes in place, every <code>UPDATE</code> or <code>DELETE</code> leaves an old <b>dead tuple</b> sitting inside the 8 KB heap page.',
-        'Without reclamation, a 1 GB update-heavy table balloons to <b>5 GB</b> — wasting 80% of buffer cache RAM and SSD bandwidth on dead rows.',
-      ],
+      title: "Updates leave old copies behind",
+      body: ["Postgres never overwrites a row. Each <code>UPDATE</code> or <code>DELETE</code> leaves the old version in the page. Such a <span class=\"term\">dead row</span> takes space.", "Without cleanup, a busy 1 GB table grows to <b>5 GB</b>. Most of the memory and disk reading is then spent on rows that nobody needs."],
       metrics: { dbLoad: 64, storage: '5× bloated', p95: 48, errors: 0 },
       scene: {
         entities: {
@@ -1370,12 +1237,9 @@ const dbLocksVacuum = L(
     {
       short: 'Autovacuum',
       chapter: 'solution',
-      title: 'Autovacuum reclaims dead slots, updates FSM & Visibility Map',
-      body: [
-        'Autovacuum defaults (50 + 20% dead rows) wait too long on 100M-row tables — lower <code>autovacuum_vacuum_scale_factor</code> to <code>0.01–0.05</code> on hot tables.',
-        'It marks freed slots reusable in the <b>Free Space Map (FSM)</b>, cleans dead index pointers, and updates the <b>Visibility Map (VM)</b> to unlock Index-Only Scans.',
-      ],
-      changes: ['+ Dead slots marked free (FSM)', '+ Dead index entries pruned', '+ VM bits set → Index-Only Scan'],
+      title: "Automatic cleanup frees the space",
+      body: ["<span class=\"term\">Autovacuum</span> marks the space of dead rows as free and cleans the indexes. It also notes which pages everyone can see, which speeds some queries.", "By default it waits for 50 rows plus 20% dead. On a table of 100M rows, that is too late. Set the scale factor to 0.01–0.05 for busy tables."],
+      changes: ["+ Space marked free","+ Dead index entries removed","+ Visible pages noted"],
       metrics: { dbLoad: 24, storage: 'clean', p95: 8, errors: 0 },
       scene: {
         entities: {
@@ -1399,10 +1263,8 @@ const dbLocksVacuum = L(
     {
       short: 'VACUUM FULL',
       chapter: 'tradeoff',
-      title: 'VACUUM reuses space; VACUUM FULL shrinks disk (but locks everything)',
-      body: [
-        'Plain <code>VACUUM</code> marks internal slots free for reuse without shrinking disk files. <code>VACUUM FULL</code> rewrites the table to return disk space, but grabs a blocking <b><code>ACCESS EXCLUSIVE</code> lock</b> for minutes or hours. Use online <b><code>pg_repack</code></b> in production instead.',
-      ],
+      title: "Normal cleanup does not shrink the file",
+      body: ["<code>VACUUM</code> frees space inside the file for new rows. The file stays the same size.", "<code>VACUUM FULL</code> writes a new, smaller file, but <b>blocks everything</b> for minutes or hours. In a live system, use the tool <code>pg_repack</code>, which works while the table stays in use."],
       metrics: { dbLoad: 34, storage: 'repacked', p95: 12, errors: 0 },
       scene: {
         entities: {
@@ -1422,13 +1284,11 @@ const dbLocksVacuum = L(
     {
       short: 'Idle in tx',
       chapter: 'problem',
-      title: 'One forgotten “idle in transaction” can pin xmin and block VACUUM',
-      body: [
-        'A psql tab left <code>idle in transaction</code> that holds a snapshot or has written data holds back the <b><code>xmin</code> horizon</b> (the oldest row version still needed). Autovacuum must keep old row versions, so tables in that database <b>bloat</b> (grow with dead rows).',
-      ],
+      title: "A forgotten session stops the cleanup",
+      body: ["A developer opens a transaction, goes to lunch and leaves it. It still holds an old view, or has written data.", "Autovacuum must <b>keep</b> all row versions that it might need. Tables in that database keep growing."],
       callout: {
         kind: 'warn',
-        text: 'Set idle_in_transaction_session_timeout = \'60s\' to kill forgotten sessions.',
+        text: "Set <code>idle_in_transaction_session_timeout = '60s'</code> to end such sessions.",
       },
       metrics: { dbLoad: 78, storage: 'bloat exploding', p95: 190, errors: 2 },
       scene: {
@@ -1449,10 +1309,8 @@ const dbLocksVacuum = L(
     {
       short: 'HOT updates',
       chapter: 'technique',
-      title: 'HOT updates skip ALL indexes when the row stays on the same page',
-      body: [
-        'When you update a <b>non-indexed column</b> (like <code>last_seen</code>) and the same 8 KB heap page has free space, Postgres writes a <b>HOT (Heap-Only Tuple) update</b> chained inside that page — requiring <b>zero index updates</b>. Pair with <code>fillfactor = 80</code> on hot tables.',
-      ],
+      title: "Some updates skip the indexes",
+      body: ["The shop updates <code>last_seen</code>, a column with no index. If the page has room, Postgres puts the new version in the same page.", "No index needs a change. This is a <span class=\"term\">HOT update</span>. A fill factor of 80 on busy tables leaves that room."],
       metrics: { dbLoad: 18, storage: 'lean', p95: 4, errors: 0 },
       scene: {
         entities: {
@@ -1472,11 +1330,8 @@ const dbLocksVacuum = L(
     {
       short: 'Wraparound',
       chapter: 'problem',
-      title: 'TXID wraparound: freeze old rows or Postgres stops ALL writes',
-      body: [
-        'Postgres TXIDs are <b>32-bit integers</b> (~2.1B past, ~2.1B future). If old rows aren’t frozen in time, their <code>xmin</code> wraps around and makes live rows vanish into the “future.”',
-        'At 200M age, Postgres forces an anti-wraparound vacuum. Near 2B, it <b>refuses all new writes</b> (~3M left). Alert on <code>max(age(datfrozenxid))</code> early and kill stuck replication slots.',
-      ],
+      title: "Transaction numbers run out if you ignore them",
+      body: ["Each transaction gets a number of 32 bits, so numbers must be used again. Old rows must be marked as frozen first, or they would seem to come from the future and vanish.", "At 200M age, Postgres forces a cleanup. Near 2B, it <b>refuses new writes</b>. Watch the age and remove stuck replication slots, which hold back cleanup."],
       metrics: { dbLoad: 96, storage: 'freeze storm', p95: 980, errors: 100 },
       scene: {
         entities: {
@@ -1502,15 +1357,8 @@ const dbLocksVacuum = L(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: production Postgres hygiene checklist',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>Safe DDL</b>: <code>lock_timeout = \'2s\'</code>, <code>CONCURRENTLY</code>, <code>NOT VALID → VALIDATE</code>.</li>' +
-        '<li><b>Deadlocks</b>: lock in <code>ORDER BY id ASC</code> order; no network I/O in tx.</li>' +
-        '<li><b>VACUUM</b>: lower <code>scale_factor</code>, kill <code>idle in tx</code>, prefer <code>pg_repack</code>.</li>' +
-        '<li><b>Wraparound</b>: alert on <code>age(datfrozenxid)</code> and stuck replication slots.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Careful changes.</b> Use a lock timeout, <code>CONCURRENTLY</code> and <code>NOT VALID</code> then validate.</li><li><b>One lock order.</b> Lock lowest ID first and keep transactions short.</li><li><b>Keep cleanup working.</b> Tune autovacuum, end idle sessions and watch transaction age.</li></ul>", "Check this for any large, busy Postgres database. A small one usually works with the defaults."],
       metrics: { dbLoad: 22, storage: 'clean', p95: 7, errors: 0 },
       scene: {
         entities: {

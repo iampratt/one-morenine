@@ -35,28 +35,25 @@ export const CLOUD_LESSONS = {
   "containers-k8s": {
     id: "containers-k8s",
     title: "Docker & Kubernetes Essentials",
-    summary: "Eliminate “works on my laptop” with OCI images, Linux cgroups/namespaces, and Kubernetes control-plane reconciliation, probes, rollouts, and HPA.",
+    summary: "Learn how to package a program so that it runs the same everywhere, and how Kubernetes keeps it running.",
     minutes: 6,
     level: "beginner",
     metrics: ["deployTime","healthy","p95","errors"],
     legend: [["req","traffic"],["ping","health probe"],["write","image pull"],["poison","crash / drift"],["res","scaled ready"]],
     goals: [
-      {"text":"Immutable OCI images, layer caching & multi-stage builds","step":1},
-      {"text":"Readiness probes keep warming pods out of traffic","step":2},
-      {"text":"Linux namespaces & cgroups v2 isolate processes","step":4},
-      {"text":"K8s control plane (API, etcd, scheduler, controllers) & Services","step":5},
-      {"text":"Zero-downtime rollouts, PDBs & HPA autoscaling","step":9},
+      {"text":"Unchanging images, saved build steps and smaller images","step":1},
+      {"text":"Send traffic only when a copy is ready","step":2},
+      {"text":"How Linux keeps containers apart","step":4},
+      {"text":"What Kubernetes does to keep the wanted state","step":5},
+      {"text":"Update without downtime, and add copies automatically","step":9},
     ],
     steps: [
       {
         short: "Drift",
         chapter: "problem",
-        title: "Works locally, crashes on customer Linux",
-        body: [
-          "Your Mac runs Python 3.12; prod Linux runs 3.9 without <code>libfoo.so</code>. One OS patch silently breaks deployments.",
-          "Manual SSH installs breed <b>snowflake servers</b> where no two hosts match.",
-        ],
-        callout: {"kind":"warn","text":"Installing packages directly on VMs couples app releases to host OS upgrades."},
+        title: "It works on the laptop but not on the server",
+        body: ["A developer's laptop runs Python 3.12. The customer's Linux server runs 3.9 and lacks a needed library. The program crashes there.", "Installing by hand makes each server a little different. These are <b>\"snowflake\" servers</b>: no two are the same."],
+        callout: {"kind":"warn","text":"If you install packages on the server itself, your program depends on each system update."},
         metrics: {"deployTime":"hours (manual)","healthy":"1 / 2","p95":920,"errors":12.4},
         scene: {
           entities: {
@@ -79,12 +76,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Containers",
         chapter: "solution",
-        title: "Ship code + OS libraries together in one image",
-        body: [
-          "An <span class=\"term\">OCI / Docker image</span> bundles app, runtime, and libs into one immutable artifact pinned by digest (<code>sha256:9f2a…</code>).",
-          "Build a multi-platform image (arm64 + amd64) in CI and push it to a registry. Each platform’s digest is identical on laptops, cloud, or air-gapped sites.",
-        ],
-        changes: ["+ Immutable OCI image","+ Content-addressed registry"],
+        title: "Put the program and its libraries in one image",
+        body: ["The developer packs the program, the runtime and the libraries into one package that never changes. This is an <span class=\"term\">image</span>.", "Its fingerprint, the digest, identifies the exact content. Build it once in the pipeline, for both processor types (arm64 and amd64). Store it in a registry. Every machine of one type runs the same bytes."],
+        changes: ["+ An image that never changes","+ A registry that stores it by fingerprint"],
         metrics: {"deployTime":"3 min","healthy":"2 / 2","p95":80,"errors":0.4},
         scene: {
           entities: {
@@ -107,13 +101,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Readiness",
         chapter: "technique",
-        title: "Readiness probes keep warming pods out of traffic",
-        body: [
-          "New pods often spend 8 s loading certs, caches, or weights before serving.",
-          "A <b>readiness probe</b> (<code>/readyz</code>) keeps a pod out of Service endpoints until it returns <code>200 OK</code> — eliminating rollout <code>502</code>s.",
-        ],
-        callout: {"kind":"insight","text":"Readiness controls traffic routing. Liveness controls restarts. Never conflate them."},
-        changes: ["+ Service + 3 pods","+ /readyz readiness probe"],
+        title: "Send traffic only to ready copies",
+        body: ["A new copy of the shop spends 8 s loading data before it can answer. Requests sent too early fail with error <code>502</code>.", "A <span class=\"term\">readiness probe</span> is a check, such as <code>/readyz</code>. The copy gets traffic only after it answers <code>200 OK</code>. A liveness check is different: it decides about restarts."],
+        changes: ["+ Three copies behind one service","+ A readiness check"],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":55,"errors":0},
         scene: {
           entities: {
@@ -142,13 +132,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Image layers",
         chapter: "technique",
-        title: "Layer caching & multi-stage builds shrink images",
-        body: [
-          "Dockerfile instructions stack read-only <b>OverlayFS</b> layers. Placing <code>COPY . .</code> after dependency installs turns 4-min rebuilds into 8-s diffs.",
-          "<b>Multi-stage builds</b> compile in a heavy SDK image and copy only the binary into <code>distroless</code> — shrinking 1.4 GB to 120 MB and slashing CVEs.",
-        ],
-        callout: {"kind":"tip","text":"Pin base images by digest, and let a bot update the pin often so security fixes still arrive."},
-        changes: ["+ Multi-stage build","+ Distroless runtime"],
+        title: "Make images build fast and stay small",
+        body: ["Each build step saves a layer. Put the installing of libraries <b>before</b> copying your code. Then a code change takes 8 s instead of 4 min to build.", "Also use two stages: build in a large image, then copy only the result into a tiny one. The size drops from 1.4 GB to 120 MB, with fewer security faults."],
+        changes: ["+ A build in two stages","+ A tiny image for running"],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":52,"errors":0},
         scene: {
           entities: {
@@ -171,12 +157,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Namespaces",
         chapter: "insight",
-        title: "Containers aren’t VMs: namespaces & cgroups v2",
-        body: [
-          "Containers are normal Linux processes sharing the <b>host kernel</b> — no hypervisor, sub-second boot.",
-          "<b>Namespaces</b> isolate what a process <i>sees</i> (<code>PID</code>, <code>NET</code>, <code>MNT</code>, <code>UTS</code>, <code>USER</code>). <b>cgroups v2</b> cap what it <i>uses</i> (CPU quotas, memory limits, OOM boundaries) so one noisy container cannot starve the node.",
-        ],
-        callout: {"kind":"tip","text":"Shared kernel means hostile multi-tenant code needs gVisor, Kata, or Firecracker microVMs."},
+        title: "A container is a process that Linux fences in",
+        body: ["A container is not a small virtual machine. It is a normal process that shares the server's <b>kernel</b>, so it starts in under a second.", "<span class=\"term\">Namespaces</span> limit what it can see. <b>cgroups</b> limit how much processor and memory it can use. So one busy container cannot starve the others."],
+        callout: {"kind":"tip","text":"For code from strangers, a shared kernel is not enough. Use a sandbox such as gVisor or a tiny virtual machine."},
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":48,"errors":0},
         scene: {
           entities: {
@@ -198,12 +181,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Pods & Deploy",
         chapter: "technique",
-        title: "Control plane: API server, etcd, scheduler & Deployments",
-        body: [
-          "The <b>control plane</b> keeps reality matched to YAML: <b>API server</b> validates requests, <b>etcd</b> stores cluster state via Raft, <b>scheduler</b> picks worker nodes, and <b>controller-manager</b> runs reconcile loops.",
-          "Declare a <b>Deployment</b> (<i>“3 replicas of v2.4”</i>) instead of raw Pods (app + sidecar). Controllers replace crashed Pods automatically if a node dies.",
-        ],
-        changes: ["+ Control-plane reconcile loop","+ Pod sidecar pattern"],
+        title: "Say what you want, and Kubernetes keeps it",
+        body: ["The team writes: \"run 3 copies of version 2.4\". Kubernetes compares this with reality again and again and repairs the difference.", "The smallest unit is a <span class=\"term\">Pod</span>, one or more containers together. If a machine dies, Kubernetes starts the missing Pods elsewhere. Its parts store the wish, pick a machine and watch."],
+        changes: ["+ A loop that compares wish and reality","+ Helper containers in the same Pod"],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":47,"errors":0},
         scene: {
           entities: {
@@ -228,11 +208,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Services & DNS",
         chapter: "technique",
-        title: "Stable virtual IPs & cluster DNS for ephemeral pods",
-        body: [
-          "Pods die and change IPs constantly — never hardcode pod IPs.",
-          "A <b>ClusterIP Service</b> gives a stable virtual IP and DNS name (<code>api.prod.svc.cluster.local</code>). <code>kube-proxy</code> (iptables or nftables), or an eBPF replacement, load-balances healthy endpoints.",
-        ],
+        title: "Give changing Pods one stable name",
+        body: ["Pods die and come back with new addresses. Other programs must not use these addresses.", "A Kubernetes <span class=\"term\">Service</span> gives one stable name and address. It shares the requests between the ready Pods behind it."],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":45,"errors":0},
         scene: {
           entities: {
@@ -260,13 +237,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Ingress & TLS",
         chapter: "technique",
-        title: "Ingress terminates TLS and routes external traffic",
-        body: [
-          "Replace one cloud LB per service with a shared <b>Ingress / Gateway API</b> controller (Envoy, NGINX).",
-          "It terminates automated cert-manager TLS, enforces edge rate limits, and routes <code>/api/*</code> and <code>/auth/*</code> to internal Services.",
-          "Gateway API splits cluster-operator infra config from app-team HTTP routes — cleaner RBAC than giant shared Ingress annotations.",
-        ],
-        changes: ["+ Shared Ingress / Gateway","+ Automated TLS"],
+        title: "One front door for outside traffic",
+        body: ["A separate cloud load balancer for each service costs more to manage. Put one shared <span class=\"term\">gateway</span> in front, called Ingress or Gateway API.", "It handles the encryption certificates, limits request rates and sends <code>/api/*</code> and <code>/auth/*</code> to the right service. Operators and app teams can manage their own parts of the settings."],
+        changes: ["+ A shared front door","+ Automatic certificates"],
         metrics: {"deployTime":"2 min","healthy":"4 / 4","p95":44,"errors":0},
         scene: {
           entities: {
@@ -293,12 +266,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Liveness trap",
         chapter: "tradeoff",
-        title: "Three probes — and the liveness restart storm",
-        body: [
-          "Use <b>startupProbe</b> for slow boots, <b>readinessProbe</b> for traffic, and <b>livenessProbe</b> for deadlocks.",
-          "Checking Postgres inside <code>/healthz</code> liveness turns a 10-s DB blip into a cluster-wide restart storm.",
-        ],
-        callout: {"kind":"warn","text":"Liveness checks only the local process — never DB, Redis, or external APIs."},
+        title: "Do not restart for someone else's failure",
+        body: ["There are three checks: for slow starting, for receiving traffic and for being stuck. The last one, liveness, restarts the Pod.", "A developer checks the database in it. The database stops for 10 s, and Kubernetes restarts <b>every Pod</b>. The liveness check should test only the program itself."],
         metrics: {"deployTime":"2 min","healthy":"1 / 3","p95":780,"errors":9.2},
         scene: {
           entities: {
@@ -322,12 +291,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Rollouts & PDB",
         chapter: "technique",
-        title: "Rolling updates & PDBs stop downtime during drains",
-        body: [
-          "Set <code>maxSurge: 1, maxUnavailable: 0</code> so Kubernetes starts and readies <code>v2.5</code> before sending <code>SIGTERM</code> to drain <code>v2.4</code>.",
-          "Pair with a <b>PodDisruptionBudget</b> (<code>minAvailable: 2</code>) so node drains never take all replicas down.",
-        ],
-        changes: ["+ maxUnavailable: 0 rollout","+ PodDisruptionBudget"],
+        title: "Update one copy at a time",
+        body: ["To release 2.5, start one new Pod, wait until it is ready, then stop one old Pod. No capacity is lost.", "Machines are also emptied for repairs. A <span class=\"term\">PodDisruptionBudget</span> says, for example, that at least 2 copies must stay up during such work."],
+        changes: ["+ A new copy before an old one stops","+ A minimum number of running copies"],
         metrics: {"deployTime":"2 min","healthy":"3 / 3","p95":46,"errors":0},
         scene: {
           entities: {
@@ -355,12 +321,9 @@ export const CLOUD_LESSONS = {
       {
         short: "HPA autoscale",
         chapter: "solution",
-        title: "Scale pods automatically with HPA & resource requests",
-        body: [
-          "The <span class=\"term\">HPA</span> polls CPU or queue lag every 15 s, scaling <code>3 → 6</code> pods at peak and back down overnight.",
-          "Set honest CPU <code>requests</code> for scheduling; avoid overly tight CPU <code>limits</code> that trigger CFS throttling and p99 spikes.",
-        ],
-        changes: ["+ HPA target 65% CPU","+ Calibrated requests"],
+        title: "Add and remove copies automatically",
+        body: ["At midday the shop needs more. Every 15 s, Kubernetes looks at processor use or waiting work. It scales from <code>3 → 6</code> Pods and back at night. This is <span class=\"term\">autoscaling</span>.", "State honestly how much processor each Pod needs. A very tight processor limit can slow requests."],
+        changes: ["+ Target of 65% processor use","+ Honest resource requests"],
         metrics: {"deployTime":"2 min","healthy":"6 / 6","p95":42,"errors":0},
         scene: {
           entities: {
@@ -382,11 +345,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Production Kubernetes checklist at a glance",
-        body: [
-          "Package once in a multi-stage OCI image, isolate with Linux namespaces & cgroups, and let the K8s control plane handle scheduling, routing, probes, rollouts, and HPA.",
-          "Start with managed EKS/GKE/Cloud Run — add cluster complexity only when workloads demand it.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Package once.</b> One small image runs the same on every machine of its type.</li><li><b>Declare the wish.</b> Kubernetes restarts, updates and scales to match it.</li><li><b>Check with care.</b> Readiness controls traffic, and liveness only checks the program.</li></ul>", "Start with a managed service. Add more Kubernetes features only when your workload needs them."],
         metrics: {"deployTime":"2 min","healthy":"6 / 6","p95":40,"errors":0},
         scene: {
           entities: {
@@ -413,27 +373,24 @@ export const CLOUD_LESSONS = {
   "cloud-networking": {
     id: "cloud-networking",
     title: "VPCs, Subnets & PrivateLink",
-    summary: "Build airtight cloud networks: non-overlapping CIDRs, public/private subnets, NAT, VPC Endpoints, PrivateLink, mTLS, and Flow Logs.",
+    summary: "Learn to build a cloud network where only one front door is public and data stays private.",
     minutes: 6,
     level: "intermediate",
     metrics: ["exposure","p95","errors","secReview"],
     legend: [["req","HTTPS traffic"],["ping","private link"],["write","NAT / logs"],["poison","blocked scan"],["res","mTLS verified"]],
     goals: [
-      {"text":"Public vs private subnet isolation & least-privilege SGs","step":1},
-      {"text":"Connecting customer VPCs privately via PrivateLink","step":2},
-      {"text":"Non-overlapping CIDRs, NAT Gateways & VPC Endpoints","step":3},
-      {"text":"Peering pitfalls, mTLS zero-trust & VPC Flow Logs","step":8},
+      {"text":"Keep machines private and allow only needed access","step":1},
+      {"text":"Connect a customer's network without the internet","step":2},
+      {"text":"Plan addresses, and let private machines reach out","step":3},
+      {"text":"Join networks, encrypt inside and record traffic","step":8},
     ],
     steps: [
       {
         short: "Open DB",
         chapter: "problem",
-        title: "A database on a public IP gets attacked in minutes",
-        body: [
-          "Scanners sweep IPv4 nonstop for ports <code>5432</code>, <code>6379</code>, and <code>22</code>. Exposing Postgres on a public subnet invites credential stuffing and instant ransomware.",
-          "It also fails every enterprise security review before a pilot starts.",
-        ],
-        callout: {"kind":"warn","text":"Never fix a timeout by opening port 5432 to <code>0.0.0.0/0</code> — use SSM Session Manager, a bastion, or PrivateLink."},
+        title: "A public database is attacked within minutes",
+        body: ["A developer cannot reach the database, so they open port <code>5432</code> to the whole internet. Programs scan all addresses all the time for such ports.", "Attackers then try passwords and can lock your data for money. A customer's security review will also fail."],
+        callout: {"kind":"warn","text":"Never open a database to fix a connection problem. Use a secure access tool or a private link instead."},
         metrics: {"exposure":"DB open!","p95":45,"errors":8.5,"secReview":"blocked"},
         scene: {
           entities: {
@@ -451,12 +408,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Subnets",
         chapter: "solution",
-        title: "Public Load Balancer, Private everything else",
-        body: [
-          "Split the VPC into <b>public subnets</b> (route to Internet Gateway) and <b>private subnets</b> (zero public IPs, no inbound internet route).",
-          "Only the Load Balancer listens publicly on <b>TLS 443</b>; apps, workers, Redis, and DBs stay private.",
-        ],
-        changes: ["+ Public/private subnet split","+ Chained security groups"],
+        title: "Only the front door is public",
+        body: ["Split the network in two. <b>Public subnets</b> can be reached from the internet. <b>Private subnets</b> cannot, and their machines have no public address.", "Only the load balancer is public, on port 443. The application, workers, cache and database stay private."],
+        changes: ["+ Public and private subnets","+ Firewall rules in a chain"],
         metrics: {"exposure":"LB only","p95":48,"errors":0,"secReview":"ready"},
         scene: {
           entities: {
@@ -480,12 +434,8 @@ export const CLOUD_LESSONS = {
       {
         short: "PrivateLink",
         chapter: "technique",
-        title: "Bridge two VPCs privately without opening firewalls",
-        body: [
-          "Regulated banks forbid crossing the public internet. Use <span class=\"term\">PrivateLink</span> (AWS/Azure) or GCP Private Service Connect.",
-          "Traffic rides private cloud fiber — private and <b>one-way</b> (still use TLS), no firewall holes, and works across overlapping CIDRs.",
-        ],
-        callout: {"kind":"insight","text":"Buyers approve one PrivateLink ENI far faster than opening corporate firewall ranges."},
+        title: "Connect to a customer without the internet",
+        body: ["A bank does not allow its data to cross the public internet. Opening firewall ranges takes a long approval.", "<span class=\"term\">PrivateLink</span> (or Private Service Connect on Google) gives one private door into your service. Traffic stays on the cloud's network and goes one way. Use encryption still. It also works when both networks use the same addresses."],
         metrics: {"exposure":"private","p95":32,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -505,12 +455,8 @@ export const CLOUD_LESSONS = {
       {
         short: "CIDR & AZs",
         chapter: "technique",
-        title: "Plan non-overlapping CIDR blocks across AZs",
-        body: [
-          "Pick non-overlapping CIDRs (e.g., <code>10.20.0.0/16</code>) — avoid defaults like <code>10.0.0.0/16</code> that collide with corporate networks.",
-          "Span at least two AZs: small public <code>/24</code>s for LBs, generous private <code>/20</code>s (4,096 IPs) for K8s pods and DBs.",
-          "Leaving room for future peering matters: document every VPC CIDR in a shared IPAM sheet before creating staging or customer silos.",
-        ],
+        title: "Plan addresses before they collide",
+        body: ["Choose an address range that no company network is likely to use, such as <code>10.20.0.0/16</code>. Avoid common defaults.", "Spread the network over two zones. Give each a small public part and a large private part of 4,096 addresses. Write every range in a shared list, so later connections do not clash."],
         metrics: {"exposure":"private","p95":32,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -535,12 +481,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Route & NAT",
         chapter: "technique",
-        title: "NAT Gateways let private pods reach out safely",
-        body: [
-          "Public route tables send <code>0.0.0.0/0</code> to an <b>IGW</b> for two-way access.",
-          "Private subnets route outbound calls (webhooks, patches) through a <b>NAT Gateway</b> — allowing egress while dropping unsolicited inbound traffic.",
-          "Deploy one NAT Gateway per AZ so losing AZ-a never breaks outbound calls from pods running in AZ-b.",
-        ],
+        title: "Let private machines call out, not be called",
+        body: ["The shop's private application must call a payment service on the internet. A <span class=\"term\">NAT Gateway</span> lets it connect outwards. Nothing outside can start a connection inwards.", "Put one in each zone. Then losing one zone does not stop outgoing calls from the other."],
         metrics: {"exposure":"LB only","p95":38,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -563,12 +505,9 @@ export const CLOUD_LESSONS = {
       {
         short: "SG vs NACL",
         chapter: "technique",
-        title: "Stateful Security Groups vs stateless NACLs",
-        body: [
-          "<b>Security Groups</b> are stateful per-ENI firewalls: allow <code>app-sg → db-sg:5432</code> by SG ID, and return packets pass automatically.",
-          "<b>NACLs</b> are stateless subnet guardrails requiring explicit return ephemeral ports (<code>1024–65535</code>) — best for coarse CIDR blocks.",
-        ],
-        callout: {"kind":"insight","text":"Chain SGs by role (<code>alb-sg → app-sg → db-sg</code>) so autoscaling pods inherit firewall rules automatically without editing IP lists."},
+        title: "Two kinds of firewall rules",
+        body: ["A <span class=\"term\">security group</span> protects each machine and remembers connections, so replies pass automatically. A rule can say \"the app group may reach the database group on port 5432\".", "A network list (NACL) protects a whole subnet. It remembers nothing, so you must also allow the replies on ports <code>1024–65535</code>."],
+        callout: {"kind":"insight","text":"Chain groups by role: balancer, app, database. New copies get the right rules automatically."},
         metrics: {"exposure":"LB only","p95":36,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -590,12 +529,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Least egress",
         chapter: "tradeoff",
-        title: "Lock down outbound egress to stop exfiltration",
-        body: [
-          "Wide-open outbound egress (<code>0.0.0.0/0</code>) lets a compromised pod exfiltrate data or fetch payloads.",
-          "Lock egress SGs and route external HTTP through an <b>egress proxy / DNS firewall</b> allowlisting approved domains.",
-        ],
-        callout: {"kind":"warn","text":"Dry-run strict egress first so you don’t break OCSP checks or package pulls."},
+        title: "Limit where your machines may connect",
+        body: ["A hacked application can send your data anywhere if all outgoing traffic is allowed.", "Allow only what is needed. Send outside web calls through a <b>proxy with a list of approved names</b>. Test the strict rules first, so that you do not break certificate checks or package downloads."],
         metrics: {"exposure":"minimal","p95":38,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -618,13 +553,9 @@ export const CLOUD_LESSONS = {
       {
         short: "VPC Endpoints",
         chapter: "technique",
-        title: "Skip NAT bills with VPC Endpoints for cloud APIs",
-        body: [
-          "Without endpoints, S3, KMS, and ECR calls traverse NAT Gateways — adding hops and <b>~$0.045/GB</b> fees.",
-          "<b>Gateway Endpoints</b> (free for S3/DynamoDB) and <b>Interface Endpoints</b> keep cloud API calls on private backbone with bucket-level policies.",
-          "Limit endpoint policies to your buckets plus needed AWS buckets (ECR layers: <code>prod-region-starport-layer-bucket</code>). Close other internet routes to S3 too.",
-        ],
-        changes: ["+ S3 Gateway Endpoint ($0/GB)","+ Interface Endpoints"],
+        title: "Reach cloud services without the paid gateway",
+        body: ["Calls to cloud storage through the NAT Gateway cost about <b>$0.045 per GB</b>. They also leave the private path.", "A <span class=\"term\">VPC Endpoint</span> is a private door to the service. For S3 and DynamoDB, the gateway type is free. Limit it to your own and the needed AWS storage, and close other routes to S3."],
+        changes: ["+ A free private route to S3","+ Private doors to other services"],
         metrics: {"exposure":"private","p95":26,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -646,12 +577,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Peering traps",
         chapter: "tradeoff",
-        title: "Peering vs Transit Gateway vs PrivateLink",
-        body: [
-          "<b>VPC Peering</b> is non-transitive (A↔B↔C cannot route A↔C), scales as N², and rejects overlapping CIDRs.",
-          "Use a <b>Transit Gateway</b> for dozens of internal VPCs; use <b>PrivateLink</b> across company boundaries.",
-          "Centralize DNS resolution across attached VPCs so internal names stay private and consistent across environments.",
-        ],
+        title: "Three ways to join networks",
+        body: ["<b>Peering</b> joins two networks. It does not pass through: A to B and B to C does not give A to C. Addresses must not overlap, and many pairs are hard to manage.", "For dozens of your own networks, use a central hub, a <span class=\"term\">Transit Gateway</span>. Between companies, use PrivateLink. Keep name lookup the same everywhere."],
         metrics: {"exposure":"private","p95":30,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -674,12 +601,9 @@ export const CLOUD_LESSONS = {
       {
         short: "mTLS",
         chapter: "technique",
-        title: "Zero-trust inside the VPC with automatic mTLS",
-        body: [
-          "Plaintext east-west HTTP turns one compromised pod into lateral movement across the VPC.",
-          "Add <span class=\"term\">mTLS</span> via Envoy/Istio/Linkerd: both sides verify auto-rotated SPIFFE/X.509 certs every 24 h for encrypted identity-scoped calls.",
-        ],
-        changes: ["+ Pod-to-pod mTLS","+ Short-lived SPIFFE IDs"],
+        title: "Encrypt between your own services too",
+        body: ["One hacked program inside the network can read plain traffic and move to other programs.", "With <span class=\"term\">mutual TLS</span>, both sides show a certificate before they talk, and the traffic is encrypted. Tools such as Istio or Linkerd do this and renew certificates every 24 h."],
+        changes: ["+ Encrypted calls between programs","+ Short-lived identities"],
         metrics: {"exposure":"zero","p95":34,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -702,12 +626,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Flow logs",
         chapter: "technique",
-        title: "Audit network flows with VPC Flow & DNS logs",
-        body: [
-          "<b>VPC Flow Logs</b> pinpoint whether timeouts hit a Security Group/NACL <code>REJECT</code> or a missing route.",
-          "Stream flow and DNS logs to your SIEM for forensics and SOC 2 / ISO 27001 segmentation evidence.",
-        ],
-        callout: {"kind":"tip","text":"Keep the default 10-minute interval for Flow Logs and store them in compressed S3 Parquet to keep cloud observability spend predictable."},
+        title: "Record which connections were allowed",
+        body: ["A call times out. Was it a firewall rule or a missing route? <span class=\"term\">Flow logs</span> record accepted and rejected connections and show which it was.", "Send them with name lookup logs to your security tools. Auditors ask for this proof. The default 10-minute interval and compressed storage keep the cost low."],
         metrics: {"exposure":"zero","p95":34,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -727,11 +647,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Defense-in-depth cloud networking blueprint",
-        body: [
-          "Defense in depth: public ALB on 443 only, private subnets for compute/data, SG chaining, VPC Endpoints, PrivateLink for tenants, mTLS inside, and Flow Logs monitoring every hop.",
-          "<b>Interview takeaway:</b> prove zero public DB exposure, least-privilege SG chaining, private cloud API paths, and PrivateLink for regulated tenants.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>One public door.</b> Only the load balancer on port 443, and everything else private.</li><li><b>Least access.</b> Chained firewall rules, limited outgoing traffic and private routes to services.</li><li><b>Trust nothing inside.</b> Encrypt between programs and record the flows.</li></ul>", "Use these steps for any system with real user data. A short test with fake data needs less."],
         metrics: {"exposure":"zero","p95":28,"errors":0,"secReview":"approved"},
         scene: {
           entities: {
@@ -757,27 +674,24 @@ export const CLOUD_LESSONS = {
   "iac-environments": {
     id: "iac-environments",
     title: "Terraform & Repeatable Installs",
-    summary: "Replace fragile ClickOps with versioned Terraform modules, encrypted locked state, policy gates, GitOps pull reconciliation, and IDP golden paths.",
+    summary: "Learn to describe servers and networks in code, so that every installation is the same and reviewed.",
     minutes: 6,
     level: "beginner",
     metrics: ["drift","deployTime","rework","errors"],
     legend: [["write","terraform apply"],["ping","state / drift check"],["poison","manual click"],["res","synced stack"]],
     goals: [
-      {"text":"Declarative IaC: PRs, plan → apply & state locking","step":1},
-      {"text":"Reusable modules stamp identical tenant stacks","step":2},
-      {"text":"State files, DAG ordering & drift detection","step":3},
-      {"text":"Policy checks, GitOps (Argo CD/Flux) & IDP golden paths","step":9},
+      {"text":"Review changes, see a plan and lock the record","step":1},
+      {"text":"Reusable modules that build the same setup for each customer","step":2},
+      {"text":"The state file, order of creation and finding changes","step":3},
+      {"text":"Automatic checks, Git-driven updates and ready-made paths","step":9},
     ],
     steps: [
       {
         short: "ClickOps",
         chapter: "problem",
-        title: "Nobody remembers which AWS checkbox fixed prod",
-        body: [
-          "Cloud-console ClickOps works once — until customer #2 needs a silo and one missed IAM rule costs three days of debugging.",
-          "Manual hotfixes silently create <b>configuration drift</b> between staging and production.",
-        ],
-        callout: {"kind":"warn","text":"Undocumented console fixes fail audits too — SOC 2 asks who changed a firewall rule, why, and who approved it."},
+        title: "Nobody remembers which checkbox fixed production",
+        body: ["A developer sets up the cloud by clicking in a web console. It works. A second customer needs the same, one permission is forgotten, and finding it takes three days.", "Quick fixes by hand make test and live systems <b>drift</b> apart."],
+        callout: {"kind":"warn","text":"Audits ask who changed a firewall rule, why and who approved it. Clicks leave weak answers."},
         metrics: {"drift":"high drift","deployTime":"3 days","rework":"massive","errors":18},
         scene: {
           entities: {
@@ -798,12 +712,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Plan & Apply",
         chapter: "solution",
-        title: "Code reviews before infrastructure changes",
-        body: [
-          "With <span class=\"term\">Terraform</span> / OpenTofu, VPCs, DBs, and IAM live as declarative HCL in Git.",
-          "Every PR runs <code>terraform plan</code> (<code>+3 ~1 -0</code>) before <code>apply</code> mutates infra under a remote state lock.",
-        ],
-        changes: ["+ Declarative HCL in Git","+ Plan preview + state lock"],
+        title: "Write the setup as code and review it",
+        body: ["Write networks, databases and permissions as text files in Git. <span class=\"term\">Terraform</span>, or OpenTofu, reads them and creates the resources.", "For each change, <code>terraform plan</code> shows first what will be added, changed and removed. A colleague reviews it. Then <code>apply</code> does it, while a lock stops others."],
+        changes: ["+ The setup as text in Git","+ A preview and a lock"],
         metrics: {"drift":"0%","deployTime":"5 min","rework":"low","errors":0.5},
         scene: {
           entities: {
@@ -826,13 +737,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Modules",
         chapter: "solution",
-        title: "One module stamps out dev, stage, and every customer",
-        body: [
-          "Bundle VPC, cluster, DB, and alerts inside a versioned <b>Terraform module</b> (<code>stack v2.4</code>).",
-          "Pass only CIDR, size, domain, and KMS key — spinning up an isolated enterprise silo takes 25 lines with zero copy-paste drift.",
-          "Publish modules with semantic tags (<code>?ref=v2.4.1</code>) so staging tests v2.5 while regulated prod stays safely pinned on v2.4.",
-        ],
-        changes: ["+ Versioned module v2.4","+ Isolated tenant silos"],
+        title: "One module builds every environment",
+        body: ["Bundle the network, cluster, database and alerts into one <span class=\"term\">module</span> with a version number.", "For a new customer, give only an address range, a size, a domain and a key. About 25 lines build a separate setup. Test a new version on staging, while live customers stay on the old one."],
+        changes: ["+ A module with versions","+ Separate setups for each customer"],
         metrics: {"drift":"zero","deployTime":"5 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -854,12 +761,8 @@ export const CLOUD_LESSONS = {
       {
         short: "State file",
         chapter: "insight",
-        title: "How tfstate maps code to real cloud resources",
-        body: [
-          "<code>terraform.tfstate</code> maps logical HCL names to real cloud ARNs and last attributes.",
-          "Never commit state to Git — store it in an encrypted, versioned remote backend with strict IAM.",
-        ],
-        callout: {"kind":"warn","text":"<code>sensitive = true</code> still writes plaintext values into <code>tfstate</code>. Always KMS-encrypt the bucket."},
+        title: "The state file links code to real things",
+        body: ["Terraform must know which real database belongs to which line of code. It stores this in the <span class=\"term\">state file</span>.", "The file can contain passwords in plain text, even values marked <code>sensitive</code>. So never put it in Git. Keep it in encrypted storage with old versions and strict access."],
         metrics: {"drift":"0%","deployTime":"5 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -879,12 +782,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Locking",
         chapter: "technique",
-        title: "Remote state locking stops concurrent corruption",
-        body: [
-          "Two engineers running <code>apply</code> simultaneously corrupt state and orphan live resources.",
-          "Enable remote locking (S3 native lockfile / DynamoDB or GCS) so a second run waits (<code>-lock-timeout</code>) or stops, and corrupts nothing.",
-          "If a CI runner dies mid-run leaving a stale lock, inspect active pipelines carefully before using <code>force-unlock</code>.",
-        ],
+        title: "Only one change at a time",
+        body: ["Two engineers run <code>apply</code> at the same moment. The state file is damaged, and real resources are forgotten.", "Turn on <span class=\"term\">locking</span>. The second run waits or stops. If a run dies and leaves the lock, check that nothing is still running before you use <code>force-unlock</code>."],
         metrics: {"drift":"0%","deployTime":"5 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -907,11 +806,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Dep graph",
         chapter: "technique",
-        title: "Automatic dependency graphs parallelize safely",
-        body: [
-          "Resource references let Terraform build a <b>DAG</b> automatically — provisioning VPC → Subnets → DB in order, parallelizing independent buckets, and destroying cleanly in reverse.",
-          "Implicit references are cleaner than manual <code>depends_on</code>; overuse serializes plans and hides real architectural coupling.",
-        ],
+        title: "Terraform works out the order itself",
+        body: ["When the database refers to a subnet, Terraform knows that the subnet comes first. It builds a graph of such links.", "So it creates network, subnets, then database, and does unrelated things at the same time. It removes them in the reverse order. Let references express this, and rarely write the order by hand."],
         metrics: {"drift":"0%","deployTime":"5 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -934,13 +830,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Drift watch",
         chapter: "technique",
-        title: "Catch out-of-band console edits with drift alerts",
-        body: [
-          "Emergency 2 AM console fixes get silently reverted on the next deploy unless tracked.",
-          "Run nightly <code>terraform plan -detailed-exitcode</code> in CI; exit code <code>2</code> alerts Slack to revert or codify drift.",
-        ],
-        callout: {"kind":"insight","text":"Drift checks catch shadow IT and verify that emergency mitigation edits always fold back into Git."},
-        changes: ["+ Nightly drift-check job"],
+        title: "Find changes made by hand",
+        body: ["At 2 AM, someone fixes the live system in the console. The next release silently removes the fix.", "Run <code>terraform plan</code> every night. With <code>-detailed-exitcode</code>, the result 2 means there is a difference. Alert the team, and either undo the change or add it to the code."],
+        changes: ["+ A nightly check for differences"],
         metrics: {"drift":"0%","deployTime":"5 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -964,12 +856,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Blast radius",
         chapter: "tradeoff",
-        title: "Split huge state files to shrink blast radius",
-        body: [
-          "One giant state file slows plans and magnifies typo blast radius.",
-          "Split by change cadence: <code>01-vpc/</code>, <code>02-data/</code>, and <code>03-apps/</code> linked via read-only state outputs.",
-        ],
-        callout: {"kind":"tip","text":"Set <code>prevent_destroy = true</code> on prod DBs, KMS keys, and customer S3 buckets. It does not protect a resource you delete from the code: also turn on cloud deletion protection."},
+        title: "Split one large state into several",
+        body: ["One huge state file makes plans slow, and one typing error can reach everything.", "Split it by how often parts change: network, data, applications. Protect live databases with <code>prevent_destroy</code>. It does not help if you delete the code, so also turn on the cloud's deletion protection."],
         metrics: {"drift":"0%","deployTime":"3 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -991,12 +879,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Policy & secrets",
         chapter: "technique",
-        title: "Block unsafe infra automatically in PR checks",
-        body: [
-          "Gate PR plans with <b>Checkov, Trivy, or OPA/Conftest</b> to block unencrypted buckets, <code>*:*</code> IAM, and <code>0.0.0.0/0</code> SGs automatically.",
-          "Inject runtime secrets via Vault, Secrets Manager, or workload identity — never <code>.tfvars</code>.",
-          "Combine static plan checks with mandatory CODEOWNERS review on IAM and networking directories.",
-        ],
+        title: "Let tools block unsafe changes",
+        body: ["A change opens a database to the internet, and a tired reviewer approves it.", "Add automatic checks, such as Checkov or Trivy, that <b>reject</b> open firewalls, unencrypted storage and too-wide permissions. Get passwords from a secret store, never from settings files. Also require a named owner to review access and network changes."],
         metrics: {"drift":"0%","deployTime":"3 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -1019,13 +903,9 @@ export const CLOUD_LESSONS = {
       {
         short: "CI/CD gates",
         chapter: "technique",
-        title: "GitOps pull reconciliation & IDP golden paths",
-        body: [
-          "Ban laptop applies. CI runners assume short-lived <b>OIDC roles</b> for Terraform plans, while <span class=\"term\">GitOps</span> controllers (<b>Argo CD / Flux</b>) continuously pull from Git to reconcile cluster state and auto-heal drift.",
-          "Expose self-service <b>IDP golden paths</b> (Backstage / templates): developers answer 5 inputs and get VPC wiring, OTel, CI/CD, and SLO alerts automatically.",
-        ],
-        callout: {"kind":"tip","text":"Terraform excels at cloud infra (VPCs, RDS, IAM); Argo CD/Flux GitOps excels at continuous Kubernetes workload sync."},
-        changes: ["+ OIDC CI + Argo CD / Flux GitOps","+ Self-service IDP golden path"],
+        title: "Pull changes from Git and offer easy paths",
+        body: ["Stop applying from laptops. The pipeline runs Terraform with short-lived permissions. For Kubernetes, tools such as Argo CD watch Git and keep the cluster matching it. This is <span class=\"term\">GitOps</span>.", "Give developers a ready-made path: answer 5 questions and get network, release pipeline and alerts."],
+        changes: ["+ Short-lived permissions and GitOps","+ A ready-made path for developers"],
         metrics: {"drift":"0%","deployTime":"3 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -1049,12 +929,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Pinning & import",
         chapter: "tradeoff",
-        title: "Pin versions and adopt legacy infra safely",
-        body: [
-          "Pin provider versions (<code>~&gt; 5.40</code>) and commit <code>.terraform.lock.hcl</code> so upstream releases never break Friday hotfixes.",
-          "Adopt legacy ClickOps resources safely via declarative <code>import</code> blocks with zero recreation.",
-          "Always run <code>terraform plan</code> right after importing to confirm zero unexpected replacements before touching prod.",
-        ],
+        title: "Fix versions and take over old resources carefully",
+        body: ["A new version of the cloud plugin changes behaviour just before an urgent fix. Set the version and save the lock file in Git.", "Old resources made by hand can be brought under Terraform with <code>import</code> blocks, without recreating them. Then run a plan and check that nothing will be replaced."],
         metrics: {"drift":"zero","deployTime":"3 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -1074,11 +950,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Repeatable infrastructure delivery loop",
-        body: [
-          "Treat infra like compiled code: versioned modules, split encrypted locked state, policy-as-code PR gates, GitOps pull loops, IDP golden paths, and nightly drift alerts.",
-          "<b>Interview takeaway:</b> fast teams rely on small locked states, GitOps pull reconciliation, and IDP golden paths — never shared admin laptops.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Code, not clicks.</b> Review a plan before each change, and reuse modules.</li><li><b>Guard the state.</b> Encrypt it, lock it and split it.</li><li><b>Check automatically.</b> Block unsafe changes and find changes made by hand.</li></ul>", "Use this for anything that you must build twice or prove to auditors. A short experiment can be clicked."],
         metrics: {"drift":"zero","deployTime":"3 min","rework":"low","errors":0},
         scene: {
           entities: {
@@ -1104,27 +977,24 @@ export const CLOUD_LESSONS = {
   "onprem-airgap": {
     id: "onprem-airgap",
     title: "On-Prem & Air-Gapped Deploys",
-    summary: "Ship software into defense, banking, and hospital networks with zero internet — signed offline bundles, SBOMs, Cosign, local LLMs, PKI, and redacted diagnostics.",
+    summary: "How to install, update and repair your software inside customer networks that have no internet connection.",
     minutes: 6,
     level: "advanced",
     metrics: ["exposure","deployTime","secReview","mttr"],
     legend: [["heavy","signed bundle"],["res","local traffic"],["write","diag / mirror"],["ping","verify / attest"],["poison","blocked call"]],
     goals: [
-      {"text":"Signed offline Helm/image bundles with SBOM","step":1},
-      {"text":"Catching hidden internet dependencies before install","step":2},
-      {"text":"Cosign verification, local LLMs & DMZ transfer gates","step":5},
-      {"text":"Internal PKI, offline licensing & redacted diag zips","step":8},
+      {"text":"How to ship a signed package with a parts list","step":1},
+      {"text":"How to find hidden internet needs before installing","step":2},
+      {"text":"How to check signatures, run local AI and move files in","step":5},
+      {"text":"How private certificates, offline licenses and safe reports work","step":8},
     ],
     steps: [
       {
         short: "No internet",
         chapter: "problem",
-        title: "When your app calls OpenAI or npm — and hangs",
-        body: [
-          "Defense, bank, and hospital enclaves allow <b>zero outbound internet</b> — no Docker Hub, OpenAI API, Datadog, or Google Fonts.",
-          "Cloud-assuming apps hang on boot with cryptic timeouts, stalling installs for weeks.",
-        ],
-        callout: {"kind":"warn","text":"Air-gap failures happen at install time — one hidden npm postinstall or font CDN blocks go-live for days."},
+        title: "Your app hangs inside a closed network",
+        body: ["A defense customer installs your app. Its network has <b>no internet</b> at all. This is called an <span class=\"term\">air gap</span>.", "Your app tries to reach an AI service and a font server. It waits and then fails with unclear errors. The install stops for weeks."],
+        callout: {"kind":"warn","text":"One hidden download during setup can delay the launch for days."},
         metrics: {"exposure":"zero","deployTime":"failed","secReview":"blocked","mttr":"days"},
         scene: {
           entities: {
@@ -1143,12 +1013,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Signed bundle",
         chapter: "solution",
-        title: "Ship everything inside one signed offline artifact",
-        body: [
-          "Ship container images, Helm charts, quantized local LLM weights, and an <b>SBOM</b> inside one signed offline bundle (<code>.tar.zst</code> or Zarf).",
-          "Customers verify, scan, mirror to their private registry, and deploy offline cleanly.",
-        ],
-        callout: {"kind":"insight","text":"Test your staging cluster with egress blocked in CI so surprises never ship to a vault."},
+        title: "Ship everything in one signed package",
+        body: ["The customer cannot download missing parts. So bring every part with you: program images, install files, AI model files and a parts list.", "Put them in one file with a signature. This is your <span class=\"term\">offline bundle</span>. The customer checks it and loads it into their own image server."],
+        callout: {"kind":"insight","text":"In your own tests, block all outgoing traffic."},
         changes: ["+ Signed offline bundle","+ Local registry + local LLM"],
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"approved","mttr":"10 min"},
         scene: {
@@ -1171,12 +1038,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Hidden calls",
         chapter: "problem",
-        title: "The silent SaaS calls that break air-gapped UIs",
-        body: [
-          "Hidden callers ambush offline UIs: CDNs, Google Fonts, Sentry SDKs, GeoIP, OCSP checks, and hardcoded <code>s3.amazonaws.com</code> URLs.",
-          "Watch <b>NTP clock drift</b> too — a 6-min skew silently breaks JWTs and Kerberos logins.",
-          "Audit builds inside a clean egress-blocked sandbox and bundle fonts, icons, GeoIP DBs, and license assets locally.",
-        ],
+        title: "Find the hidden calls to the internet",
+        body: ["The page stays white. Its fonts come from a server that nobody can reach. Error trackers and certificate checks also call out.", "Run your app where all outgoing traffic is blocked, and list every attempt. This place is a <span class=\"term\">sandbox</span>. Include the fonts, icons and location data in your package."], callout: { kind: 'tip', text: "Check the clocks too. A 6-minute difference can break sign-in." },
         metrics: {"exposure":"zero","deployTime":"hours","secReview":"blocked","mttr":"hours"},
         scene: {
           entities: {
@@ -1204,12 +1067,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Mirroring",
         chapter: "technique",
-        title: "Rewrite image refs & pin SHA-256 digests",
-        body: [
-          "Parameterize Helm <code>global.imageRegistry</code> so pods pull from <code>registry.customer.local/acme/api@sha256:…</code>.",
-          "Ban <code>:latest</code>. Digest pinning guarantees identical bits; the digest of a multi-arch index also picks the right CPU (<code>amd64</code> / <code>arm64</code>).",
-          "Keep one manifest list per image tag so ARM Graviton staging and x86 defense racks pull matching digests seamlessly.",
-        ],
+        title: "Point images to the local server and fix them",
+        body: ["Your install files name a public server. Inside, only the customer's server exists. So make the server address a setting.", "Do not use the label <code>:latest</code>, because it can change. Name each image by its <span class=\"term\">digest</span>, a fingerprint of its content. The same digest means the same files. A shared digest can also pick the right processor type."],
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"ready","mttr":"15 min"},
         scene: {
           entities: {
@@ -1229,11 +1088,8 @@ export const CLOUD_LESSONS = {
       {
         short: "SBOM & CVEs",
         chapter: "technique",
-        title: "Ship an SBOM & CVE report with every release",
-        body: [
-          "Emit an <b>SBOM</b> (SPDX / CycloneDX) and scan images with <b>Trivy or Grype</b> in CI on every release.",
-          "Attach signed reports and VEX notes for non-exploitable CVEs to turn 3-week security reviews into 10-min sign-offs.",
-        ],
+        title: "Send a parts list and scan results",
+        body: ["The security team must approve every release. They ask what is inside and which parts have known flaws.", "On each release, create an <span class=\"term\">SBOM</span>, the list of parts, and scan the images. Sign both reports. Explain each flaw that cannot be used against them. A review of 3 weeks can become 10 minutes."],
         changes: ["+ SPDX/CycloneDX SBOM","+ Trivy/Grype report"],
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"approved","mttr":"12 min"},
         scene: {
@@ -1258,12 +1114,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Cosign verify",
         chapter: "technique",
-        title: "Verify signatures at cluster admission time",
-        body: [
-          "Sign image digests and Helm charts with <b>Cosign</b> (or GPG) using KMS keys.",
-          "Cluster <b>Kyverno / OPA Gatekeeper</b> admission policies verify signatures before scheduling any pod — blocking tampered artifacts.",
-        ],
-        callout: {"kind":"insight","text":"Pair Cosign signature checks with a deny-all default NetworkPolicy so only signed, authorized workloads communicate."},
+        title: "Check signatures before anything starts",
+        body: ["Someone could change a file on the way in. How would the customer know?", "Sign images and install files before you ship. Then a rule in the customer's cluster refuses to start anything without a valid signature. This check is <span class=\"term\">admission control</span>."],
+        callout: {"kind":"insight","text":"Also block all network traffic between parts, except what you allow."},
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"approved","mttr":"10 min"},
         scene: {
           entities: {
@@ -1286,12 +1139,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Local models",
         chapter: "solution",
-        title: "Run quantized local LLMs behind the same API",
-        body: [
-          "Abstract LLM calls behind an <b>OpenAI-compatible client</b> configured by endpoint URL.",
-          "Air-gapped enclaves serve pinned quantized weights (GGUF/AWQ/FP8) locally via <b>vLLM, SGLang, or Ollama</b> on GPU nodes — zero egress.",
-          "Benchmark VRAM headroom, KV-cache limits, and tokens/sec on the customer’s exact GPU SKU before committing to SLA numbers.",
-        ],
+        title: "Run the AI model on local machines",
+        body: ["Your app calls an online AI service, which the closed network cannot reach. So run a model on the customer's own graphics processors.", "Make it speak the same <span class=\"term\">API</span>, the same request format, as the online one. Then you change only the address. Shrunken model files need less memory."], callout: { kind: 'tip', text: "Measure speed on the customer's exact hardware before you promise anything." },
         changes: ["+ Local OpenAI-compat gateway","+ Quantized local weights"],
         metrics: {"exposure":"zero","deployTime":"6 min","secReview":"approved","mttr":"10 min"},
         scene: {
@@ -1314,12 +1163,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Data diode",
         chapter: "tradeoff",
-        title: "Cross the DMZ quarantine gap safely",
-        body: [
-          "Updates cross a <b>DMZ quarantine box</b>, hardware data diode, or couriered encrypted SSD.",
-          "Split large AI bundles into resumable <b>2 GB chunks</b> with SHA-256 manifests so flaky transfers never restart from zero.",
-          "Verify SHA-256 manifests automatically on both sides of the DMZ before loading images into Harbor or Nexus.",
-        ],
+        title: "Move updates through a checking station",
+        body: ["Nothing enters the closed network directly. Files pass a checking computer, a one-way device or a hand-carried encrypted disk.", "This middle zone is a <span class=\"term\">DMZ</span>. Cut large files into <b>2 GB</b> pieces, so a broken copy resumes. Add a fingerprint for each piece and check it on both sides."],
         metrics: {"exposure":"zero","deployTime":"15 min","secReview":"approved","mttr":"10 min"},
         scene: {
           entities: {
@@ -1339,12 +1184,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Internal PKI",
         chapter: "technique",
-        title: "No Let’s Encrypt: trust the customer’s private CA",
-        body: [
-          "Let’s Encrypt fails offline. Mount the customer’s <b>private root CA</b> cleanly (<code>SSL_CERT_FILE</code>, JVM truststore).",
-          "Rotate short-lived certs via internal <b>cert-manager + Vault PKI</b> with matching internal SAN hostnames.",
-        ],
-        callout: {"kind":"tip","text":"Test custom CA injection against every runtime you ship — Python (<code>certifi</code>), Node (<code>NODE_EXTRA_CA_CERTS</code>), Go, and JVM each trust stores differently."},
+        title: "Trust the customer's own certificate authority",
+        body: ["A public certificate service cannot be reached. The customer signs certificates with its own root, called a <span class=\"term\">private CA</span>.", "Your app must trust that root. Python, Node, Go and Java each look for it in different places, so test each one. Renew short-lived certificates with tools inside the network."],
         metrics: {"exposure":"zero","deployTime":"6 min","secReview":"approved","mttr":"10 min"},
         scene: {
           entities: {
@@ -1364,13 +1205,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Licenses & upgrades",
         chapter: "tradeoff",
-        title: "Offline license keys & rollback-safe upgrades",
-        body: [
-          "Replace billing phone-homes with signed <b>JWT license files</b> (seats, expiry) that warn 60 days early and never hard-brick prod.",
-          "Pair upgrades with pre-flight checks, auto DB backups, and one-command Helm rollback.",
-          "Document minimum disk, RAM, kernel, and NTP prerequisites in a single runnable pre-flight CLI command.",
-        ],
-        callout: {"kind":"warn","text":"Avoid destructive schema migrations in app releases — expand-and-contract keeps Helm rollback safe."},
+        title: "Use offline licenses and safe upgrades",
+        body: ["Your app cannot call home to check payment. So give the customer a signed <span class=\"term\">license file</span> with seats and an end date. Warn 60 days early, and never stop the live system.", "Before an upgrade, check disk, memory and clocks, and back up the database. One command must go back."],
+        callout: {"kind":"warn","text":"Do not remove old database fields in the same release."},
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"approved","mttr":"8 min"},
         scene: {
           entities: {
@@ -1392,11 +1229,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Support zip",
         chapter: "solution",
-        title: "Debug blind with redacted diagnostic bundles",
-        body: [
-          "With no SSH or Datadog, ship a <code>diag export</code> CLI collecting pod status, Helm diffs, logs, and probes into one zip.",
-          "Auto-redact tokens, passwords, and PII so InfoSec can inspect plain text before sending to FDEs.",
-        ],
+        title: "Fix problems from a cleaned report file",
+        body: ["Something fails, and you cannot log in to look. Ask the customer to run one command, such as <code>diag export</code>.", "It packs logs, settings changes and health results into one file. This is a <span class=\"term\">diagnostic bundle</span>. It removes passwords and personal data first. The security team can read it before they send it."],
         changes: ["+ diag export CLI","+ Auto PII/secret redaction"],
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"approved","mttr":"8 min"},
         scene: {
@@ -1417,11 +1251,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Air-gapped release pipeline end to end",
-        body: [
-          "Treat zero egress as first-class: scan and sign once, verify at admission, run local models and private PKI, ship chunked resumable bundles, and close support loops with redacted diagnostic zips.",
-          "<b>Interview takeaway:</b> offline-first architecture simplifies cloud security reviews too — zero mystery egress leaves nothing to hide.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Bring everything.</b> Ship one signed package with images, models and a parts list.</li><li><b>Assume no internet.</b> Block it in your tests, and use local services and private certificates.</li><li><b>Support from outside.</b> Plan safe upgrades and reports that hide secrets.</li></ul>", "Use this for customers whose networks are closed. For normal cloud customers, one online service is much simpler."],
         metrics: {"exposure":"zero","deployTime":"5 min","secReview":"approved","mttr":"8 min"},
         scene: {
           entities: {
@@ -1448,27 +1279,24 @@ export const CLOUD_LESSONS = {
   "slo-incidents": {
     id: "slo-incidents",
     title: "SLOs, Error Budgets & War Rooms",
-    summary: "End 3 AM alert fatigue with SLIs/SLOs/SLAs, error budgets, multi-window burn-rate alerts, IC war rooms, runbooks, and blameless post-mortems.",
+    summary: "Learn to set reliability goals, alert only when users suffer and lead a team through an outage.",
     minutes: 6,
     level: "intermediate",
     metrics: ["errorBudget","mttr","avail","errors"],
     legend: [["telemetry","SLI signal"],["ping","probe / page"],["poison","burn spike"],["res","healthy"],["write","post-mortem"]],
     goals: [
-      {"text":"SLIs, SLOs (99.9% = 43m/mo), Error Budget & burn-rate alerts","step":1},
-      {"text":"SLI vs SLO vs SLA & managing feature velocity with budgets","step":2},
-      {"text":"Multi-window burn alerts & the Four Golden Signals","step":4},
-      {"text":"IC war-room roles, runbooks & blameless post-mortems","step":7},
+      {"text":"Measures, goals, error budget and alerts","step":1},
+      {"text":"Goals against contracts, and balancing speed","step":2},
+      {"text":"Alerts over two time windows and four signals","step":4},
+      {"text":"Roles in an outage, written steps and reviews","step":7},
     ],
     steps: [
       {
         short: "Alert fatigue",
         chapter: "problem",
-        title: "When everything pages, nobody reads pages",
-        body: [
-          "Paging every time a node hits 82% CPU wakes engineers 20 times a week when zero users noticed.",
-          "Fatigued teams mute alerts and miss the <i>one</i> page that matters during a real outage.",
-        ],
-        callout: {"kind":"warn","text":"When > 50% of pages require no human action, on-call becomes background noise and real SEV-1s slip through."},
+        title: "Too many alerts hide the real one",
+        body: ["An engineer is woken 20 times a week because a processor reaches 82%. No user noticed anything.", "The engineer starts to ignore alerts. Then a <b>real outage</b> is missed."],
+        callout: {"kind":"warn","text":"If more than half of alerts need no action, people stop paying attention."},
         metrics: {"errorBudget":"unknown","mttr":"2 hours","avail":99.1,"errors":1.2},
         scene: {
           entities: {
@@ -1488,13 +1316,10 @@ export const CLOUD_LESSONS = {
       {
         short: "SLIs & Budget",
         chapter: "solution",
-        title: "Measure user pain with SLIs & Error Budgets",
-        body: [
-          "An <b>SLI</b> measures user pain (e.g., valid non-5xx requests under 300 ms). A <b>99.9% SLO</b> allows ~<b>43 min/month</b> of downtime — your <span class=\"term\">error budget</span>.",
-          "Page humans only when burn rate threatens that budget before you can wake up.",
-        ],
-        callout: {"kind":"insight","text":"99.9% = 43m/mo · 99.95% = 22m/mo · 99.99% = 4.3m/mo. Each extra “9” costs ~10× more effort."},
-        changes: ["+ User-facing SLIs/SLOs","+ Burn-rate paging only"],
+        title: "Measure what users feel",
+        body: ["Measure the share of requests that succeed fast, for example under 300 ms. This measure is an <span class=\"term\">SLI</span>. The goal for it, such as 99.9%, is an <span class=\"term\">SLO</span>.", "The rest is the error budget, about <b>43 min a month</b> of full downtime. Wake someone only when it is being used up too fast."],
+        callout: {"kind":"insight","text":"99.9% allows 43 min a month, 99.95% 22 min and 99.99% 4.3 min."},
+        changes: ["+ Measures of what users see","+ Alerts based on the budget"],
         metrics: {"errorBudget":"80% healthy","mttr":"8 min","avail":99.95,"errors":0.05},
         scene: {
           entities: {
@@ -1514,12 +1339,8 @@ export const CLOUD_LESSONS = {
       {
         short: "SLI vs SLA",
         chapter: "insight",
-        title: "SLI, SLO & SLA — three distinct layers",
-        body: [
-          "<b>SLI</b>: live ratio (<i>99.96% good</i>). <b>SLO</b>: stricter internal target (<i>99.9%</i>) steering engineering priority.",
-          "<b>SLA</b>: external contract with financial credits (<i>99.5%</i>). Keep SLO tighter than SLA so teams act before penalties trigger.",
-          "Track rolling 30-day compliance windows so one brief deploy blip shows accurate recovery rather than hiding behind lifetime averages.",
-        ],
+        title: "A goal and a contract are different",
+        body: ["The <b>SLI</b> is today's real value, such as 99.96%. The <b>SLO</b> is the team's own goal, 99.9%.", "An <span class=\"term\">SLA</span> is a contract with a customer, such as 99.5%, with money back if missed. Keep the goal stricter than the contract, so that you act before you pay. Measure over the last 30 days."],
         metrics: {"errorBudget":"82% healthy","mttr":"8 min","avail":99.96,"errors":0.04},
         scene: {
           entities: {
@@ -1540,12 +1361,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Error budget",
         chapter: "tradeoff",
-        title: "Use error budgets to balance speed and stability",
-        body: [
-          "100% uptime freezes shipping. Error budgets align Product and Engineering on one number.",
-          "<b>Budget healthy?</b> Ship boldly. <b>Budget at 0%?</b> Pause risky launches and invest in reliability debt.",
-        ],
-        callout: {"kind":"insight","text":"Write the error-budget policy down before a crisis hits — deciding whether to freeze launches during a launch week never works."},
+        title: "The budget decides how fast to release",
+        body: ["Demanding 100% uptime would stop all releases. The budget gives product and engineering one shared number.", "Budget left? <b>Release boldly</b>. Budget gone? Pause risky launches and improve reliability. Write this rule down before a crisis."],
         metrics: {"errorBudget":"burned (0%)","mttr":"12 min","avail":99.84,"errors":0.16},
         scene: {
           entities: {
@@ -1568,12 +1385,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Burn windows",
         chapter: "technique",
-        title: "Multi-window burn-rate alerts eliminate flapping",
-        body: [
-          "Stop 1-min spikes from waking teams using <b>multi-window burn-rate</b> alerts.",
-          "<b>Page</b> on <code>14.4×</code> burn over both 1 h and 5 m (2% monthly budget lost in 1 h), or <code>6×</code> over 6 h and 30 m. <b>Ticket</b> slow leaks (<code>1×</code> over 3 d).",
-          "Multi-window rules prevent alert flap: both windows of a pair must breach together, and recovery clears fast once users heal.",
-        ],
+        title: "Alert only when two time windows agree",
+        body: ["A one-minute spike should not wake anyone. Check how fast the budget burns over a long and a short period <b>together</b>.", "Page at 14.4 times the normal rate over 1 h and 5 m, or 6 times over 6 h and 30 m. Open a ticket for a slow leak, 1 time over 3 days."],
         metrics: {"errorBudget":"88% healthy","mttr":"7 min","avail":99.96,"errors":0.04},
         scene: {
           entities: {
@@ -1598,12 +1411,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Golden signals",
         chapter: "technique",
-        title: "Triage fast with the Four Golden Signals",
-        body: [
-          "When paged, open the <b>Four Golden Signals</b>: <b>Latency</b> (p95/p99), <b>Traffic</b> (RPS), <b>Errors</b> (5xx), and <b>Saturation</b> (CPU, RAM, pool, queue depth).",
-          "SLIs show <i>that</i> users hurt; Golden Signals pinpoint <i>where</i>.",
-          "Always plot p50, p95, and p99 latency rather than means — a smooth average hides 1 in 20 users waiting 6 seconds.",
-        ],
+        title: "Start with four signals",
+        body: ["The engineer is paged. They look at four things: <b>delay</b>, <b>traffic</b>, <b>errors</b> and how <b>full</b> the machines and queues are.", "The first measure shows that users suffer. These four show where. Look at slow-request values, such as p95 and p99, not averages, which hide them."],
         metrics: {"errorBudget":"86% healthy","mttr":"6 min","avail":99.96,"errors":0.04},
         scene: {
           entities: {
@@ -1630,12 +1439,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Severity",
         chapter: "technique",
-        title: "Classify severity & route to the right owner",
-        body: [
-          "Classify clearly: <b>SEV-1</b> (major outage/data loss), <b>SEV-2</b> (partial degradation), <b>SEV-3</b> (minor bug, business day).",
-          "Route by service ownership — never wake 40 engineers into one panic channel.",
-          "Define explicit escalation timers: if primary on-call misses ack for 5 min, page backup automatically.",
-        ],
+        title: "Name the severity and call the owner",
+        body: ["Give each incident a level. <b>SEV-1</b> is a major outage or lost data. <b>SEV-2</b> is partly broken. <b>SEV-3</b> can wait for working hours.", "Alert the team that owns the service, not 40 people. If the on-call engineer does not answer in 5 min, page the backup automatically."],
         metrics: {"errorBudget":"88% healthy","mttr":"6 min","avail":99.96,"errors":0.04},
         scene: {
           entities: {
@@ -1661,11 +1466,8 @@ export const CLOUD_LESSONS = {
       {
         short: "War room roles",
         chapter: "technique",
-        title: "One Incident Commander runs the room calmly",
-        body: [
-          "Split coordination from keyboard debugging in one channel: <b>IC</b> directs decisions, <b>Ops Lead</b> runs mitigations, <b>Comms Lead</b> updates status every 15–30 m, <b>Scribe</b> captures timeline.",
-        ],
-        callout: {"kind":"tip","text":"Rotate the IC role across engineers regularly so calm incident leadership becomes team muscle memory, not one hero’s burden."},
+        title: "One person leads, others act",
+        body: ["In a large outage, everyone types commands at once, and nobody informs the customers.", "Give clear roles. An <span class=\"term\">Incident Commander</span> decides. An operations lead repairs. A communications lead sends updates every 15–30 min. A writer records the times. Rotate the leader role."],
         metrics: {"errorBudget":"90% healthy","mttr":"6 min","avail":99.97,"errors":0.03},
         scene: {
           entities: {
@@ -1687,13 +1489,9 @@ export const CLOUD_LESSONS = {
       {
         short: "Mitigate first",
         chapter: "solution",
-        title: "Stop the bleeding first — debug root cause later",
-        body: [
-          "Restore users before hunting root cause.",
-          "Reach for fast levers first: <b>rollback</b> deploy, flip a <b>kill-switch flag</b>, shed non-critical load, or drain a sick AZ.",
-          "Prefer reversible actions over live SSH patches; hotfixes without review often trigger secondary outages an hour later.",
-        ],
-        changes: ["+ Rollback & kill-switch playbook"],
+        title: "Restore users first, find the cause later",
+        body: ["The team wants to find the bug while customers wait. Stop the damage first.", "<b>Roll back</b> the release, switch off the feature, drop unimportant work or move traffic away from a bad zone. Prefer steps that you can undo over quick edits on live machines."],
+        changes: ["+ A written list of quick actions"],
         metrics: {"errorBudget":"92% healthy","mttr":"5 min","avail":99.98,"errors":0.02},
         scene: {
           entities: {
@@ -1717,12 +1515,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Runbooks",
         chapter: "technique",
-        title: "Link every page directly to a tested runbook",
-        body: [
-          "Link an executable <b>runbook</b> directly inside every page: meaning, top 3 dashboards, copy-paste rollback commands, escalations, and recovery check.",
-          "Refresh runbooks after every incident.",
-          "Test runbooks during quarterly game days — stale commands discovered at 3 AM cost precious minutes.",
-        ],
+        title: "Each alert links to written steps",
+        body: ["At 3 AM, the engineer should not have to guess. Each alert links to a <span class=\"term\">runbook</span>: what it means, which graphs to open, commands to undo, whom to call and how to check recovery.", "Update it after every incident, and practise it on planned test days."],
         metrics: {"errorBudget":"94% healthy","mttr":"5 min","avail":99.98,"errors":0.02},
         scene: {
           entities: {
@@ -1742,12 +1536,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Post-mortem",
         chapter: "insight",
-        title: "Blameless post-mortems turn outages into armor",
-        body: [
-          "Within 48 h, publish a <b>blameless post-mortem</b>: timeline, 5-Whys chain, detection gaps, and dated action items.",
-          "Fix missing systems (canaries, timeouts), never blame humans.",
-          "Assign one owner and a due date to every high-priority action item; track completion rate in weekly engineering ops review.",
-        ],
+        title: "Review without blaming people",
+        body: ["Within 48 h, write what happened, why, how it was found and what will change. Keep asking why.", "Fix missing protections, such as time limits or small test releases. <b>Do not blame a person.</b> Give each important action an owner and a date, and check progress weekly."],
         metrics: {"errorBudget":"95% safe","mttr":"5 min","avail":99.98,"errors":0.02},
         scene: {
           entities: {
@@ -1767,11 +1557,8 @@ export const CLOUD_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "The continuous reliability flywheel",
-        body: [
-          "User-facing SLIs feed multi-window burn alerts; clear IC roles mitigate fast; runbooks preserve muscle memory; blameless post-mortems permanently remove bug classes.",
-          "<b>Interview takeaway:</b> measure user pain with SLIs, page on burn rates, mitigate before debugging, and fix systems instead of blaming people.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Goals from users.</b> Alert when the error budget burns, not when a machine is busy.</li><li><b>Clear roles.</b> One leader, restore first and follow written steps.</li><li><b>Learn.</b> Review without blame and finish the actions.</li></ul>", "Use this for services that customers depend on. A small internal tool does not need on-call."],
         metrics: {"errorBudget":"95% safe","mttr":"5 min","avail":99.98,"errors":0.02},
         scene: {
           entities: {

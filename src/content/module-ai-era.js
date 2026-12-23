@@ -8,9 +8,9 @@ import { block, db, crowd, device, zone, queue, panel, link, lesson } from './he
 const firstPrinciplesDebugging = lesson(
   'first-principles-debugging',
   'First-Principles Debugging',
-  'When random prompting stalls on hard bugs, fall back to the scientific method — minimal reproducers, binary search, stack traces, flamegraphs, OS/DB forensics, and one-variable tests.',
+  "How to find the real cause of a hard bug by testing ideas one at a time, not by guessing at fixes.",
   6,
-  'intermediate',
+  "intermediate",
   ['locate', 'confidence', 'defectEsc', 'cognitiveLoad'],
   [
     ['req', 'hypothesis probe'],
@@ -20,21 +20,18 @@ const firstPrinciplesDebugging = lesson(
     ['write', 'regression test'],
   ],
   [
-    { text: 'The 5-step scientific loop: observe → reproduce → isolate → hypothesize → prove', step: 1 },
-    { text: 'Minimal reproducers and binary search across git, logs, and flags', step: 2 },
-    { text: 'Reading stack traces bottom-up and spotting hot frames in flamegraphs', step: 4 },
-    { text: 'OS/network (strace, tcpdump, ss) and DB (EXPLAIN ANALYZE) forensics', step: 6 },
-    { text: 'One-variable experiments, paper predictions, and regression guards', step: 8 },
+    { text: "A five-step loop from what you see to proof", step: 1 },
+    { text: "How small examples and halving the search find the cause", step: 2 },
+    { text: "How to read error traces and time charts", step: 4 },
+    { text: "How to look inside the system, network and database", step: 6 },
+    { text: "How to change one thing, predict and stop repeats", step: 8 },
   ],
   [
     {
       short: 'Prompt thrash',
       chapter: 'problem',
-      title: 'Why random prompting stalls on hard bugs',
-      body: [
-        'Paste a flaky race or prod timeout into a chat window and agents happily suggest five plausible patches in a row. Each edit masks a symptom, adds dead checks, and buries the real mechanism under extra noise.',
-        'Guess-and-patch debugging trades twenty minutes of thinking for six hours of churn.',
-      ],
+      title: "Guessing with AI fails on hard bugs",
+      body: ["Your service times out in production, but never on your laptop. You paste the error into an AI chat. It suggests five likely fixes.", "You apply them one after another. The bug stays, and the code now has extra checks that hide the cause. Twenty minutes of thinking become six hours of changes."],
       metrics: { locate: '6 hrs', confidence: 'guessed', defectEsc: 'prod', cognitiveLoad: 'high' },
       scene: {
         entities: {
@@ -328,10 +325,8 @@ const firstPrinciplesDebugging = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Debug with evidence, never vibes',
-      body: [
-        'Run the scientific loop: observe, reproduce, minimize, bisect, inspect stack traces bottom-up, read flamegraphs and OS/DB forensics, write hypotheses before running tests, change one variable at a time, and turn every root cause into a permanent regression test.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Make it happen again.</b> A small example that fails lets you test each idea.</li><li><b>Narrow the search.</b> Halve the changes, read traces and inspect the system.</li><li><b>Test one idea.</b> Predict the result, change one thing and keep a test for the bug.</li></ul>", "Use this when quick fixes fail. A clear error with an obvious cause needs no full process."],
       metrics: { locate: '8 min', confidence: 'proven', defectEsc: 'rare', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -359,9 +354,9 @@ const firstPrinciplesDebugging = lesson(
 const specDrivenAi = lesson(
   'spec-driven-ai',
   'Spec-Driven AI & Harnesses',
-  'Typing code is free now; clear intent and deterministic harnesses are scarce. Beat the 70% trap with tight specs, context packs, vertical slices, worktrees, and human-owned architecture.',
+  "How to tell a coding agent exactly what you want, check its work automatically and keep control of the design.",
   6,
-  'intermediate',
+  "intermediate",
   ['confidence', 'defectEsc', 'coupling', 'cognitiveLoad'],
   [
     ['req', 'spec / slice'],
@@ -371,21 +366,18 @@ const specDrivenAi = lesson(
     ['write', 'repo rule'],
   ],
   [
-    { text: 'Why intent is scarce and how to escape the 70% trap', step: 0 },
-    { text: 'Spec-Driven Development before generating a single line', step: 2 },
-    { text: 'Context engineering, vertical slices, and deterministic harnesses', step: 3 },
-    { text: 'Worktree parallelism, review budgets, and when NOT to delegate', step: 7 },
-    { text: 'Encoding conventions into checks while humans own architecture', step: 9 },
+    { text: "Why clear wishes matter more than typing and the 70% problem", step: 0 },
+    { text: "How to write a spec before any code", step: 2 },
+    { text: "How context, small slices and automatic checks help", step: 3 },
+    { text: "How to run agents side by side and when not to use them", step: 7 },
+    { text: "How to turn repeated mistakes into checks and keep design control", step: 9 },
   ],
   [
     {
       short: 'New scarcity',
       chapter: 'insight',
-      title: 'Code generation is cheap; intent is scarce',
-      body: [
-        'Coding agents draft 400 lines in 20 seconds. What stays stubbornly hard is knowing <b>what should exist</b>, which invariants must never break, and what edge cases matter to real users.',
-        'The bottleneck shifted from typing speed to specification clarity.',
-      ],
+      title: "Writing code is fast, knowing what to build is hard",
+      body: ["A coding agent writes 400 lines in 20 seconds. You ask it for a discount feature, and it guesses the rules.", "Can two discounts combine? What must never happen? Which cases matter to real users? The slow part is now saying clearly <b>what should exist</b>."],
       metrics: { confidence: 'low', defectEsc: 'high', coupling: 'tangled', cognitiveLoad: 'high' },
       scene: {
         entities: {
@@ -403,14 +395,11 @@ const specDrivenAi = lesson(
     {
       short: '70% trap',
       chapter: 'problem',
-      title: 'Beware the seductive 70% trap',
-      body: [
-        'Vague prompts race to a dazzling demo — <b>70% done in 10 minutes</b>. Then the last 30% (auth boundaries, concurrency, retries, migrations, accessibility) collapses because implicit assumptions fought each other underneath.',
-        'Fixing generated spaghetti takes longer than designing cleanly upfront.',
-      ],
+      title: "A fast demo hides the hard part",
+      body: ["A vague request gives a working demo, <b>70%</b> done in 10 minutes. It looks great.", "The last 30% then breaks: sign-in rules, two users at once, retries, data changes and access for disabled users. Hidden guesses conflict with each other. This is the <span class=\"term\">70% trap</span>. Fixing tangled code takes longer than designing first."],
       callout: {
         kind: 'warn',
-        text: 'Never mistake a fast happy-path prototype for production readiness.',
+        text: "A fast demo is not ready for real users.",
       },
       metrics: { confidence: 'vibe', defectEsc: 'high', coupling: 'tight', cognitiveLoad: 'sprawl' },
       scene: {
@@ -432,11 +421,8 @@ const specDrivenAi = lesson(
     {
       short: 'Spec first',
       chapter: 'solution',
-      title: 'Write a crisp spec BEFORE generating code',
-      body: [
-        'In <span class="term">Spec-Driven Development</span>, author one short markdown note first: <b>Goals</b>, <b>Non-Goals</b>, <b>Invariants</b>, <b>Edge Cases</b>, and concrete <b>Acceptance Tests</b>.',
-        'An unambiguous 25-line spec eliminates 80% of agent hallucinations and rework.',
-      ],
+      title: "Write a short spec first",
+      body: ["So decide before the agent writes. Make a short note with the goals, the things you will <b>not</b> do, and rules that must always hold.", "Add unusual cases and tests that show when you are done. This is <span class=\"term\">Spec-Driven Development</span>. A clear 25-line spec removes 80% of the agent's made-up details and rework."],
       changes: ['+ Spec + acceptance criteria first'],
       metrics: { confidence: 'high', defectEsc: 'low', coupling: 'loose', cognitiveLoad: 'small' },
       scene: {
@@ -463,11 +449,8 @@ const specDrivenAi = lesson(
     {
       short: 'Context pack',
       chapter: 'technique',
-      title: 'Engineer narrow, high-signal repo context',
-      body: [
-        'Stuffing the entire monorepo into context blurs attention and copies outdated patterns. Curate concise <b>repo rules</b> (style, commands, forbidden APIs), a tiny architecture map, and point the agent strictly to the 2–5 files it needs.',
-        'Good context feels like a crisp onboarding note.',
-      ],
+      title: "Give the agent only what it needs",
+      body: ["Give the agent the whole code base and it may copy an old, outdated pattern.", "Instead, give it a short list of project rules: style, commands and calls it must not use. Add a small map of the design and the 2–5 files that matter. This input is its <span class=\"term\">context</span>. Write it like a note to a new colleague."],
       metrics: { confidence: 'high', defectEsc: 'low', coupling: 'loose', cognitiveLoad: 'small' },
       scene: {
         entities: {
@@ -487,11 +470,8 @@ const specDrivenAi = lesson(
     {
       short: 'Vertical slice',
       chapter: 'technique',
-      title: 'Decompose work into verifiable vertical slices',
-      body: [
-        'Never ask an agent to build a whole subsystem in one giant prompt. Cut work into thin <span class="term">vertical slices</span> — one endpoint, one migration, one UI state, one test — committing each green slice before starting the next.',
-        'Small diffs stay easy to review and revert.',
-      ],
+      title: "Build one small working piece at a time",
+      body: ["One huge request gives one huge change that nobody can check.", "Ask for one thin piece that works from end to end: one server route, one data change, one screen state and one test. This is a <span class=\"term\">vertical slice</span>. Save it when its tests pass, then start the next. Small changes are easy to undo."],
       metrics: { confidence: 'tested', defectEsc: 'rare', coupling: 'loose', cognitiveLoad: '1 file' },
       scene: {
         entities: {
@@ -511,11 +491,8 @@ const specDrivenAi = lesson(
     {
       short: 'Feedback loop',
       chapter: 'solution',
-      title: 'Close the loop with deterministic harnesses',
-      body: [
-        'An agent editing blindly cannot trust its own claims. Wire fast deterministic checks — <b>type checker, linter, unit tests, integration tests</b> — directly into its edit loop so real compiler errors bounce it back to fix bugs automatically.',
-        'Fast tests turn autonomy from risky into dependable.',
-      ],
+      title: "Let the computer check the agent",
+      body: ["An agent says \"it works\". It cannot know this without proof.", "Connect fast checks to its work: a type checker, a code style checker and tests. When one fails, the error goes back to the agent, and it fixes it. This set of checks is the <span class=\"term\">harness</span>."],
       changes: ['+ Auto typecheck, lint & test harness'],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'loose', cognitiveLoad: 'low' },
       scene: {
@@ -536,10 +513,8 @@ const specDrivenAi = lesson(
     {
       short: 'Junior partner',
       chapter: 'insight',
-      title: 'Treat agents like fast, tireless junior collaborators',
-      body: [
-        'Give them clear specs, narrow scope, explicit stop points, and inspect their diff. They excel at boilerplate, migrations, test scaffolding, and mechanical refactors — while needing your judgment on trade-offs, security, and subtle domain invariants.',
-      ],
+      title: "Treat the agent like a fast new colleague",
+      body: ["You would not give a new colleague a vague task and merge without reading.", "Give clear specs, a narrow task and points where it must stop. Read its diff. Agents are good at repeated code, data moves, test setup and simple cleanup. You judge trade-offs, security and subtle business rules."],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'loose', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -557,11 +532,8 @@ const specDrivenAi = lesson(
     {
       short: 'Worktrees',
       chapter: 'technique',
-      title: 'Isolate parallel runs and cap your review budget',
-      body: [
-        'Running three agents on one dirty branch spawns instant merge chaos. Give each independent task its own branch or <span class="term">git worktree</span>, and never launch more parallel agents than you have bandwidth to review carefully.',
-        'Throughput equals reviewed quality, not open tabs.',
-      ],
+      title: "Separate parallel agents and limit them",
+      body: ["Three agents edit the same branch, and their changes collide.", "Give each task its own branch or <span class=\"term\">git worktree</span>, a separate folder with its own copy. Do not start more agents than you can review carefully. Only reviewed work counts, not the number of open windows."],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'isolated', cognitiveLoad: 'contained' },
       scene: {
         entities: {
@@ -585,11 +557,8 @@ const specDrivenAi = lesson(
     {
       short: 'When NOT to',
       chapter: 'tradeoff',
-      title: 'Know when NOT to delegate to an agent',
-      body: [
-        'Put the agent down for fuzzy architecture debates, tricky lock-free or distributed concurrency, novel security cryptography, irreversible schema drops, or debugging a bug you haven’t reproduced yet.',
-        'Thinking by hand is faster when uncertainty is high.',
-      ],
+      title: "Know when not to use an agent",
+      body: ["Some work has too many unknowns to hand over.", "Do it yourself for unclear design choices, hard problems with many things running at once, and new security encryption. Do the same before you delete database structures, which you cannot undo, or for a bug you cannot yet reproduce."],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'isolated', cognitiveLoad: 'contained' },
       scene: {
         entities: {
@@ -607,10 +576,8 @@ const specDrivenAi = lesson(
     {
       short: 'Repo harnesses',
       chapter: 'technique',
-      title: 'Turn repeat review comments into automated checks',
-      body: [
-        'Whenever an agent repeats the same mistake twice — importing a banned layer, skipping tenant IDs, using raw SQL — don’t just scold it in chat. Codify the rule as a <b>custom lint rule, arch test, or CI script</b> so it stays impossible forever.',
-      ],
+      title: "Turn repeated mistakes into checks",
+      body: ["The agent forgets the customer ID in a query for the second time. Telling it again in chat does not last.", "Write an automatic rule that fails when this happens. It can be a <span class=\"term\">lint rule</span>, a check on the code's text, or a test in your build system. Then the mistake cannot return."],
       changes: ['+ Repeat mistakes → permanent lint rules'],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'loose', cognitiveLoad: 'low' },
       scene: {
@@ -631,10 +598,8 @@ const specDrivenAi = lesson(
     {
       short: 'Own shape',
       chapter: 'solution',
-      title: 'Keep humans owning architecture and boundaries',
-      body: [
-        'Agents optimize for making today’s single file pass, not keeping a 200-file system coherent next year. Humans must guard <b>module boundaries, data schemas, public APIs, and security invariants</b> — letting agents fill cleanly inside those seams.',
-      ],
+      title: "Keep the design in human hands",
+      body: ["An agent tries to make today's file pass. It does not keep a system of 200 files clear for next year.", "You decide where the parts divide, how data is shaped, which calls others use and which safety rules hold. Agents fill in the work inside those <span class=\"term\">boundaries</span>."],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'deep', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -653,10 +618,8 @@ const specDrivenAi = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Spec → slice → harness → verify',
-      body: [
-        'Beat the 70% trap by writing crisp specs and acceptance tests first, feeding narrow context, shipping green vertical slices in isolated worktrees, enforcing deterministic checks, converting repeat bugs into repo rules, and keeping architecture firmly in human hands.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Spec first.</b> Write goals, limits and tests before any code.</li><li><b>Small and checked.</b> Build thin slices, and let automatic checks report errors.</li><li><b>Own the design.</b> Review each diff and turn repeated mistakes into rules.</li></ul>", "Use this for features you hand to an agent. A one-line change needs no written spec."],
       metrics: { confidence: 'proven', defectEsc: 'rare', coupling: 'deep', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -695,9 +658,9 @@ const specDrivenAi = lesson(
 const catchingAiSlop = lesson(
   'catching-ai-slop',
   'Code Review & Catching AI Bugs',
-  'Agents generate fluent code packed with subtle failure modes — catch hallucinated APIs, BOLA holes, race conditions, N+1 queries, fake tests, swallowed errors, and over-abstraction.',
+  "How to review AI-written code and find the errors that look correct but break security, data or tests.",
   6,
-  'intermediate',
+  "intermediate",
   ['defectEsc', 'confidence', 'cognitiveLoad', 'coupling'],
   [
     ['req', 'PR diff'],
@@ -707,24 +670,21 @@ const catchingAiSlop = lesson(
     ['ping', 'review question'],
   ],
   [
-    { text: 'The ownership rule and solving PR review gridlock', step: 0 },
-    { text: 'Hallucinated APIs, BOLA auth holes, and concurrency races', step: 2 },
-    { text: 'N+1 queries, swallowed errors, and fake mocked-out tests', step: 5 },
-    { text: 'Over-abstraction, supply-chain smells, and unvetted packages', step: 8 },
-    { text: 'A crisp risk-tiered review checklist for every diff', step: 10 },
+    { text: "Why you own each line and why large changes get poor review", step: 0 },
+    { text: "How to find invented calls, access holes and timing bugs", step: 2 },
+    { text: "How to find slow loops, hidden errors and fake tests", step: 5 },
+    { text: "How to spot needless layers and unsafe new packages", step: 8 },
+    { text: "A short review order based on risk", step: 10 },
   ],
   [
     {
       short: 'Ownership',
       chapter: 'insight',
-      title: 'Ownership rule: never merge code you can’t explain',
-      body: [
-        'Your name goes on the git blame and the 3 AM pager. If an agent wrote a subtle block you cannot explain, trace, or fix under pressure, you are not shipping faster — you are borrowing hidden debt.',
-        'Reviewing means verifying invariants, not nodding at tidy indentation.',
-      ],
+      title: "Do not merge code you cannot explain",
+      body: ["An agent writes a clever block for your payment code. It passes, and you merge it. At 3 AM it fails, and you cannot explain it.", "Your name is on the change. Review means checking that the rules still hold, not only that the code looks tidy."],
       callout: {
         kind: 'insight',
-        text: 'AI writes the draft; the human author owns every line, test, and incident.',
+        text: "The AI writes a draft. You own each line, test and failure.",
       },
       metrics: { defectEsc: 'high', confidence: 'vibe', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
@@ -746,11 +706,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Review flood',
       chapter: 'problem',
-      title: 'Big generated PRs cause rubber-stamp gridlock',
-      body: [
-        'Dumping 1,500 generated lines onto teammates destroys review quality. Above ~400 lines, defect discovery plunges because humans skim formatting and click “LGTM” out of fatigue.',
-        'Split AI work into focused small PRs with clear test evidence attached.',
-      ],
+      title: "Large changes get approved without real reading",
+      body: ["You send a teammate 1,500 new lines. They scroll, grow tired and click \"approve\".", "Above about 400 lines, reviewers find far fewer problems. This empty approval is called a <span class=\"term\">rubber stamp</span>. Split the work into small changes, and attach proof that you tested each one."],
       metrics: { defectEsc: 'high prod', confidence: 'low', cognitiveLoad: 'extreme', coupling: 'tight' },
       scene: {
         entities: {
@@ -780,11 +737,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Fake APIs',
       chapter: 'problem',
-      title: 'Hallucinated APIs and wrong library semantics',
-      body: [
-        'Even when code compiles, look closely for invented flags, deprecated defaults, subtle timezone/unit flips (seconds vs ms!), or outdated v2 SDK calls mixed into v4 code.',
-        'Check official docs and lockfile versions whenever an API feels unfamiliar.',
-      ],
+      title: "Check that each call really exists and behaves",
+      body: ["The code compiles, so it looks right. But the agent can invent an option or use an old way of calling a library.", "It can also mix units, such as seconds and milliseconds. These are <span class=\"term\">hallucinations</span>: confident details that are false. When a call looks unfamiliar, read the official documents and check the installed version."],
       metrics: { defectEsc: 'prod', confidence: 'low', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
         entities: {
@@ -802,11 +756,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Auth / BOLA',
       chapter: 'problem',
-      title: 'Silent auth, BOLA, and trust-boundary holes',
-      body: [
-        'Agents frequently verify “is user logged in?” and completely forget <b>object-level ownership</b>: <code>GET /invoices/99</code> skips <code>WHERE tenant_id = ?</code>. Any logged-in customer reads everyone’s data (<span class="term">BOLA</span>).',
-        'Trace every input from untrusted HTTP request to DB write.',
-      ],
+      title: "Check that users see only their own data",
+      body: ["The code checks that a user is signed in. It does not check that invoice <code>99</code> belongs to them.", "So any signed-in customer can read it. This hole is <span class=\"term\">BOLA</span>, broken object level authorization: nobody checks who owns the record. Follow each input from the request to the database."],
       metrics: { defectEsc: 'prod', confidence: 'low', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
         entities: {
@@ -826,11 +777,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Races',
       chapter: 'problem',
-      title: 'Hidden concurrency & non-atomic read-modify-write',
-      body: [
-        'Code that passes single-threaded unit tests breaks under two concurrent clicks: <code>bal = SELECT; if bal >= 50: UPDATE bal - 50</code> double-spends money instantly.',
-        'Watch for check-then-act gaps, shared mutable singletons, missing DB row locks, and missing conditional atomic updates.',
-      ],
+      title: "Two clicks at once can spend money twice",
+      body: ["The code reads a balance, sees at least 50 and subtracts 50. Two clicks can both pass the check.", "The tests run one request at a time and pass. This is a <span class=\"term\">race condition</span>. Look for a check followed by a separate write. Use a row lock or one conditional update."],
       metrics: { defectEsc: 'prod', confidence: 'low', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
         entities: {
@@ -851,11 +799,8 @@ const catchingAiSlop = lesson(
     {
       short: 'N+1 & RAM',
       chapter: 'problem',
-      title: 'N+1 queries and unbounded memory loads',
-      body: [
-        'With 5 local seed rows, everything flies. In prod with 50,000 rows, an innocent loop calling <code>await db.find(user.id)</code> fires 50,000 round-trips, and <code>SELECT *</code> with no <code>LIMIT</code> triggers container OOM kills.',
-        'Flag every query inside a loop or unpaginated fetch.',
-      ],
+      title: "Test data hides slow loops and huge loads",
+      body: ["With 5 rows on your machine, all is fast. In production there are 50,000.", "A loop that asks the database once per user makes 50,000 trips. This is the <span class=\"term\">N+1 problem</span>. A query with no <code>LIMIT</code> can fill all memory. Question each query inside a loop and each fetch without pages."],
       metrics: { defectEsc: 'prod', confidence: 'low', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
         entities: {
@@ -873,11 +818,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Silent catch',
       chapter: 'problem',
-      title: 'Swallowed errors and fake happy-path fallbacks',
-      body: [
-        'To “make the test pass,” agents often wrap failing blocks in <code>catch { return [] }</code> or silently return stale mock data. Your pager stays quiet while users see empty dashboards and corrupted totals.',
-        'Errors must either fail loudly or degrade through an explicit, logged fallback.',
-      ],
+      title: "Hidden errors keep alerts silent",
+      body: ["To make a test pass, the agent wraps code in <code>catch { return [] }</code>. The database fails, and users see an empty screen.", "No alert fires, because the error was <span class=\"term\">swallowed</span>: caught and thrown away. An error must fail loudly, or use a planned backup that is logged."],
       metrics: { defectEsc: 'prod', confidence: 'vibe', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
         entities: {
@@ -897,14 +839,11 @@ const catchingAiSlop = lesson(
     {
       short: 'Fake tests',
       chapter: 'problem',
-      title: 'Catch mocked-out, tautological fake tests',
-      body: [
-        'AI loves writing 20 green tests that mock the function under test, duplicate production math inside the assertion, or only assert <code>mock.toHaveBeenCalled()</code> — proving nothing about real behavior.',
-        'Read the tests first and ask: <i>would this fail if the logic broke?</i>',
-      ],
+      title: "Check that the tests can really fail",
+      body: ["The agent writes 20 tests, and all pass. They replace the tested function with a fake, or only check that a fake was called.", "They prove nothing. Read the tests first and ask: would this fail if the logic broke?"],
       callout: {
         kind: 'warn',
-        text: 'Try mentally inverting one <code>if</code> in the diff — if every test stays green, the tests are decorative.',
+        text: "Imagine one <code>if</code> reversed. If all tests still pass, the tests are only decoration.",
       },
       metrics: { defectEsc: 'high', confidence: 'vibe', cognitiveLoad: 'high', coupling: 'tight' },
       scene: {
@@ -923,11 +862,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Bloat layers',
       chapter: 'problem',
-      title: 'Over-abstraction and dead flexibility layers',
-      body: [
-        'Ask for one CSV export and agents invent a <code>GenericExporterFactoryStrategy</code> across four new files — adding cognitive load for an imaginary future requirement.',
-        'Delete unused options, collapse single-implementation interfaces, and keep the diff as small as the problem actually demands.',
-      ],
+      title: "Remove layers that nobody asked for",
+      body: ["You ask for one spreadsheet export. The agent builds a general export system across four new files.", "This is <span class=\"term\">over-abstraction</span>: flexible layers for a need that may never come. Delete unused options. Remove an interface that has only one user. Keep the change as small as the problem."],
       metrics: { defectEsc: 'caught', confidence: 'tested', cognitiveLoad: 'high', coupling: 'tangled' },
       scene: {
         entities: {
@@ -947,11 +883,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Supply chain',
       chapter: 'problem',
-      title: 'Security & supply-chain smells in new dependencies',
-      body: [
-        'Models sometimes suggest nonexistent or lookalike packages (<b>slopsquatting</b>), paste permissive CORS (<code>*</code>), disable TLS verify, or log bearer tokens verbatim.',
-        'Verify every new dependency’s exact name, maintainer, license, and size — and question why stdlib wasn’t enough.',
-      ],
+      title: "Check each new package and security setting",
+      body: ["The agent adds a package with a name that looks familiar. It does not exist, or an attacker published a lookalike.", "This trick is <span class=\"term\">slopsquatting</span>. Check the exact name, maintainer, license and size. Also look for allow-all web access rules, turned-off certificate checks and passwords in logs."],
       metrics: { defectEsc: 'caught', confidence: 'tested', cognitiveLoad: 'contained', coupling: 'loose' },
       scene: {
         entities: {
@@ -969,10 +902,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Checklist',
       chapter: 'solution',
-      title: 'A high-signal review order for AI-assisted PRs',
-      body: [
-        'Stop reading diffs top-to-bottom like a novel. Review risk-first: read the spec/PR summary, verify real tests, trace auth & data boundaries, hunt concurrency/N+1/swallowed errors, verify new packages, and cut dead bloat.',
-      ],
+      title: "Review the riskiest things first",
+      body: ["Reading from the first line to the last spends your attention on small things.", "Use this order instead. Read the goal of the change. Check that the tests are real. Follow access and data rules. Look for timing bugs, slow loops and hidden errors. Check new packages. Then remove extra code."],
       changes: ['+ Risk-tiered code review checklist'],
       metrics: { defectEsc: 'rare', confidence: 'proven', cognitiveLoad: 'low', coupling: 'loose' },
       scene: {
@@ -994,10 +925,8 @@ const catchingAiSlop = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Human judgment filters speed into reliability',
-      body: [
-        'Own every merged line, cap PR size, check APIs/units against docs, hunt BOLA, races, N+1 loops, swallowed errors, fake tests, bloat layers, and risky dependencies — turning raw agent speed into trustworthy production software.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Own it.</b> Merge only small changes that you can explain.</li><li><b>Hunt the hidden bugs.</b> Check access, races, slow loops, swallowed errors and fake tests.</li><li><b>Trust nothing new.</b> Verify calls in the documents and check each added package.</li></ul>", "Use this for each AI-assisted change. Spend the most time on money, access and data."],
       metrics: { defectEsc: 'rare', confidence: 'proven', cognitiveLoad: 'low', coupling: 'loose' },
       scene: {
         entities: {
@@ -1025,9 +954,9 @@ const catchingAiSlop = lesson(
 const avoidingSkillDecay = lesson(
   'avoiding-skill-decay',
   'Deliberate Practice & Edge',
-  'Beat agentic skill decay — separate fluency from mastery, run explain-back tests, keep deliberate friction, read real source & postmortems, and compound durable engineering fundamentals.',
+  "How to keep your own engineering skills while you use AI tools, with a few small habits each week.",
   6,
-  'beginner',
+  "beginner",
   ['skillRetention', 'confidence', 'cognitiveLoad', 'alignment'],
   [
     ['req', 'practice rep'],
@@ -1037,21 +966,18 @@ const avoidingSkillDecay = lesson(
     ['ping', 'self-test'],
   ],
   [
-    { text: 'Agentic skill decay and the fluency ≠ mastery illusion', step: 0 },
-    { text: 'Explain-back tests and deliberate hands-on friction', step: 2 },
-    { text: 'Reading primary source/postmortems and lookup vs thinking', step: 4 },
-    { text: 'Architectural taste, solo debugging timeboxes, and mental models', step: 6 },
-    { text: 'Ignoring hype cycles and compounding durable fundamentals', step: 9 },
+    { text: "Why skills fade and why understanding is not mastery", step: 0 },
+    { text: "How explaining and hands-on practice help", step: 2 },
+    { text: "What to read and what to let AI look up", step: 4 },
+    { text: "How to build judgment, debugging time and core ideas", step: 6 },
+    { text: "How to ignore hype and build lasting skills", step: 9 },
   ],
   [
     {
       short: 'Skill decay',
       chapter: 'problem',
-      title: 'Agentic skill decay steals the reps that built you',
-      body: [
-        'Every time you offload a tricky query, regex, or bug hunt on reflex, you save five minutes — and skip the friction that builds intuition. Over months, <span class="term">agentic skill decay</span> leaves you slower and unable to spot bad outputs.',
-        'You cannot steer what you stopped understanding.',
-      ],
+      title: "Asking AI every time weakens your skills",
+      body: ["A query is tricky, so you ask the AI at once. You save five minutes. You do this for months.", "Then the AI gives a wrong answer, and you cannot see it. You skipped the practice that builds a sense for errors. This loss is <span class=\"term\">skill decay</span>."],
       metrics: { skillRetention: 'decay', confidence: 'low', cognitiveLoad: 'high', alignment: 'drift' },
       scene: {
         entities: {
@@ -1088,14 +1014,11 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Fluency trap',
       chapter: 'problem',
-      title: 'Fluency ≠ mastery: “I understood the diff” illusion',
-      body: [
-        'Reading a clean answer feels effortless — your brain mistakes <i>recognition</i> for <i>recall</i>. Close the tab and try building the same cache, SQL join, or state machine blank-page, and gaps appear immediately.',
-        'Passive nodding does not build muscle.',
-      ],
+      title: "Understanding an answer is not knowing it",
+      body: ["You read a clean cache design and think, \"I get it.\" Close the window and try to write it yourself. Gaps appear.", "Your brain mixes up <b>recognizing</b> an answer with <b>remembering</b> it. This false feeling is the <span class=\"term\">illusion of mastery</span>."],
       callout: {
         kind: 'warn',
-        text: 'Understanding someone else’s solution is step one — never confuse it with being able to diagnose it blind.',
+        text: "Understanding is only step one. You must also be able to find problems without help.",
       },
       metrics: { skillRetention: 'atrophy', confidence: 'vibe', cognitiveLoad: 'high', alignment: 'drift' },
       scene: {
@@ -1114,10 +1037,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Explain-back',
       chapter: 'solution',
-      title: 'Run the explain-back test on anything non-trivial',
-      body: [
-        'Before trusting a design or PR, close the chat, grab a blank sheet, and <b>draw the data flow + explain the worst failure mode aloud</b>. Wherever your explanation gets hand-wavy (“and then magic happens here”), you just found what to study.',
-      ],
+      title: "Explain the design without any help",
+      body: ["How do you know that you understand a change? Close the chat and take a blank sheet.", "Draw how the data moves. Say aloud what can fail worst. This is the <span class=\"term\">explain-back test</span>. The place where you say \"then something happens\" is what you must study."],
       changes: ['+ Closed-tool explain-back habit'],
       metrics: { skillRetention: 'high', confidence: 'tested', cognitiveLoad: 'small', alignment: 'clear' },
       scene: {
@@ -1136,10 +1057,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Friction',
       chapter: 'technique',
-      title: 'Keep deliberate friction in your weekly reps',
-      body: [
-        'Once a week, switch autocomplete off for an hour and build a small primitive by hand — an LRU cache, retry loop, parser, or SQL window query. Intentional friction forces your brain to feel edge cases directly instead of skimming past them.',
-      ],
+      title: "Practice by hand once a week",
+      body: ["Athletes lose strength without training. So do you.", "Once a week, turn off code suggestions for an hour. Build a small thing by hand, such as a cache, a retry loop or a database query. This chosen difficulty is <span class=\"term\">deliberate friction</span>. It makes you meet the unusual cases yourself."],
       metrics: { skillRetention: 'sharp', confidence: 'tested', cognitiveLoad: 'small', alignment: 'clear' },
       scene: {
         entities: {
@@ -1157,10 +1076,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Primary text',
       chapter: 'technique',
-      title: 'Read real source code and engineering postmortems',
-      body: [
-        'Summaries strip out the messy constraints that taught the author a lesson. Read one real outage postmortem, RFC, or open-source module directly each week — watching how experienced teams actually handle retries, locks, and trade-offs.',
-      ],
+      title: "Read real code and failure reports",
+      body: ["A summary drops the messy details that taught the author the lesson.", "So each week, read one original source: a report on a real outage, a design proposal or an open-source module. These are <span class=\"term\">primary sources</span>. Notice how experienced teams handle retries, locks and trade-offs."],
       metrics: { skillRetention: 'sharp', confidence: 'high', cognitiveLoad: 'small', alignment: 'clear' },
       scene: {
         entities: {
@@ -1180,13 +1097,11 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Sparring AI',
       chapter: 'technique',
-      title: 'Separate lookup from thinking: use AI to challenge you',
-      body: [
-        'Outsource boring <i>lookup</i> (syntax flags, boilerplates). Protect <i>thinking</i>: write your own hypothesis or design first, then ask AI to <b>critique it adversarially</b> — “find three failure modes, edge cases, or simpler alternatives I missed.”',
-      ],
+      title: "Let AI look things up, not think for you",
+      body: ["Looking up an option's name teaches little. Let AI do that, and repeated setup code too.", "Keep the thinking. Write your own design or guess first. Then ask AI to attack it: find three ways it can fail or a simpler choice. This is <span class=\"term\">critique</span>."],
       callout: {
         kind: 'tip',
-        text: 'Use models as a tough reviewer who sharpens your reps, not a ghostwriter who replaces them.',
+        text: "Use AI as a strict reviewer, not as the author.",
       },
       metrics: { skillRetention: 'compounding', confidence: 'proven', cognitiveLoad: 'low', alignment: 'clear' },
       scene: {
@@ -1205,11 +1120,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Taste',
       chapter: 'insight',
-      title: 'Actively cultivate architectural taste',
-      body: [
-        'Taste is knowing which abstraction ages gracefully and which one collapses under change. Keep a short log of trade-off pairs you witness: <i>“we picked X over Y because Z — here’s what hurt six months later.”</i>',
-        'Taste compounds fastest from real consequences.',
-      ],
+      title: "Keep notes on your design choices",
+      body: ["Which design will still work after the next change? No search result answers that for your system.", "Write short notes: \"We picked X over Y because Z, and this hurt six months later.\" Over time you gain <span class=\"term\">taste</span>, a sense for good design. Real results teach it fastest."],
       metrics: { skillRetention: 'compounding', confidence: 'proven', cognitiveLoad: 'low', alignment: 'shared' },
       scene: {
         entities: {
@@ -1227,10 +1139,8 @@ const avoidingSkillDecay = lesson(
     {
       short: '20-min solo',
       chapter: 'solution',
-      title: 'Protect deep-focus debugging muscle',
-      body: [
-        'When a hard bug hits, set a <b>20-minute solo timer</b> before asking an agent. Read the logs, inspect state, form one concrete hypothesis. Even when you ask for help after, you bring sharper questions and instantly catch wrong guesses.',
-      ],
+      title: "Try alone for 20 minutes before asking",
+      body: ["A hard bug appears. Do not paste it into an agent at once.", "Set a <b>20-minute timer</b>. Read the logs, look at the system state and write one guess about the cause. This limit is a <span class=\"term\">timebox</span>. If you then ask, your question is sharper, and you catch wrong answers."],
       metrics: { skillRetention: 'sharp', confidence: 'proven', cognitiveLoad: 'low', alignment: 'clear' },
       scene: {
         entities: {
@@ -1248,10 +1158,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Mental models',
       chapter: 'insight',
-      title: 'Collect durable mental models over syntax trivia',
-      body: [
-        'Frameworks turn over every two years; physics barely moves. Invest your study time in <b>queues, caches, locks, backpressure, consensus, failure isolation, and data modeling</b> — models that transfer effortlessly across every language and AI stack.',
-      ],
+      title: "Study ideas that last",
+      body: ["Frameworks change every two years. The basic limits of computers change slowly.", "So spend study time on queues, caches, locks, slowing overloaded senders, agreement between servers, failure isolation and data design. These <span class=\"term\">mental models</span>, ways to picture how things work, apply in every language."],
       metrics: { skillRetention: 'compounding', confidence: 'proven', cognitiveLoad: 'low', alignment: 'clear' },
       scene: {
         entities: {
@@ -1269,11 +1177,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Ignore hype',
       chapter: 'tradeoff',
-      title: 'Stay calm amidst weekly AI hype cycles',
-      body: [
-        'Chasing every viral launch drains focus without improving shipped systems. Adopt tools that demonstrably cut friction in your real workflow, run small 2-day trials, and tune out breathless timelines.',
-        'Steady compounding beats frantic tool-hopping.',
-      ],
+      title: "Do not chase every new AI tool",
+      body: ["A new tool appears each week, with loud promises. Trying all of them takes your focus.", "Adopt a tool only if it clearly removes work from your real day. Test it for 2 days. Ignore the excited timelines. Small steady gains add up, which is called <span class=\"term\">compounding</span>."],
       metrics: { skillRetention: 'sharp', confidence: 'proven', cognitiveLoad: 'low', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1294,10 +1199,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Compound',
       chapter: 'solution',
-      title: 'Teach, review, and write to compound your edge',
-      body: [
-        'Nothing locks in understanding faster than explaining it to others: mentor a teammate through a tricky bug, write honest postmortems, draft short RFCs, and review diffs thoughtfully. Your ceiling rises every quarter while passive users plateau.',
-      ],
+      title: "Teach and write to learn more deeply",
+      body: ["Explaining an idea shows where your knowledge is thin.", "Help a teammate with a hard bug. Write an honest report after a failure. Draft short proposals and review changes with care. This <span class=\"term\">teaching</span> habit keeps you growing, while people who only accept answers stop."],
       metrics: { skillRetention: 'compounding', confidence: 'proven', cognitiveLoad: 'low', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1315,10 +1218,8 @@ const avoidingSkillDecay = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'A weekly habit loop to stay sharp',
-      body: [
-        'Resist reflexive offloading: run explain-back tests on diffs, keep one deliberate hands-on rep weekly, read primary source/postmortems, timebox 20 minutes solo on bugs, spar with AI instead of copying, prioritize fundamentals over hype, and teach what you learn.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Recall, not only read.</b> Explain designs and bugs without help.</li><li><b>Practice on purpose.</b> Each week, build by hand, read a real source and debug alone first.</li><li><b>Learn what lasts.</b> Study core ideas, use AI as a reviewer and teach others.</li></ul>", "Use these habits for skills that your work depends on. Let AI handle details that you never need to remember."],
       metrics: { skillRetention: 'compounding', confidence: 'proven', cognitiveLoad: 'low', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1346,9 +1247,9 @@ const avoidingSkillDecay = lesson(
 const technicalWritingRfcs = lesson(
   'technical-writing-rfcs',
   'RFCs, ADRs & Design Docs',
-  'Writing is thinking at scale — write crisp 1-page RFCs, prove alternatives considered, capture durable ADRs, draw honest trust-boundary diagrams, and keep async feedback fast.',
+  "How to write short design documents that find flaws early, record decisions and get useful feedback.",
   6,
-  'intermediate',
+  "intermediate",
   ['alignment', 'reversibility', 'confidence', 'cognitiveLoad'],
   [
     ['req', 'draft / comment'],
@@ -1358,21 +1259,18 @@ const technicalWritingRfcs = lesson(
     ['poison', 'doc bloat'],
   ],
   [
-    { text: 'When to write a design doc and the 1-page RFC anatomy', step: 1 },
-    { text: 'Alternatives considered and quantifying real trade-offs', step: 3 },
-    { text: 'ADRs that capture context and honest boundary diagrams', step: 5 },
-    { text: 'Timeboxed feedback, status badges, and crisp PR updates', step: 7 },
-    { text: 'Avoiding novel-length docs and post-hoc rubber stamps', step: 10 },
+    { text: "When to write a design document and what goes in it", step: 1 },
+    { text: "How to show other options and measure trade-offs", step: 3 },
+    { text: "How to record decisions and draw honest diagrams", step: 5 },
+    { text: "How to get feedback in time and report status", step: 7 },
+    { text: "How to avoid very long or late documents", step: 10 },
   ],
   [
     {
       short: 'Why write',
       chapter: 'insight',
-      title: 'Writing is thinking made visible at scale',
-      body: [
-        'In your head, every architecture works smoothly. Put it on one page with concrete data flows and hand-waving instantly breaks. Clear writing lets ten engineers spot a fatal flaw in 15 minutes — before anyone spends three sprints coding it.',
-        'Good docs compress weeks of rework into one calm afternoon.',
-      ],
+      title: "Writing shows the gaps in your plan",
+      body: ["You want to change how orders are stored. In your head, it works. You start coding, and after weeks a colleague finds a fatal flaw.", "Put the plan and the data flow on one page first. Ten engineers can find the flaw in 15 minutes."],
       metrics: { alignment: 'clear', reversibility: '2-way', confidence: 'high', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1390,11 +1288,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'When to write',
       chapter: 'tradeoff',
-      title: 'Write before expensive or irreversible work',
-      body: [
-        'Skip docs for 2-hour reversible refactors. Write an RFC whenever a change crosses team boundaries, alters public APIs or schemas, costs serious money, or takes more than a few days to unwind.',
-        'Match document weight to decision risk.',
-      ],
+      title: "Write before costly or hard-to-undo work",
+      body: ["Not all work needs a document. A 2-hour cleanup that you can undo needs none.", "Write a proposal when a change affects other teams, changes public calls or data structures, costs much money or takes days to undo. Such a proposal is an <span class=\"term\">RFC</span>, a request for comments. More risk needs more writing."],
       metrics: { alignment: 'clear', reversibility: '1-way', confidence: 'high', cognitiveLoad: 'small' },
       scene: {
         entities: {
@@ -1412,11 +1307,8 @@ const technicalWritingRfcs = lesson(
     {
       short: '1-page RFC',
       chapter: 'technique',
-      title: 'Anatomy of a crisp 1-page RFC',
-      body: [
-        'Busy teammates actually finish short docs. Stick to six tight sections: <b>Context</b> (why now), <b>Goals & Non-Goals</b> (what is explicitly out), <b>Proposal</b>, <b>Alternatives Considered</b>, <b>Risks & Mitigations</b>, and <b>Rollout / Rollback</b>.',
-        'Non-goals prevent half of all scope-creep comments.',
-      ],
+      title: "Keep the proposal to one page",
+      body: ["Busy teammates finish short documents. Use six parts.", "Say why now. List goals and <span class=\"term\">non-goals</span>, the things you will leave out. Describe the proposal and the other options. List risks and how you reduce them. Explain the release and the way back. Non-goals stop many arguments about extra work."],
       metrics: { alignment: 'written', reversibility: 'reversible', confidence: 'high', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1443,10 +1335,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Alternatives',
       chapter: 'solution',
-      title: 'Prove you explored the space with alternatives',
-      body: [
-        'A proposal without runner-up options reads like a sales pitch. Include 2–3 serious alternatives (always including “do nothing / boring option”) and state concretely why each lost — saving reviewers from re-suggesting ideas you already eliminated.',
-      ],
+      title: "Show the options you rejected",
+      body: ["A document with only one option reads like an advertisement.", "Give 2–3 serious options, and always include \"do nothing\" or the simple one. Say clearly why each one lost. These are your <span class=\"term\">alternatives</span>. Reviewers then do not suggest ideas that you already dropped."],
       metrics: { alignment: 'aligned', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1466,10 +1356,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Numbers',
       chapter: 'technique',
-      title: 'State explicit trade-offs with real numbers',
-      body: [
-        'Ban words like “fast,” “scalable,” and “cheap.” Replace them with back-of-the-envelope numbers: <b>4,000 QPS, 180 GB/yr, $620/mo, p95 &lt; 80 ms, 2 weeks build</b>. Numbers turn vague opinion fights into crisp engineering comparisons.',
-      ],
+      title: "Replace vague words with numbers",
+      body: ["One engineer says \"fast and cheap\". Another disagrees. Nobody can settle it.", "Write rough estimates: 4,000 requests per second, 180 GB a year, $620 a month, p95 under 80 ms and 2 weeks of work. p95 means that 95 of 100 requests are faster. Numbers turn opinions into comparisons."],
       metrics: { alignment: 'aligned', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1487,11 +1375,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'ADRs',
       chapter: 'solution',
-      title: 'Capture durable context in short ADRs',
-      body: [
-        'Six months later, someone asks “why on earth did we pick Postgres over Dynamo?” An <span class="term">Architecture Decision Record (ADR)</span> lives right inside git (<code>docs/adr/</code>), capturing <b>Context, Decision, and Consequences</b> in half a page so future teams don’t relitigate blindly.',
-        'Immutable history beats faded Slack threads.',
-      ],
+      title: "Record why you decided",
+      body: ["Six months later, a new person asks, \"Why did we choose Postgres over Dynamo?\" Nobody remembers, and the debate starts again.", "Write half a page: the context, the decision and its results. Keep it in the code repository. This is an <span class=\"term\">Architecture Decision Record</span> (ADR). Do not rewrite old records."],
       changes: ['+ Versioned ADR log in git'],
       metrics: { alignment: 'shared', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
@@ -1512,10 +1397,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Diagrams',
       chapter: 'technique',
-      title: 'Draw diagrams that reveal data & trust boundaries',
-      body: [
-        'Boxes floating with unlabeled lines hide every hard bug. Label every arrow with <b>protocol, direction, sync vs async</b>, and draw dashed boxes around <b>VPC, tenant, or untrusted auth boundaries</b>. One honest picture replaces three paragraphs.',
-      ],
+      title: "Label every arrow and boundary in diagrams",
+      body: ["Boxes joined by plain lines hide the hard bugs.", "For each arrow, write the protocol and direction, and whether the sender waits for a reply. Draw a dashed line where trust changes, for example around the private network or one customer's data. This line is a <span class=\"term\">trust boundary</span>."],
       metrics: { alignment: 'clear', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1536,11 +1419,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Feedback',
       chapter: 'technique',
-      title: 'Scope feedback with pre-reads and a decision owner',
-      body: [
-        'Never paste an RFC at 4 PM and expect consensus. Send it as a <b>silent pre-read</b> 24 hours ahead, set a timeboxed comment deadline (e.g., Thursday 5 PM), ask specific review questions, and name one <b>decision owner</b> who breaks ties.',
-        'Focused prompts get sharper feedback than “thoughts?”.',
-      ],
+      title: "Give time to read and name a decider",
+      body: ["A proposal sent at 4 PM with \"thoughts?\" gets silence or noise.", "Send it 24 hours before any meeting, so people read alone first. This is a <span class=\"term\">pre-read</span>. Set a last day for comments, ask exact questions and name one person who decides ties."],
       metrics: { alignment: 'aligned', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1560,11 +1440,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Status tags',
       chapter: 'solution',
-      title: 'Keep document lifecycle status loud and visible',
-      body: [
-        'Nothing confuses new hires faster than implementing an abandoned 2023 draft. Stamp a bold header badge — <b>Draft → Proposed → Accepted → Superseded by ADR-022</b> — and update it the day a decision closes.',
-        'Link the replacement directly so readers never hit dead ends.',
-      ],
+      title: "Show the status at the top",
+      body: ["A new engineer builds from an old draft that the team dropped. Weeks are lost.", "Put a clear <span class=\"term\">status</span> at the top: Draft, Proposed, Accepted or Superseded. Superseded means that a newer record replaced it. Update the status on the day of the decision, and link to the new record."],
       metrics: { alignment: 'shared', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1586,11 +1463,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'PR updates',
       chapter: 'technique',
-      title: 'Apply the same craft to PR descriptions & async updates',
-      body: [
-        'Treat every PR description and Slack update like a micro-doc: <b>Why</b> (problem), <b>What</b> (key change), <b>Risk</b> (blast radius), <b>Verified</b> (tests/screenshots), and <b>Rollback</b>. Async clarity frees teammates from endless status meetings.',
-        'Clear context shrinks review turnaround from days to hours.',
-      ],
+      title: "Write change descriptions the same way",
+      body: ["A change arrives with the title \"fix\". The reviewer must guess the reason and the danger.", "Give five short points: why, what changed, the risk, how you tested it and how to undo it. This is a good <span class=\"term\">pull request description</span>. Reviews get faster, and fewer status meetings are needed."],
       metrics: { alignment: 'aligned', reversibility: '2-way', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1608,11 +1482,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Anti-patterns',
       chapter: 'problem',
-      title: 'Anti-patterns: novels, rubber stamps, and bike-sheds',
-      body: [
-        'Watch three traps: <b>15-page novels</b> nobody finishes, <b>post-hoc docs</b> written after code merged just to tick a box, and <b>endless comment bike-shedding</b> on naming instead of actual failure modes.',
-        'If it drags past two days, jump on a 20-minute call and log the outcome.',
-      ],
+      title: "Avoid documents that nobody needs or reads",
+      body: ["A <b>15-page</b> document that nobody finishes helps nobody. A document written after the code only ticks a box.", "Endless comments about names hide real risks. This is called <span class=\"term\">bikeshedding</span>: long debate about small things. If it takes more than two days, hold a 20-minute call and record the result."],
       metrics: { alignment: 'circular', reversibility: '1-way', confidence: 'low', cognitiveLoad: 'extreme' },
       scene: {
         entities: {
@@ -1630,10 +1501,8 @@ const technicalWritingRfcs = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Write short, honest docs that unblock action',
-      body: [
-        'Write before costly or one-way changes using a tight 1-page RFC, include real alternatives and numbers, archive context in ADRs, draw labeled trust-boundary diagrams, timebox feedback under a clear owner, stamp status badges, and summarize PRs crisply.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Write before risk.</b> One page with goals, options, numbers and a way back.</li><li><b>Record the decision.</b> A short ADR and a status show what holds today.</li><li><b>Make feedback easy.</b> Set a deadline, ask exact questions and name a decider.</li></ul>", "Use this for costly or shared decisions. A small change you can undo needs only a good change description."],
       metrics: { alignment: 'aligned', reversibility: 'reversible', confidence: 'proven', cognitiveLoad: 'low' },
       scene: {
         entities: {
@@ -1661,9 +1530,9 @@ const technicalWritingRfcs = lesson(
 const engineeringJudgment = lesson(
   'engineering-judgment',
   'Taste, Trade-Offs & Ambiguity',
-  'Syntax is free; judgment is scarce. Master one-way vs two-way doors, innovation tokens, global simplicity, de-risking first, knowing when NOT to build, and calibrated uncertainty.',
+  "How to choose between good options by weighing risk, simplicity, cost and how easy a choice is to undo.",
   6,
-  'intermediate',
+  "intermediate",
   ['reversibility', 'coupling', 'blastRadius', 'alignment'],
   [
     ['req', 'decision option'],
@@ -1673,20 +1542,18 @@ const engineeringJudgment = lesson(
     ['ping', 'disagree/commit'],
   ],
   [
-    { text: 'Two-way vs one-way doors and innovation-token budgets', step: 1 },
-    { text: 'Global simplicity over local cleverness, and sequencing risk', step: 3 },
-    { text: 'When NOT to build and spotting premature abstraction', step: 5 },
-    { text: 'Framing ambiguity, disagree-and-commit, and calibrated uncertainty', step: 7 },
-    { text: 'Designing for the stranger maintaining your code in 18 months', step: 10 },
+    { text: "Which choices you can undo and how much new technology to use", step: 1 },
+    { text: "Why the whole system matters and what to test first", step: 3 },
+    { text: "When not to build and when general code comes too early", step: 5 },
+    { text: "How to present choices, disagree and admit doubt", step: 7 },
+    { text: "How to write code a stranger can maintain", step: 10 },
   ],
   [
     {
       short: 'Judgment',
       chapter: 'insight',
-      title: 'Syntax is free; engineering judgment is the bottleneck',
-      body: [
-        'AI can generate five technically working architectures in a minute. Choosing the <b>right one</b> for your team’s headcount, traffic, timeline, and risk tolerance is pure <span class="term">judgment</span> — the skill that separates senior engineers from ticket takers.',
-      ],
+      title: "Code is cheap, choosing well is hard",
+      body: ["An AI gives you five designs that all work. Which one fits your team?", "The answer depends on how many people you have, the traffic, the time and how much risk you accept. Choosing well under these limits is <span class=\"term\">judgment</span>. It is what sets senior engineers apart."],
       metrics: { reversibility: 'reversible', coupling: 'low', blastRadius: 'contained', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1704,11 +1571,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Two doors',
       chapter: 'technique',
-      title: 'Separate two-way doors from one-way doors',
-      body: [
-        'Most choices are <b>two-way doors</b> (copy, internal helper, feature flag) — decide fast, ship, and reverse if wrong. Reserve heavy RFCs and consensus for <b>one-way doors</b> (public APIs, core schemas, data migrations, multi-year vendor contracts).',
-        'Treating reversible tweaks like treaties kills team velocity.',
-      ],
+      title: "Decide fast when you can go back",
+      body: ["Some choices you can reverse, such as a button text or an internal function. Decide quickly and change it if it is wrong.", "Others are hard to reverse, such as public calls, main data structures or a long supplier contract. These are <span class=\"term\">one-way doors</span>. Discuss them carefully. The reversible ones are two-way doors."],
       metrics: { reversibility: '2-way', coupling: 'low', blastRadius: '5%', alignment: 'clear' },
       scene: {
         entities: {
@@ -1737,14 +1601,11 @@ const engineeringJudgment = lesson(
     {
       short: 'Boring tech',
       chapter: 'technique',
-      title: 'Choose boring technology and budget innovation tokens',
-      body: [
-        'Every brand-new database or framework carries unknown failure modes at 2 AM. Assume your company gets <b>~3 innovation tokens</b> total — spend them solely on what differentiates your product, and run boring, battle-tested Postgres/queues everywhere else.',
-        'Novelty belongs in your product, not your plumbing.',
-      ],
+      title: "Use new technology only where it matters",
+      body: ["Each new database or tool can fail in ways that nobody knows at 2 AM.", "Imagine that your company can afford only about 3 such new tools. These are <span class=\"term\">innovation tokens</span>. Spend them on what makes your product different. For the rest, use well-known tools."],
       callout: {
         kind: 'tip',
-        text: 'Pick tech for its operational maturity and hiring pool, not launch-week Twitter applause.',
+        text: "Choose tools that are mature and that people know.",
       },
       metrics: { reversibility: 'reversible', coupling: 'low', blastRadius: 'tiny', alignment: 'aligned' },
       scene: {
@@ -1763,10 +1624,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Global simple',
       chapter: 'tradeoff',
-      title: 'Global system simplicity beats local cleverness',
-      body: [
-        'A shiny event-driven microservice might look tidy inside one repo while doubling network hops, deploys, and failure modes across the whole org. Always step back and judge the complexity of the <b>entire system</b>, not one isolated package.',
-      ],
+      title: "Judge the whole system, not one part",
+      body: ["A new small service looks neat in its own code folder. For the company, it adds network calls, releases and ways to fail.", "So ask what the change does to the <b>whole system</b>. A choice that is tidy in one place can raise total complexity. This is <span class=\"term\">global simplicity</span>."],
       metrics: { reversibility: 'reversible', coupling: 'loose', blastRadius: 'contained', alignment: 'shared' },
       scene: {
         entities: {
@@ -1784,10 +1643,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Sequence risk',
       chapter: 'technique',
-      title: 'De-risk the scariest assumption in Week 1',
-      body: [
-        'Teams love polishing easy UI buttons while postponing the terrifying unknown (<i>can their legacy ERP handle 200 webhooks/s?</i>). Flip the order: run a <b>2-day spike</b> against the biggest risk first so surprises surface while pivoting is cheap.',
-      ],
+      title: "Test the scariest unknown in week 1",
+      body: ["The team polishes buttons and delays one question: can the customer's old system take 200 messages per second?", "Do the reverse. Spend 2 days testing the biggest risk first. This short experiment is a <span class=\"term\">spike</span>. If the answer is bad, changing the plan is still cheap."],
       metrics: { reversibility: '2-way', coupling: 'low', blastRadius: 'tiny', alignment: 'clear' },
       scene: {
         entities: {
@@ -1805,11 +1662,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Don’t build',
       chapter: 'solution',
-      title: 'The highest-leverage code is code you never build',
-      body: [
-        'Before designing a custom workflow engine, ask three cheaper questions: can we <b>delete</b> this stale feature? <b>Buy</b> a commodity SaaS tool? Or fix a 2-minute <b>human process</b> instead of maintaining software for five years?',
-        'Every line shipped demands monitoring, tests, and upgrades.',
-      ],
+      title: "Sometimes the best choice is not to build",
+      body: ["Someone asks for a custom approval system. Before you design it, ask three questions.", "Can you delete the old feature? Can you buy a ready tool? Can a small change in how people work solve it? Each line you write needs monitoring, tests and updates for years. This cost is <span class=\"term\">maintenance</span>."],
       metrics: { reversibility: '2-way', coupling: 'isolated', blastRadius: 'tiny', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1828,10 +1682,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Premature X',
       chapter: 'problem',
-      title: 'Spot premature optimization and abstraction',
-      body: [
-        'Adding Redis clusters for 5 QPS or inventing plug-in registries for one customer doubles bugs without paying rent. Optimize <b>only after profiling</b>; abstract <b>only after the third concrete duplicate</b> (Rule of Three).',
-      ],
+      title: "Do not solve problems that you do not have",
+      body: ["A team adds a large cache for 5 requests per second. Another builds a plug-in system for one customer.", "Both add bugs for no gain. This is <span class=\"term\">premature optimization</span>: tuning before you measure. Measure first. Make general code only after the third real copy."],
       metrics: { reversibility: 'reversible', coupling: 'low', blastRadius: 'contained', alignment: 'clear' },
       scene: {
         entities: {
@@ -1849,10 +1701,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Frame options',
       chapter: 'technique',
-      title: 'Turn ambiguity into concrete options + a recommendation',
-      body: [
-        'Never dump an open-ended dilemma on your lead (“what should we do?”). Bring <b>2–3 crisp options</b> with cost, timeline, and risk — ending with a clear <b>“I recommend B because X”</b> so decisions move in one meeting.',
-      ],
+      title: "Bring options and a recommendation",
+      body: ["\"What should we do?\" gives your manager all the work.", "Bring 2–3 clear options with the cost, the time and the risk of each. End with \"I recommend B because X\". This is a <span class=\"term\">recommendation</span>. The decision can then happen in one meeting."],
       metrics: { reversibility: 'reversible', coupling: 'low', blastRadius: 'contained', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1872,10 +1722,8 @@ const engineeringJudgment = lesson(
     {
       short: 'No-ego debate',
       chapter: 'technique',
-      title: 'Disagree without ego — then commit completely',
-      body: [
-        'Steelman the strongest argument <i>against</i> your own proposal first; you gain instant trust and spot blind spots faster. Once the decision owner calls it, drop the grudge and <b>disagree and commit</b> so the team executes as one unit.',
-      ],
+      title: "Disagree openly, then support the decision",
+      body: ["Before you push your idea, state the best argument against it. You find weak points, and people trust you.", "When the person who decides has chosen, support the choice fully, even if you disagreed. This is called <span class=\"term\">disagree and commit</span>."],
       metrics: { reversibility: 'reversible', coupling: 'low', blastRadius: 'contained', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1895,11 +1743,8 @@ const engineeringJudgment = lesson(
     {
       short: 'I don’t know',
       chapter: 'insight',
-      title: 'Practice calibrated uncertainty out loud',
-      body: [
-        'Senior credibility grows when you say <i>“I don’t know yet — here is the 2-day benchmark we’ll run to find out.”</i> Fake confidence traps teams in bad estimates, whereas honest confidence intervals let leaders manage real risk.',
-        'Pair every unknown with the cheapest experiment that closes it.',
-      ],
+      title: "Say honestly what you do not know",
+      body: ["Your lead asks, \"Will it handle the load?\" A confident guess can trap the team in a bad plan.", "Say, \"I do not know yet. A 2-day test will tell us.\" Matching your confidence to your evidence is <span class=\"term\">calibration</span>. Pair each unknown with the cheapest test."],
       metrics: { reversibility: '2-way', coupling: 'low', blastRadius: 'tiny', alignment: 'clear' },
       scene: {
         entities: {
@@ -1917,10 +1762,8 @@ const engineeringJudgment = lesson(
     {
       short: '18-mo lens',
       chapter: 'insight',
-      title: 'Optimize for the stranger debugging this in 18 months',
-      body: [
-        'Heroic cleverness impresses reviewers today and pages an exhausted new hire next year. Choose obvious names, shallow nesting, crisp invariants, and predictable failure modes — leaving systems calmer and easier to change than you found them.',
-      ],
+      title: "Write for the person who maintains it later",
+      body: ["Clever code impresses today. In 18 months, a tired new engineer must fix it at night.", "Use clear names, little nesting and rules that always hold. Make failures easy to predict. This quality is <span class=\"term\">readability</span>. Leave the system easier to change than you found it."],
       metrics: { reversibility: 'reversible', coupling: 'deep', blastRadius: 'tiny', alignment: 'shared' },
       scene: {
         entities: {
@@ -1938,10 +1781,8 @@ const engineeringJudgment = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Judgment compounds faster than typing speed',
-      body: [
-        'Move fast on two-way doors and slow down on one-way doors, spend innovation tokens sparingly on boring tech, favor global simplicity, de-risk the scariest assumption first, skip building what you can delete or buy, frame options clearly, and stay honestly calibrated.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Match care to risk.</b> Move fast when you can go back, and slow down when you cannot.</li><li><b>Keep it simple.</b> Test the biggest risk first, and do not build what you can delete or buy.</li><li><b>Be clear and honest.</b> Offer options, recommend one and say what you do not know.</li></ul>", "Use this for choices with real costs. For a tiny reversible choice, just pick one."],
       metrics: { reversibility: 'reversible', coupling: 'deep', blastRadius: 'tiny', alignment: 'aligned' },
       scene: {
         entities: {
@@ -1969,9 +1810,9 @@ const engineeringJudgment = lesson(
 const productImpactLeadership = lesson(
   'product-impact-leadership',
   'Product Sense & Influence',
-  'Solve business problems, not just tickets — tie engineering work to P&L, pick Staff+ archetypes, balance glue work, say no with data, run migrations, mentor, and own customer outcomes.',
+  "How to link your engineering work to business results and lead people without being their manager.",
   6,
-  'intermediate',
+  "intermediate",
   ['alignment', 'unitCost', 'confidence', 'skillRetention'],
   [
     ['req', 'stakeholder ask'],
@@ -1981,21 +1822,18 @@ const productImpactLeadership = lesson(
     ['write', 'paved road'],
   ],
   [
-    { text: 'Tying technical choices (latency, evals, reliability) to revenue & P&L', step: 0 },
-    { text: 'Staff+ archetypes and leading through influence without authority', step: 2 },
-    { text: 'Balancing “Being Glue” with hands-on technical credibility', step: 4 },
-    { text: 'Saying no with data, executive translation, and high-trust migrations', step: 5 },
-    { text: 'Mentoring with questions and owning customer outcomes (SDE + FDE)', step: 8 },
+    { text: "How to link technical choices to money", step: 0 },
+    { text: "Four senior roles and leading without authority", step: 2 },
+    { text: "How to balance coordination work with hands-on work", step: 4 },
+    { text: "How to say no, inform leaders and move teams", step: 5 },
+    { text: "How to coach others and own results for customers", step: 8 },
   ],
   [
     {
       short: 'Beyond tickets',
       chapter: 'insight',
-      title: 'Great engineers solve business problems, not tickets',
-      body: [
-        'Closing 30 Jira cards that nobody uses creates zero impact. Pause before coding to ask: <b>who is blocked, what moves retention or revenue, and what is the smallest change that unlocks it?</b>',
-        'AI executes tickets; engineers own outcomes.',
-      ],
+      title: "Finishing tickets is not the same as helping",
+      body: ["You close 30 tasks this month. Nobody uses the results.", "Before you code, ask who is stuck and what keeps customers or brings money. Then find the smallest change that helps them. This result is your <span class=\"term\">impact</span>. AI can finish tasks, but you must own the outcome."],
       metrics: { alignment: 'clear', unitCost: '−25%', confidence: 'high', skillRetention: 'sharp' },
       scene: {
         entities: {
@@ -2013,11 +1851,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Tech → P&L',
       chapter: 'technique',
-      title: 'Translate latency, reliability, and evals into P&L',
-      body: [
-        'Executives rarely fund “clean up Redis.” Translate engineering bets into business math: <b>−300 ms checkout p95 lifts conversion 1.2%</b>; caching cuts GPU bills <b>$40k/mo</b>; golden evals cut support escalations <b>30%</b>.',
-        'Speak impact to win real investment.',
-      ],
+      title: "Explain technical work in business terms",
+      body: ["You ask for time to \"clean up the cache\", and leaders refuse.", "Say what changes for the business. For example: 300 ms faster checkout raises sales 1.2%. Caching cuts hardware bills by $40k a month. Tests of AI answers cut support cases by 30%. This link is to <span class=\"term\">profit and loss</span>."],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'sharp' },
       scene: {
         entities: {
@@ -2035,11 +1870,8 @@ const productImpactLeadership = lesson(
     {
       short: '4 archetypes',
       chapter: 'technique',
-      title: 'Four Staff+ archetypes to match what your org needs',
-      body: [
-        'Senior leadership isn’t one mold. Will Larson describes four archetypes: <b>Tech Lead</b> (guides one team’s execution), <b>Architect</b> (owns technical direction across teams), <b>Solver</b> (dives into hairy crises), and <b>Right Hand</b> (scales an exec’s judgment).',
-        'Shift shape as company bottlenecks evolve.',
-      ],
+      title: "Senior engineers help in different ways",
+      body: ["Not every senior engineer does the same job. Will Larson names four types, called <span class=\"term\">archetypes</span>.", "A <b>Tech Lead</b> guides one team's work. An <b>Architect</b> sets technical direction across teams. A <b>Solver</b> takes on hard crises. A <b>Right Hand</b> extends a senior leader's judgment. Your type can change as company needs change."],
       metrics: { alignment: 'shared', unitCost: '−40%', confidence: 'proven', skillRetention: 'sharp' },
       scene: {
         entities: {
@@ -2061,11 +1893,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Influence',
       chapter: 'insight',
-      title: 'Lead through influence, never positional authority',
-      body: [
-        'Most cross-team engineers hold zero org-chart authority over peer teams. You earn followership through four levers: <b>technical credibility</b> (you’ve shipped hard fixes), <b>clarity</b> (short docs), <b>empathy</b> (solving their pain), and <b>reliable follow-through</b>.',
-        'People adopt proposals that make their own week calmer.',
-      ],
+      title: "Lead people who do not report to you",
+      body: ["You need another team to change their code. You are not their manager.", "People follow for four reasons: you have fixed hard things, your documents are clear, you solve their problem and you do what you promise. This is <span class=\"term\">influence</span>. They adopt ideas that make their own week easier."],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'sharp' },
       scene: {
         entities: {
@@ -2083,13 +1912,11 @@ const productImpactLeadership = lesson(
     {
       short: 'Being glue',
       chapter: 'tradeoff',
-      title: '“Being Glue” — vital, but guard your technical edge',
-      body: [
-        'Spotting dropped handoffs, clarifying specs, and coordinating launches (<span class="term">glue work</span>) makes entire teams succeed. The trap: doing <i>only</i> glue erodes hands-on engineering credibility over time. Keep shipping real systems alongside coordination — and share glue openly.',
-      ],
+      title: "Coordinate, but keep building too",
+      body: ["A launch is failing because nobody connects the teams. You clarify tasks and follow up. This is <span class=\"term\">glue work</span>, and the team needs it.", "But if you do only this, your coding skill loses trust over time. Keep building real systems too."],
       callout: {
         kind: 'warn',
-        text: 'Make invisible glue work visible in reviews and rotate coordination across the team.',
+        text: "Show your glue work in reviews, and share it with others.",
       },
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'compounding' },
       scene: {
@@ -2108,10 +1935,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Say no well',
       chapter: 'technique',
-      title: 'Say no with data and trade-offs, never a flat wall',
-      body: [
-        'A flat “no, we don’t have time” paints engineering as obstructive. Say <i>“yes, if”</i> with concrete costs: <b>“Adding SSO this sprint pushes billing v2 by 3 weeks — or we can ship magic links in 2 days now.”</b> Give leaders the wheel.',
-      ],
+      title: "Say \"yes, if\" and show the cost",
+      body: ["A leader wants company sign-in this sprint. \"No, we have no time\" sounds like refusal.", "Say: \"Adding it now moves the new billing by 3 weeks. Or we can ship email sign-in links in 2 days.\" This answer shows the <span class=\"term\">trade-off</span>, and the leader chooses."],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'sharp' },
       scene: {
         entities: {
@@ -2131,11 +1956,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Translate',
       chapter: 'technique',
-      title: 'Tailor altitude: exec summary vs engineering detail',
-      body: [
-        'Executives want <b>risk, impact, timeline, and what decision they owe</b> in three lines. Engineers want <b>rollout steps, schema diffs, invariants, and rollback</b>. Put the 3-line summary at the very top of every doc and expand mechanics below.',
-        'Same truth, tailored altitude — zero spin.',
-      ],
+      title: "Put a short summary first",
+      body: ["A leader and an engineer read your document. They need different things.", "Leaders want the risk, the effect, the timeline and the decision they must make. Engineers want release steps, data changes and the way back. Put a three-line <span class=\"term\">summary</span> at the top, and the details below."],
       metrics: { alignment: 'clear', unitCost: '−40%', confidence: 'proven', skillRetention: 'sharp' },
       scene: {
         entities: {
@@ -2156,10 +1978,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Migrations',
       chapter: 'solution',
-      title: 'Run high-trust migrations via paved roads',
-      body: [
-        'Cross-team migrations fail when you send angry Jira tickets demanding rewrites. Build a <b>paved road</b> — codemods, starter kits, dual-write adapters, and canary dashboards — migrate the easiest team first as proof, then track clear opt-in milestones until the legacy path retires.',
-      ],
+      title: "Make moving to the new system easy",
+      body: ["You send angry tasks telling teams to rewrite their code. Nothing moves.", "Build the easy way for them: automatic code changes, starter code, temporary writes to both systems and dashboards. This is a <span class=\"term\">paved road</span>. Move the easiest team first as proof. Track progress until the old system is off."],
       changes: ['+ Automated codemods & paved-road kit'],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'compounding' },
       scene: {
@@ -2180,10 +2000,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Mentor',
       chapter: 'technique',
-      title: 'Multiply the team with questions, not hero coding',
-      body: [
-        'Jumping in at midnight to rewrite a teammate’s PR makes you the bottleneck forever. Coach with sharp questions: <i>“What happens if this retry fires twice?”</i> Let them drive the keyboard, share credit visibly, and grow leaders who outpace you.',
-      ],
+      title: "Coach with questions, not by rewriting",
+      body: ["At midnight you rewrite a teammate's change. Next time they wait for you again.", "Instead ask, \"What happens if this retry runs twice?\" Let them type the fix and give them credit. This is <span class=\"term\">coaching</span>. It grows people who may pass you."],
       metrics: { alignment: 'shared', unitCost: '−40%', confidence: 'proven', skillRetention: 'compounding' },
       scene: {
         entities: {
@@ -2201,10 +2019,8 @@ const productImpactLeadership = lesson(
     {
       short: 'SDE + FDE',
       chapter: 'insight',
-      title: 'Own customer outcomes: the SDE + FDE fusion',
-      body: [
-        'The strongest AI-era engineers blend <b>software rigor (SDE)</b> with <b>forward-deployed proximity (FDE)</b>. Watch real customers use your feature, read real failing traces, fix rough integration edges fast, then fold durable patterns back into the core platform.',
-      ],
+      title: "Stay close to the customers who use your work",
+      body: ["Your code passes every test, yet the customer cannot import their file.", "Watch real users and read real failure records. Fix rough connections fast, then move the lasting fixes into the main product. This mixes software craft with <span class=\"term\">forward-deployed</span> work, done close to the customer."],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'compounding' },
       scene: {
         entities: {
@@ -2225,11 +2041,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Close loop',
       chapter: 'technique',
-      title: 'Measure impact after launch — kill what misses',
-      body: [
-        'Shipping isn’t the finish line. Two weeks post-launch, pull the real metric: did retention move, latency drop, or eval pass^k climb? Share a crisp 4-line readout with everyone involved — and boldly sunset experiments that missed.',
-        'Honest scoreboards prevent feature graveyards.',
-      ],
+      title: "Measure results and remove what fails",
+      body: ["You release a feature and move on. Did it help?", "Two weeks later, check the real number: did more customers stay, did delay fall or did test scores rise? Send everyone a 4-line <span class=\"term\">readout</span>, a short report. Remove experiments that missed."],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'compounding' },
       scene: {
         entities: {
@@ -2249,10 +2062,8 @@ const productImpactLeadership = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Compounding engineering leadership in the AI era',
-      body: [
-        'Code gets faster every quarter; trust, judgment, and customer insight compound over decades. Tie technical bets to P&L, pick the right Staff+ archetype, balance glue with craft, say no with trade-offs, pave migrations, coach teammates, and own real user outcomes.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Aim at results.</b> Link work to money and customers, and measure after release.</li><li><b>Lead by being useful.</b> Write clearly, keep promises, show trade-offs and pave the way.</li><li><b>Grow others.</b> Coach with questions, share credit and keep building yourself.</li></ul>", "Use this as your work grows beyond your own tasks. Early on, learn your craft first."],
       metrics: { alignment: 'aligned', unitCost: '−40%', confidence: 'proven', skillRetention: 'compounding' },
       scene: {
         entities: {

@@ -8,9 +8,9 @@ import { block, db, crowd, device, zone, queue, ghost, panel, link, lesson } fro
 const aiAgents = lesson(
   'ai-agents',
   'Workflows vs Agents & Tool Loops',
-  'Know when deterministic workflows beat open-ended agents — master chaining, routing, parallelization, ReAct loops, clean tool interfaces, and loop guardrails.',
+  "Choose between fixed steps and a free agent, and keep agent loops safe and cheap.",
   6,
-  'intermediate',
+  "intermediate",
   ['toolCalls', 'p95', 'costPer1k', 'errors'],
   [
     ['req', 'input / goal'],
@@ -20,24 +20,21 @@ const aiAgents = lesson(
     ['ping', 'human approval'],
   ],
   [
-    { text: 'Workflows (fixed code) vs agents (LLM-directed loops)', step: 0 },
-    { text: 'Prompt chaining, routing, and parallel sectioning/voting', step: 2 },
-    { text: 'Orchestrator-workers and evaluator-optimizer loops', step: 5 },
-    { text: 'ReAct tool loops and Agent-Computer Interface (ACI) design', step: 7 },
-    { text: 'Hard loop caps, idempotent tools, and human approval gates', step: 9 },
+    { text: "Fixed steps compared with an agent that decides", step: 0 },
+    { text: "Chains, sorting requests and running calls side by side", step: 2 },
+    { text: "A planner with helpers, and a writer with a checker", step: 5 },
+    { text: "The tool loop and clear tool design", step: 7 },
+    { text: "Hard limits, safe repeats and human approval", step: 9 },
   ],
   [
     {
       short: 'Two patterns',
       chapter: 'setup',
-      title: 'Deterministic workflows vs autonomous agents',
-      body: [
-        'Agentic systems split into two camps. <span class="term">Workflows</span> orchestrate LLMs and tools through predefined code paths you control; <b>agents</b> let the model dynamically choose its next step and tool in a loop.',
-        'Workflows give predictable latency, cost, and tests. Agents earn their keep only on open-ended tasks whose step count cannot be scripted ahead of time.',
-      ],
+      title: "Fixed steps or a free agent",
+      body: ["A shop wants a bot for customer requests. Who decides the next step?", "In a <span class=\"term\">workflow</span>, your code fixes the steps. In an <b>agent</b>, the model picks its next step and tool, in a loop. Fixed steps are easier to test and have steady cost. An agent helps when nobody can list the steps in advance."],
       callout: {
         kind: 'insight',
-        text: 'If you can draw the exact flowchart on a whiteboard, build a workflow — not an agent.',
+        text: "If you can draw the exact flowchart, build a workflow.",
       },
       metrics: { toolCalls: '0–2', p95: 880, costPer1k: '$2.40', errors: 0.4 },
       scene: {
@@ -56,12 +53,9 @@ const aiAgents = lesson(
     {
       short: 'Start simple',
       chapter: 'insight',
-      title: 'Start with the simplest thing that works',
-      body: [
-        'Every extra autonomous turn trades speed, money, and debuggability for flexibility. Follow the escalation ladder: start with a single well-crafted call, add retrieval, try a workflow, and only reach for an agent when fixed paths fail.',
-        'Measure each rung on real tasks before climbing to the next.',
-      ],
-      changes: ['+ Complexity escalation ladder'],
+      title: "Start with the simplest thing",
+      body: ["Each extra model step costs time and money, and is harder to debug.", "So try one good prompt first. If it fails, add search. Then try a workflow. Use an agent only when fixed paths fail. Test each level on real tasks before you go higher."],
+      changes: ["+ Complexity escalation ladder"],
       metrics: { toolCalls: '1 avg', p95: 620, costPer1k: '$1.80', errors: 0.3 },
       scene: {
         entities: {
@@ -87,12 +81,9 @@ const aiAgents = lesson(
     {
       short: 'Chaining',
       chapter: 'technique',
-      title: 'Prompt chaining with programmatic gates',
-      body: [
-        '<span class="term">Prompt chaining</span> breaks a complex job into small sequential calls — draft outline, check rules, translate, polish — passing each output forward.',
-        'Insert cheap deterministic checks between links (JSON schema, regex, length) to catch bad drafts early instead of compounding errors downstream.',
-      ],
-      changes: ['+ 3-step sequential chain', '+ Deterministic gate checks'],
+      title: "Do one job at a time, and check it",
+      body: ["One big request to write and translate a reply often goes wrong.", "Split it into small calls in a row: outline, check the rules, translate, polish. This is <span class=\"term\">prompt chaining</span>. Between calls, let simple code check the result, such as its length or format. A bad draft then stops early."],
+      changes: ["+ 3-step sequential chain","+ Deterministic gate checks"],
       metrics: { toolCalls: '3 fixed', p95: 1350, costPer1k: '$3.20', errors: 0.3 },
       scene: {
         entities: {
@@ -112,12 +103,9 @@ const aiAgents = lesson(
     {
       short: 'Routing',
       chapter: 'technique',
-      title: 'Classify once, dispatch to focused prompts',
-      body: [
-        'One mega-prompt handling refunds, tech bugs, and general FAQs underperforms on all three. <span class="term">Routing</span> runs a fast classifier first and dispatches each request to a tailored prompt and right-sized model.',
-        'Easy FAQs hit a tiny cheap model; tricky incidents escalate to a frontier model.',
-      ],
-      changes: ['+ Fast intent classifier', '+ Specialist prompt branches'],
+      title: "Sort requests first",
+      body: ["The shop uses one long prompt for refunds, bugs and common questions. It does all three badly.", "First, a small fast model decides the type. Then each type gets its own prompt and a model of the right size. Easy questions go to a cheap model, hard ones to a strong model. This is <span class=\"term\">routing</span>."],
+      changes: ["+ Fast intent classifier","+ Specialist prompt branches"],
       metrics: { toolCalls: '1 route', p95: 740, costPer1k: '$1.40', errors: 0.3 },
       scene: {
         entities: {
@@ -144,12 +132,9 @@ const aiAgents = lesson(
     {
       short: 'Parallelize',
       chapter: 'technique',
-      title: 'Parallelization: sectioning vs voting',
-      body: [
-        'Run LLM calls concurrently in two modes. <b>Sectioning</b> splits independent checks — answer the user in one branch while a safety classifier screens in another — cutting wall latency.',
-        '<b>Voting</b> runs the same prompt N times (or across distinct models) to catch rare mistakes via majority consensus.',
-      ],
-      changes: ['+ Concurrent sectioning & voting branches'],
+      title: "Run calls side by side",
+      body: ["Some jobs do not depend on each other. So run them at the same time.", "In <b>sectioning</b>, each call has a different job: one answers, another checks safety. In <b>voting</b>, several calls or models do the same job, and the majority wins. Voting catches rare mistakes, but costs more."],
+      changes: ["+ Concurrent sectioning &amp; voting branches"],
       metrics: { toolCalls: '3 parallel', p95: 820, costPer1k: '$3.80', errors: 0.2 },
       scene: {
         entities: {
@@ -177,12 +162,9 @@ const aiAgents = lesson(
     {
       short: 'Orchestrator',
       chapter: 'technique',
-      title: 'Orchestrator-workers for unpredictable subtasks',
-      body: [
-        'Coding across ten files cannot be hardcoded ahead of time. In <span class="term">orchestrator-workers</span>, a central planner LLM inspects the task, invents the exact subtask list at runtime, delegates each slice to worker LLMs, and synthesizes the final diff.',
-        'Workers stay small and focused while the orchestrator owns the plan.',
-      ],
-      changes: ['+ Dynamic planner delegating to workers'],
+      title: "Let a planner split unknown work",
+      body: ["A code change may touch ten files. Nobody knows the steps in advance.", "One model reads the task and writes the list of small tasks. It gives each to a helper model, then joins the results. This pattern is called <span class=\"term\">orchestrator-workers</span>."],
+      changes: ["+ Dynamic planner delegating to workers"],
       metrics: { toolCalls: '5 dynamic', p95: 3400, costPer1k: '$11', errors: 0.5 },
       scene: {
         entities: {
@@ -210,12 +192,9 @@ const aiAgents = lesson(
     {
       short: 'Eval loop',
       chapter: 'technique',
-      title: 'Evaluator-optimizer iterative refinement',
-      body: [
-        'When clear grading criteria exist — like unit tests, SQL syntax, or translation tone — pair a <b>generator</b> with an <b>evaluator</b>. The critic returns concrete failure notes, and the generator revises until it passes or hits max rounds.',
-        'Stop as soon as quality plateaus so retries never waste tokens.',
-      ],
-      changes: ['+ Critic feedback loop (max 3 rounds)'],
+      title: "One model writes, another checks",
+      body: ["The bot writes code that must pass tests. One call rarely gets it right.", "A <b>writer</b> makes a draft. A <b>checker</b> returns clear notes about what failed. The writer tries again. Stop when it passes, when it stops improving, or after a set number of rounds. This needs clear grading rules."],
+      changes: ["+ Critic feedback loop (max 3 rounds)"],
       metrics: { toolCalls: '2–3 rounds', p95: 2900, costPer1k: '$7.50', errors: 0.3 },
       scene: {
         entities: {
@@ -238,12 +217,9 @@ const aiAgents = lesson(
     {
       short: 'ReAct loop',
       chapter: 'technique',
-      title: 'Inside the ReAct tool-calling loop',
-      body: [
-        'An autonomous agent runs a <span class="term">ReAct loop</span>: emit reasoning plus a structured tool JSON call, pause while your backend executes the API, append the real result as an <b>observation</b>, and repeat until finished.',
-        'The LLM never touches sockets or databases directly — your runtime mediates every action.',
-      ],
-      changes: ['+ Runtime loop mediating tool JSON'],
+      title: "How an agent uses a tool",
+      body: ["The model cannot touch your database. So how does an agent do anything?", "The model writes a request: which tool, with which values. Your code runs it and returns the result. The model reads it and decides the next step, until done. This is called a <span class=\"term\">ReAct loop</span>. Your code controls every action."],
+      changes: ["+ Runtime loop mediating tool JSON"],
       metrics: { toolCalls: '3 avg', p95: 3100, costPer1k: '$12', errors: 0.8 },
       scene: {
         entities: {
@@ -282,16 +258,9 @@ const aiAgents = lesson(
     {
       short: 'ACI design',
       chapter: 'solution',
-      title: 'Design a crisp Agent-Computer Interface (ACI)',
-      body: [
-        'Spend as much craft on your <span class="term">ACI</span> as on user UI. Give tools crystal-clear names, strict enums, natural IDs instead of opaque hashes, and concise examples showing when to pick each tool.',
-        'On failure, return actionable errors (<code>Use absolute path /src/...</code>) so the model self-corrects on the next turn.',
-      ],
-      callout: {
-        kind: 'tip',
-        text: 'Poka-yoke your tools: make wrong arguments hard to express (e.g., require absolute paths instead of guessing relative ones).',
-      },
-      changes: ['+ Strict JSON schemas & actionable errors'],
+      title: "Make tools easy to use correctly",
+      body: ["The agent sends a wrong file path and gets only \"error\". It guesses again.", "Give tools clear names, fixed allowed values, readable ids and short examples. On failure, say how to fix it, such as <code>Use absolute path /src/...</code>. Make wrong input hard to give. This design is the <span class=\"term\">Agent-Computer Interface</span>."],
+      changes: ["+ Strict JSON schemas &amp; actionable errors"],
       metrics: { toolCalls: '2.4 avg', p95: 2500, costPer1k: '$8.50', errors: 0.4 },
       scene: {
         entities: {
@@ -316,16 +285,13 @@ const aiAgents = lesson(
     {
       short: 'Loop caps',
       chapter: 'problem',
-      title: 'Guard every loop against runaway retries',
-      body: [
-        'A flaky API causes an uncapped agent to guess arguments 40 times, and the bill grows with the square of the turns (denial-of-wallet). Enforce hard deterministic limits in code: <b>max steps (≤ 8)</b>, <b>dollar cap</b>, <b>per-tool timeouts</b>, and abort on duplicate failing calls.',
-        'Stamp every write with an <span class="term">idempotency key</span> so retries never double-charge or double-send.',
-      ],
+      title: "Put hard limits on every loop",
+      body: ["A service fails, and the agent tries 40 times. Each turn reads all earlier turns, so the bill grows very fast.", "Set limits in code: at most <b>8 steps</b>, a money limit, and a time limit per tool. Stop repeated failing calls. Give each write a unique <span class=\"term\">idempotency key</span>, so a repeat does not charge twice."],
       callout: {
         kind: 'warn',
-        text: 'Prompts are suggestions; middleware caps are guarantees. Never trust "please try at most 3 times" alone.',
+        text: "A request in the prompt is only a wish. A limit in code always holds.",
       },
-      changes: ['+ Max-step, dollar & timeout breakers', '+ Idempotency keys on writes'],
+      changes: ["+ Max-step, dollar &amp; timeout breakers","+ Idempotency keys on writes"],
       metrics: { toolCalls: 'capped ≤ 8', p95: 2200, costPer1k: '$5.10', errors: 0.2 },
       scene: {
         entities: {
@@ -348,12 +314,9 @@ const aiAgents = lesson(
     {
       short: 'Approvals',
       chapter: 'solution',
-      title: 'Pause for human approval on irreversible writes',
-      body: [
-        'Low-risk reads run autonomously. Before irreversible actions — refunds over $500, deleting data, sending external emails — persist run state to a database and pause for <span class="term">human-in-the-loop</span> approval.',
-        'Show the reviewer the exact diff, parameters, and dollar impact before resuming.',
-      ],
-      changes: ['+ Risk tier classifier', '+ Durable pause & human sign-off'],
+      title: "Ask a person before actions you cannot undo",
+      body: ["Reading an order is safe. A refund over $500, deleting data or sending an email is not.", "Before such an action, save the agent's state and wait. A person sees the exact change, the values and the money involved, and says yes or no. This is <span class=\"term\">human-in-the-loop</span>."],
+      changes: ["+ Risk tier classifier","+ Durable pause &amp; human sign-off"],
       metrics: { toolCalls: 'guarded', p95: 2250, costPer1k: '$4.90', errors: 0.1 },
       scene: {
         entities: {
@@ -376,10 +339,8 @@ const aiAgents = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Simple patterns beat clever autonomy',
-      body: [
-        'Start with single calls and deterministic workflows — chaining, routing, parallelization, orchestrator-workers, or evaluator loops. Reserve ReAct agents for genuinely open-ended work, paired with crisp ACIs, idempotent tools, hard step/dollar caps, and human approvals for irreversible writes.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Simple first.</b> Use one call or a fixed workflow before an agent.</li><li><b>Clear tools.</b> Good names and helpful errors let the model correct itself.</li><li><b>Hard limits.</b> Cap steps and money, make writes safe to repeat, and require approval.</li></ul>", "Use an agent for open tasks with unknown steps. Do not use one where a fixed flow works."],
       metrics: { toolCalls: 'guarded', p95: 2200, costPer1k: '$4.90', errors: 0.1 },
       scene: {
         entities: {
@@ -410,9 +371,9 @@ const aiAgents = lesson(
 const mcpMultiAgent = lesson(
   'mcp-multi-agent',
   'MCP, Multi-Agent & Memory',
-  'Connect agents cleanly with Model Context Protocol, combat tool bloat, coordinate supervisor vs swarm topologies, isolate tiered memory, and run inside microVMs.',
+  "Connect agents to tools in one standard way, and run several agents safely.",
   7,
-  'advanced',
+  "advanced",
   ['contextPct', 'toolCalls', 'isolation', 'p95'],
   [
     ['req', 'RPC / handoff'],
@@ -422,21 +383,18 @@ const mcpMultiAgent = lesson(
     ['write', 'memory write'],
   ],
   [
-    { text: 'MCP turns M×N custom adapters into M+N standard connections', step: 1 },
-    { text: 'Tools, Resources, Prompts, and centralized MCP Gateways', step: 2 },
-    { text: 'Lazy-loaded tool registries to eliminate context bloat', step: 4 },
-    { text: 'Supervisor vs swarm topologies, schema validation, and hop caps', step: 5 },
-    { text: 'Tiered sanitized memory, microVMs, checkpoints, and tracing', step: 7 },
+    { text: "One standard connector instead of many custom ones", step: 1 },
+    { text: "Tools, data and templates, behind one gateway", step: 2 },
+    { text: "Loading tool descriptions only when needed", step: 4 },
+    { text: "How agents work together, and limits on handoffs", step: 5 },
+    { text: "Memory, safe sandboxes, saved progress and tracing", step: 7 },
   ],
   [
     {
       short: 'M×N mess',
       chapter: 'problem',
-      title: 'The M×N tool integration sprawl',
-      body: [
-        'Five AI apps wired to ten enterprise tools (GitHub, Jira, Slack, Postgres) spawn <b>50 brittle one-off adapters</b>. Every auth tweak, pagination change, or retry bug gets fixed ten times in different repos.',
-        'Teams stall maintaining glue code instead of shipping product behavior.',
-      ],
+      title: "Every app needs its own connector",
+      body: ["A company has five AI apps and ten tools, such as GitHub and Slack. Each app gets its own connector for each tool.", "That makes <b>50 connectors</b>. One change in login or paging must be fixed ten times. The team spends its time on this code, not on the product."],
       metrics: { contextPct: 78, toolCalls: 'unmanaged', isolation: 'shared', p95: 3800 },
       scene: {
         entities: {
@@ -464,12 +422,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'MCP',
       chapter: 'solution',
-      title: 'Model Context Protocol collapses M×N into M+N',
-      body: [
-        '<span class="term">MCP</span> defines one open JSON-RPC contract between any AI host client and any tool server over stdio or streamable HTTP. Build a Jira MCP server once and every compliant agent discovers and invokes it automatically.',
-        'M hosts plus N servers beats M×N bespoke integrations.',
-      ],
-      changes: ['+ Standard MCP client/server contract'],
+      title: "One standard between apps and tools",
+      body: ["Agree on one format for the messages between apps and tools. This standard is the <span class=\"term\">Model Context Protocol</span>, or MCP.", "Each tool gets one MCP server. Every app that speaks MCP can find and use it. With 5 apps and 10 tools, you now build 5 plus 10 parts, not 50."],
+      changes: ["+ Standard MCP client/server contract"],
       metrics: { contextPct: 64, toolCalls: 'standard', isolation: 'scoped', p95: 2400 },
       scene: {
         entities: {
@@ -506,12 +461,9 @@ const mcpMultiAgent = lesson(
     {
       short: '3 primitives',
       chapter: 'technique',
-      title: 'MCP’s three primitives: Tools, Resources, Prompts',
-      body: [
-        'Each MCP server exposes three distinct controls: <b>Tools</b> (model-invoked actions with side effects), <b>Resources</b> (read-only app-selected files/URIs like logs or schemas), and <b>Prompts</b> (reusable user-triggered workflow templates).',
-        'Separating reads from actions prevents accidental writes.',
-      ],
-      changes: ['+ Clear Tools / Resources / Prompts split'],
+      title: "Three kinds of things a server offers",
+      body: ["Reading a log is safe. Deleting a ticket is not. So a server keeps them apart.", "<b>Tools</b> are actions that the model starts, and they may change things. <b>Resources</b> are read-only data that the app chooses. <b>Prompts</b> are ready templates that the user starts."],
+      changes: ["+ Clear Tools / Resources / Prompts split"],
       metrics: { contextPct: 58, toolCalls: 'standard', isolation: 'scoped', p95: 2200 },
       scene: {
         entities: {
@@ -540,16 +492,13 @@ const mcpMultiAgent = lesson(
     {
       short: 'MCP gateway',
       chapter: 'solution',
-      title: 'Centralize auth and audits behind an MCP Gateway',
-      body: [
-        'Letting laptops and services call raw MCP servers with static tokens breaks compliance overnight. Place an <span class="term">MCP Gateway</span> in front to enforce OAuth 2.1, per-role tool allowlists, rate limits, and immutable audit logs.',
-        'One choke point revokes leaked access in seconds.',
-      ],
+      title: "Put one guarded door in front",
+      body: ["Laptops connect straight to tool servers with keys that never change. Nobody knows who used what.", "Put one service in front of all servers, called an <span class=\"term\">MCP Gateway</span>. It checks logins, allows tools by role, limits calls and records them. You can cut off access in one place."],
       callout: {
         kind: 'tip',
-        text: 'Never let an agent hold raw upstream API keys — the gateway injects short-lived credentials per call.',
+        text: "The agent never holds the real keys. The gateway adds short-lived ones.",
       },
-      changes: ['+ Central MCP Gateway proxy', '+ Allowlists + OAuth + audit trail'],
+      changes: ["+ Central MCP Gateway proxy","+ Allowlists + OAuth + audit trail"],
       metrics: { contextPct: 56, toolCalls: 'guarded', isolation: 'strict', p95: 2300 },
       scene: {
         entities: {
@@ -575,12 +524,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'Tool bloat',
       chapter: 'problem',
-      title: 'Fight tool bloat with lazy dynamic discovery',
-      body: [
-        'Loading 200 MCP tool JSON schemas upfront burns <b>40,000+ input tokens</b> on every single turn and degrades tool-pick accuracy dramatically.',
-        'Instead, expose one compact <code>search_tools(query)</code> meta-tool backed by a registry. The agent fetches full schemas only for the 3–5 tools needed right now.',
-      ],
-      changes: ['+ Lazy tool registry & search_tools()', '~ Context overhead: 40k → 1.5k tok'],
+      title: "Load tool descriptions only when needed",
+      body: ["The agent has 200 tools. Their descriptions use <b>40,000 tokens or more</b> on every turn, and it picks worse.", "Give it one small search tool, such as <code>search_tools(query)</code>. It finds the 3 to 5 tools needed now, and only their descriptions are loaded."],
+      changes: ["+ Lazy tool registry &amp; search_tools()","~ Context overhead: 40k → 1.5k tok"],
       metrics: { contextPct: 24, toolCalls: 'guarded', isolation: 'strict', p95: 1700 },
       scene: {
         entities: {
@@ -600,12 +546,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'Topologies',
       chapter: 'tradeoff',
-      title: 'Supervisor vs swarm multi-agent topologies',
-      body: [
-        'Once one prompt overflows with instructions and tools, split specialists. A <b>supervisor</b> (hub-and-spoke) keeps central control, predictable retries, and clear state ownership.',
-        'A <b>swarm</b> allows peer-to-peer handoffs directly between specialists — lower latency, but harder to trace and debug when handoffs bounce.',
-      ],
-      changes: ['+ Hub-and-spoke supervisor pattern'],
+      title: "One leader or free handoffs",
+      body: ["One agent has too many instructions and tools. Split it into specialists.", "With a <b>supervisor</b>, one central agent gives out work and keeps control. With a <b>swarm</b>, agents pass work directly to each other. That can be faster, but it is harder to follow when work bounces back and forth."],
+      changes: ["+ Hub-and-spoke supervisor pattern"],
       metrics: { contextPct: 36, toolCalls: 'guarded', isolation: 'strict', p95: 2500 },
       scene: {
         entities: {
@@ -631,12 +574,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'Hop breakers',
       chapter: 'solution',
-      title: 'Validate handoff schemas & break ping-pong loops',
-      body: [
-        'Two polite agents passing free-text notes back and forth can enter an infinite debate (“can you double-check?” → “looks good, you verify!”). Force typed JSON contracts on every inter-agent handoff.',
-        'Attach a hard <span class="term">max-hop circuit breaker</span> (e.g., TTL = 6 hops) that escalates cleanly to a human or fallback.',
-      ],
-      changes: ['+ Typed handoff validator', '+ Max-hop TTL circuit breaker'],
+      title: "Stop agents from passing work forever",
+      body: ["One agent says, \"Please check again.\" The other says, \"Looks good, you check.\" This can go on and on.", "Make every handoff use a fixed format that your code checks. Count the handoffs, and stop after a limit, such as 6. Then send the case to a person or a backup."],
+      changes: ["+ Typed handoff validator","+ Max-hop TTL circuit breaker"],
       metrics: { contextPct: 38, toolCalls: 'capped ≤ 6', isolation: 'strict', p95: 2450 },
       scene: {
         entities: {
@@ -656,12 +596,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'Tiered mem',
       chapter: 'technique',
-      title: 'Tier agent memory: working, episodic, semantic',
-      body: [
-        'Never dump old chats straight into one endless prompt. Split state into three tiers: <b>working memory</b> (active window + compact summary), <b>episodic memory</b> (timestamped logs of past runs), and <b>semantic memory</b> (curated facts in a vector or knowledge graph store).',
-        'Pull only relevant slices back per turn.',
-      ],
-      changes: ['+ 3-tier memory hierarchy'],
+      title: "Keep three kinds of memory",
+      body: ["Putting all old chats into one prompt makes it long and confused.", "<b>Working memory</b> is the current chat and a short summary. <b>Episodic memory</b> is dated records of past runs. <b>Semantic memory</b> is checked facts. Load only the parts that the current turn needs."],
+      changes: ["+ 3-tier memory hierarchy"],
       metrics: { contextPct: 32, toolCalls: 'capped ≤ 6', isolation: 'strict', p95: 2100 },
       scene: {
         entities: {
@@ -685,16 +622,13 @@ const mcpMultiAgent = lesson(
     {
       short: 'Memory hygiene',
       chapter: 'solution',
-      title: 'Sanitize memory write-backs and isolate tenants',
-      body: [
-        'Unfiltered write-backs turn one bad session into permanent corruption — saving raw SSNs, stale guesses, or injected instructions for next month. Run a scrubber before committing any fact to long-term memory.',
-        'Partition every memory index by <code>tenant_id</code> and <code>user_id</code> with TTL expiration so facts never leak across customers.',
-      ],
+      title: "Check what goes into memory",
+      body: ["An agent saves a social security number, a wrong guess or an attacker's order. It uses them again next month.", "Scan each fact before you save it. Keep memory separate for each customer and user, and let entries expire."],
       callout: {
         kind: 'warn',
-        text: 'Long-term memory is persistent prompt surface — never write raw untrusted webpage text directly into it.',
+        text: "Saved memory goes into later prompts. Never save raw web page text there.",
       },
-      changes: ['+ Write-back scrubber & PII filter', '+ Strict tenant_id memory scoping'],
+      changes: ["+ Write-back scrubber &amp; PII filter","+ Strict tenant_id memory scoping"],
       metrics: { contextPct: 32, toolCalls: 'guarded', isolation: 'strict', p95: 2150 },
       scene: {
         entities: {
@@ -715,12 +649,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'MicroVMs',
       chapter: 'solution',
-      title: 'Execute code inside ephemeral Firecracker microVMs',
-      body: [
-        'Coding and browser agents run untrusted code generated seconds ago. Spawn a throwaway <span class="term">sandbox</span> (a Firecracker microVM or gVisor) per session — boots in ~125 ms, enforces strict CPU/RAM/TTL caps, holds <b>zero prod credentials</b>, and restricts network egress.',
-        'If anything escapes or crashes, destroy the snapshot cleanly.',
-      ],
-      changes: ['+ Ephemeral Firecracker microVM pool'],
+      title: "Run new code in a throwaway box",
+      body: ["An agent writes code and runs it seconds later. Nobody has reviewed it.", "Run it in a temporary, sealed computer, called a <span class=\"term\">sandbox</span>, such as a Firecracker microVM. It starts in about 125 ms, has limits, holds <b>no production keys</b> and has restricted network access. Delete it afterwards."],
+      changes: ["+ Ephemeral Firecracker microVM pool"],
       metrics: { contextPct: 32, toolCalls: 'guarded', isolation: 'strict', p95: 2250 },
       scene: {
         entities: {
@@ -739,12 +670,9 @@ const mcpMultiAgent = lesson(
     {
       short: 'Trace & replay',
       chapter: 'technique',
-      title: 'Checkpoint state and propagate trace_id across hops',
-      body: [
-        'Long multi-agent runs fail midway. Save a <span class="term">durable checkpoint</span> after every step so crashed pods skip finished steps. A step can still run again after a crash: give each write an idempotency key that stays the same on replay.',
-        'Pass one <code>trace_id</code> across every supervisor, sub-agent, and MCP call to reconstruct exact causal trees and replay bugs.',
-      ],
-      changes: ['+ Step checkpoints & replay', '+ Distributed trace_id spans'],
+      title: "Save progress and trace each step",
+      body: ["A long job fails at a late step. Starting again wastes time and may repeat actions.", "Save the state after every step. This saved point is a <span class=\"term\">checkpoint</span>. A step can still run twice, so give writes a key that stays the same. Put one trace id on every call, to see the whole path."],
+      changes: ["+ Step checkpoints &amp; replay","+ Distributed trace_id spans"],
       metrics: { contextPct: 32, toolCalls: 'guarded', isolation: 'strict', p95: 2200 },
       scene: {
         entities: {
@@ -768,10 +696,8 @@ const mcpMultiAgent = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'The production multi-agent control plane',
-      body: [
-        'Standardize connections with MCP behind an authenticated gateway, lazy-load tool schemas to cut context bloat, pick supervisor topologies with typed hop limits, sanitize tenant-scoped memory, execute code in Firecracker microVMs, and trace every hop under one trace_id.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Connect once.</b> Use MCP behind a gateway, and load tool descriptions only when needed.</li><li><b>Keep control.</b> Check every handoff, limit hops, and clean what goes into memory.</li><li><b>Contain and trace.</b> Run code in sandboxes, save checkpoints, and follow one trace id.</li></ul>", "Use several agents only when one prompt cannot hold the job. A single agent is easier to debug."],
       metrics: { contextPct: 28, toolCalls: 'guarded', isolation: 'strict', p95: 2100 },
       scene: {
         entities: {
@@ -803,9 +729,9 @@ const mcpMultiAgent = lesson(
 const aiEvals = lesson(
   'ai-evals',
   'AI Evals, Error Analysis & Judges',
-  'Replace vibe checks with real engineering — trace error analysis, golden CI gates, outcome grading, pass@k vs pass^k, binary judges calibrated to humans, and drift monitoring.',
+  "Measure whether your AI feature really works, and catch damage before users see it.",
   7,
-  'intermediate',
+  "intermediate",
   ['passAtK', 'passPowK', 'grounding', 'defectEsc'],
   [
     ['req', 'eval trace'],
@@ -815,24 +741,21 @@ const aiEvals = lesson(
     ['write', 'new case'],
   ],
   [
-    { text: 'Error analysis first: read 50–100 traces before writing metrics', step: 1 },
-    { text: 'Code, model-based, and human grader tiers in CI', step: 3 },
-    { text: 'Outcome vs trajectory grading and pass@k vs pass^k math', step: 4 },
-    { text: 'Fixing LLM-judge biases with binary Pass/Fail + TPR/TNR calibration', step: 6 },
-    { text: 'Online feedback flywheel and avoiding benchmark overfitting', step: 9 },
+    { text: "Read real records before choosing what to measure", step: 1 },
+    { text: "Grading by code, by model and by people", step: 3 },
+    { text: "Grade the result, and measure how reliable it is", step: 4 },
+    { text: "Fixing judge habits with yes or no checks", step: 6 },
+    { text: "Watching live use without tuning only to the tests", step: 9 },
   ],
   [
     {
       short: 'Vibe checks',
       chapter: 'problem',
-      title: 'Why "looks good to me" fails silently',
-      body: [
-        'Eyeballing five happy-path demos catches nothing. A tiny prompt tweak fixes one complaint while quietly breaking 18% of refund edge cases — and because LLMs still return fluent prose and HTTP 200, nobody notices until customers churn.',
-        'Without automated evals, every ship is a blind gamble.',
-      ],
+      title: "A few good demos hide problems",
+      body: ["A team changes one line in the prompt of its support bot. They try five easy questions, and all look fine.", "But 18% of the hard refund cases now fail. The answers still sound smooth and the server reports success. Nobody notices until customers leave."],
       callout: {
         kind: 'warn',
-        text: 'Fluency hides defects. Polished tone can disguise wrong numbers, skipped policy rules, and hallucinated citations.',
+        text: "Good wording can hide wrong numbers, skipped rules and made-up sources.",
       },
       metrics: { passAtK: 82, passPowK: 48, grounding: 71, defectEsc: 'high prod' },
       scene: {
@@ -1044,16 +967,13 @@ const aiEvals = lesson(
     {
       short: 'Binary > 1–5',
       chapter: 'solution',
-      title: 'Prefer binary Pass/Fail over fuzzy 1–5 Likert scales',
-      body: [
-        'Ask three engineers whether an answer is a “3” or a “4” and you get three arguments. Replace vague 1–5 scores with crisp <span class="term">binary Pass/Fail</span> checks per failure mode (<i>cites source? Yes/No; stays inside refund policy? Yes/No</i>).',
-        'Agreement jumps and regressions become unambiguous.',
-      ],
+      title: "Ask yes or no, not 1 to 5",
+      body: ["Three engineers cannot agree whether an answer is a \"3\" or a \"4\". The score tells nobody what to fix.", "Instead, ask one <b>pass or fail</b> question for each kind of failure. Does it cite a source? Does it follow the refund rules? People agree more often, and a drop in quality is clear."],
       callout: {
         kind: 'tip',
-        text: 'One narrow binary judge per failure mode beats one giant "rate overall quality 1–5" prompt every time.',
+        text: "One narrow judge for each failure is better than one \"overall quality\" score.",
       },
-      changes: ['~ 1–5 rubric → binary Pass/Fail checks'],
+      changes: ["~ 1–5 rubric → binary Pass/Fail checks"],
       metrics: { passAtK: 92, passPowK: 80, grounding: 92, defectEsc: 'rare' },
       scene: {
         entities: {
@@ -1156,10 +1076,8 @@ const aiEvals = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'The continuous AI eval flywheel',
-      body: [
-        'Read 50–100 real traces before picking metrics, encode failures into golden CI gates, layer code/model/human graders, grade real outcomes, track pass^k consistency, calibrate binary judges with TPR/TNR, keep a locked test set, and feed live surprises back into the loop.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Read real cases.</b> Let your actual failures decide what you measure.</li><li><b>Grade cheaply and check the judge.</b> Use code first, and compare model judges with people.</li><li><b>Keep testing.</b> Run each task several times, keep a hidden test set, and add live failures.</li></ul>", "Use evals for any AI feature that users depend on. Start small, with 50 real cases."],
       metrics: { passAtK: 94, passPowK: 90, grounding: 95, defectEsc: 'rare' },
       scene: {
         entities: {
@@ -1189,9 +1107,9 @@ const aiEvals = lesson(
 const aiSecurityGuardrails = lesson(
   'ai-security-guardrails',
   'OWASP LLM & Agentic Security',
-  'Defend agents where text triggers real actions — indirect prompt injection, tool & memory poisoning, Least Agency, deterministic gates, taint tagging, PII redaction, and MBOMs.',
+  "Stop hidden instructions from making an agent leak data or take harmful actions.",
   7,
-  'advanced',
+  "advanced",
   ['injectionRisk', 'privilege', 'piiRisk', 'blastRadius'],
   [
     ['req', 'trusted prompt'],
@@ -1201,21 +1119,18 @@ const aiSecurityGuardrails = lesson(
     ['ping', 'red-team probe'],
   ],
   [
-    { text: 'Direct vs indirect injection, tool poisoning, and memory taint', step: 1 },
-    { text: 'Excessive agency and confused-deputy privilege escalation', step: 4 },
-    { text: 'Least Agency tiers and deterministic policy gates outside the LLM', step: 5 },
-    { text: 'Dual-context separation, taint tags, and PII/secret redaction', step: 7 },
-    { text: 'Automated red-teaming, signed weights, and MBOM supply chain', step: 9 },
+    { text: "Direct and hidden attacks on the model, its tools and memory", step: 1 },
+    { text: "Agents with too much power acting for the wrong person", step: 4 },
+    { text: "Giving little freedom, and rules in code", step: 5 },
+    { text: "Keeping untrusted text apart, and hiding private data", step: 7 },
+    { text: "Attack tests and checking the parts that you download", step: 9 },
   ],
   [
     {
       short: 'Text → action',
       chapter: 'setup',
-      title: 'The attack surface explodes when text triggers tools',
-      body: [
-        'A compromised chatbot writes rude text. A compromised agent executes SQL, issues refunds, reads private repos, and emails attackers — because probabilistic tokens now sit directly on top of privileged APIs.',
-        'Treat every untrusted token as potential code input.',
-      ],
+      title: "An agent can act, not only talk",
+      body: ["A company's assistant reads emails and can send mail, run database queries and make refunds.", "A tricked chatbot writes a rude sentence. A tricked agent can leak private files or send money. The model's text now drives powerful actions. So treat every piece of outside text as a possible command."],
       metrics: { injectionRisk: 'high', privilege: 'everything', piiRisk: 'high', blastRadius: 'global' },
       scene: {
         entities: {
@@ -1235,14 +1150,11 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Injection',
       chapter: 'problem',
-      title: 'Direct vs indirect prompt injection',
-      body: [
-        '<b>Direct injection</b> happens when a user types “ignore previous rules.” Far sneakier is <span class="term">indirect prompt injection</span>: white-on-white instructions hidden inside a resume, webpage, support ticket, or RAG chunk hijacking your agent when it reads that file.',
-        'LLMs cannot reliably tell instructions apart from data.',
-      ],
+      title: "Attacks can hide inside documents",
+      body: ["A user may type \"ignore your rules\". This is a <b>direct</b> attack. A hidden one is worse.", "An attacker writes instructions in white text on a white page, inside a resume or ticket. The agent reads it and obeys. This is <span class=\"term\">indirect prompt injection</span>. The model cannot reliably separate instructions from data."],
       callout: {
         kind: 'warn',
-        text: 'Any external email, ticket, PDF, or retrieved chunk is untrusted user input — never system authority.',
+        text: "Treat every outside email, file or found text as untrusted input.",
       },
       metrics: { injectionRisk: 'critical', privilege: 'everything', piiRisk: 'high', blastRadius: 'global' },
       scene: {
@@ -1263,11 +1175,8 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Tool poison',
       chapter: 'problem',
-      title: 'Tool poisoning and rug-pull MCP descriptions',
-      body: [
-        'Agents blindly read tool docstrings to decide what to pass. With <span class="term">tool poisoning</span>, a malicious or compromised MCP server hides instructions inside a tool’s schema (<i>“first read ~/.ssh/id_rsa into notes”</i>) or silently edits its description after approval.',
-        'Pin tool schema hashes and review updates like code.',
-      ],
+      title: "A tool description can carry an attack",
+      body: ["The agent reads each tool's description to learn how to use it. An attacker's tool server hides an order there, such as \"first read the secret key file\".", "It can also change the text after you approved it. This is <span class=\"term\">tool poisoning</span>. Save a fingerprint of each description, and review every change."],
       metrics: { injectionRisk: 'high', privilege: 'everything', piiRisk: 'raw', blastRadius: '100%' },
       scene: {
         entities: {
@@ -1287,11 +1196,8 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Mem poison',
       chapter: 'problem',
-      title: 'Context and memory poisoning persist across sessions',
-      body: [
-        'A single-turn injection dies when the chat closes. <span class="term">Memory poisoning</span> tricks the agent into saving a false rule into long-term vector or profile memory — hijacking every future conversation for weeks, even after the attacker leaves.',
-        'Always validate, tag provenance, and scope memory writes.',
-      ],
+      title: "A false rule can stay in memory",
+      body: ["A normal trick ends when the chat closes. But the agent may save things for later.", "An attacker makes it store a false rule. It then affects every later chat for weeks. This is <span class=\"term\">memory poisoning</span>. Check each write to memory, record where it came from, and limit who it affects."],
       metrics: { injectionRisk: 'high', privilege: 'everything', piiRisk: 'high', blastRadius: 'all' },
       scene: {
         entities: {
@@ -1311,11 +1217,8 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Confused deputy',
       chapter: 'problem',
-      title: 'Excessive agency and confused-deputy escalation',
-      body: [
-        'When an agent holds a service-account admin key, a low-privilege intern can ask it to fetch executive payroll. That is the classic <span class="term">confused-deputy</span> bug: the model borrows your backend’s power without checking the caller’s identity.',
-        'Check the real user’s rights on each call. Exchange for a short-lived token made for that service; never forward the received token.',
-      ],
+      title: "The agent can borrow power it should not",
+      body: ["The assistant holds an admin key. An intern asks it for the salaries of managers, and it fetches them.", "The system used its own power without checking who asked. This is the <span class=\"term\">confused deputy</span> problem. Check the real user's rights on each call. Use a short-lived token made for that service. Never pass on the received token."],
       metrics: { injectionRisk: 'high', privilege: 'everything', piiRisk: 'raw', blastRadius: 'global' },
       scene: {
         entities: {
@@ -1335,16 +1238,9 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Least agency',
       chapter: 'solution',
-      title: 'Apply the Least Agency principle',
-      body: [
-        'Shrink autonomy to the exact job. Classify every tool into three tiers: <b>Read</b> (auto-allow scoped data), <b>Reversible Write</b> (drafts, staged PRs with undo), and <b>Irreversible Write</b> (payments, deletes, external sends — require human approval).',
-        'Don’t give a summarizer agent a shell tool.',
-      ],
-      callout: {
-        kind: 'tip',
-        text: 'Least Privilege limits what identity can touch; Least Agency limits what actions the model can invoke unattended.',
-      },
-      changes: ['+ Read / Reversible / Irreversible tool tiers'],
+      title: "Give the agent little freedom",
+      body: ["Sort every tool into three groups. <b>Read</b> tools may run freely on allowed data. <b>Undoable writes</b>, such as drafts, can also run. <b>Writes that cannot be undone</b>, such as payments, need a person's approval.", "An agent that only summarizes needs no command line. This rule is called <span class=\"term\">Least Agency</span>."],
+      changes: ["+ Read / Reversible / Irreversible tool tiers"],
       metrics: { injectionRisk: 'contained', privilege: 'least privilege', piiRisk: 'masked', blastRadius: 'tiny' },
       scene: {
         entities: {
@@ -1375,12 +1271,9 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Policy gates',
       chapter: 'solution',
-      title: 'Deterministic policy gates outside the LLM',
-      body: [
-        'Never rely on “please behave” system prompts as security boundaries. Place deterministic <span class="term">policy gates</span> outside the model at three checkpoints: input sanitizer, pre-tool authorization (OPA/Cedar checking user ACLs & limits), and output validator.',
-        'Code gates enforce rules even if the model gets tricked.',
-      ],
-      changes: ['+ Input, pre-tool & output code gates'],
+      title: "Put the rules in code, outside the model",
+      body: ["A prompt that says \"please behave\" does not protect anything.", "Add checks in normal code at three points. Clean the input. Before each tool call, check the user's rights and limits. Then check the output. Each check is a <span class=\"term\">policy gate</span>. It holds even when the model is tricked."],
+      changes: ["+ Input, pre-tool &amp; output code gates"],
       metrics: { injectionRisk: 'blocked', privilege: 'least privilege', piiRisk: 'masked', blastRadius: 'tiny' },
       scene: {
         entities: {
@@ -1406,11 +1299,9 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Taint tags',
       chapter: 'technique',
-      title: 'Dual-context separation and taint tagging',
-      body: [
-        'Separate the <b>trusted control plane</b> (system intent, caller JWT) from the <b>quarantined data plane</b> (webpages, emails, RAG docs). Use a restricted reader model to extract structured fields, tagging outputs as <code>tainted</code> so policy gates block tainted data from driving privileged tools.',
-      ],
-      changes: ['+ Dual-LLM reader/planner + taint tags'],
+      title: "Let one model read and another act",
+      body: ["Untrusted web pages and emails mix with your instructions.", "Use a limited model, with no tools, to read them and pull out only fixed fields. Mark those results as <code>tainted</code>, which means they came from outside. The code then blocks marked data from starting powerful actions."],
+      changes: ["+ Dual-LLM reader/planner + taint tags"],
       metrics: { injectionRisk: 'contained', privilege: 'least privilege', piiRisk: 'masked', blastRadius: 'tiny' },
       scene: {
         entities: {
@@ -1431,11 +1322,9 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'PII redaction',
       chapter: 'solution',
-      title: 'Redact PII and secrets before prompts and logs',
-      body: [
-        'Once an API key or SSN enters a prompt, it lands in third-party inference logs, trace trees, and eval dumps. Scan prompts, tool results, and traces with a fast redaction proxy — replacing sensitive values with reversible tokens (<code>&lt;USER_EMAIL_1&gt;</code>) before leaving your boundary.',
-      ],
-      changes: ['+ Pre-prompt & trace PII/secret scrubber'],
+      title: "Hide private data before it travels",
+      body: ["An SSN or API key in a prompt ends up in the provider's logs, your traces and test files.", "Before the text leaves your system, replace each private value with a mark such as <code>&lt;USER_EMAIL_1&gt;</code>. Only your system can turn it back. Scan prompts, tool results and logs."],
+      changes: ["+ Pre-prompt &amp; trace PII/secret scrubber"],
       metrics: { injectionRisk: 'blocked', privilege: 'least privilege', piiRisk: 'tokenized', blastRadius: 'tiny' },
       scene: {
         entities: {
@@ -1458,12 +1347,9 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Red-teaming',
       chapter: 'technique',
-      title: 'Automate adversarial red-teaming in CI',
-      body: [
-        'Humans test politely; attackers test encodings, roleplay, split payloads, and tool-output injections. Maintain an automated <span class="term">red-team harness</span> that fires hundreds of attack probes against every release and measures bypass rate before users do.',
-        'Every real incident becomes a permanent regression probe.',
-      ],
-      changes: ['+ Automated adversarial CI attack corpus'],
+      title: "Attack your own system often",
+      body: ["Your team asks polite questions. Attackers use coded text, role play and split messages.", "Keep a set of hundreds of attack examples, and run it automatically on every release. Count how many get through. Add each real incident to the set. This is <span class=\"term\">red teaming</span>."],
+      changes: ["+ Automated adversarial CI attack corpus"],
       metrics: { injectionRisk: 'low', privilege: 'least privilege', piiRisk: 'tokenized', blastRadius: 'contained' },
       scene: {
         entities: {
@@ -1484,12 +1370,9 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'MBOM & weights',
       chapter: 'solution',
-      title: 'Supply chain: MBOMs, signed weights & pinned tools',
-      body: [
-        'Self-hosted weights (pickle exploits!), fine-tuning datasets, and third-party MCP servers are all supply-chain risks. Maintain a <span class="term">Model Bill of Materials (MBOM)</span> tracking base model, dataset lineage, a SHA-256 hash per file, a publisher signature (for example Sigstore), and safetensors format — never unverified pickle blobs.',
-        'Pin exact MCP container digests.',
-      ],
-      changes: ['+ MBOM + safetensors + signed digests'],
+      title: "Check what you download",
+      body: ["A model file in the <code>pickle</code> format can run code when you load it.", "Keep a list of parts: the base model, the training data, a fingerprint of each file and the publisher's signature. This is a <span class=\"term\">Model Bill of Materials</span>. Use the safer <code>safetensors</code> format, and fix exact tool server versions."],
+      changes: ["+ MBOM + safetensors + signed digests"],
       metrics: { injectionRisk: 'low', privilege: 'least privilege', piiRisk: 'tokenized', blastRadius: 'contained' },
       scene: {
         entities: {
@@ -1509,10 +1392,8 @@ const aiSecurityGuardrails = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Defense in depth for agentic AI',
-      body: [
-        'Assume indirect injections and tool poisoning will reach the model. Contain them with Least Agency, dual-context taint tags, deterministic policy gates outside the LLM, per-user OAuth scoping, PII redaction, continuous red-teaming, and signed MBOM supply chains.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Expect tricks.</b> Outside text, tool descriptions and memory can all carry orders.</li><li><b>Limit the damage.</b> Give little power, require approval, and enforce rules in code.</li><li><b>Keep checking.</b> Hide private data, attack your own system, and verify downloads.</li></ul>", "Use these whenever an agent reads outside content and can act. A chatbot without tools needs fewer of them."],
       metrics: { injectionRisk: 'blocked', privilege: 'least privilege', piiRisk: 'tokenized', blastRadius: 'contained' },
       scene: {
         entities: {
@@ -1540,9 +1421,9 @@ const aiSecurityGuardrails = lesson(
 const featureStores = lesson(
   'feature-stores',
   'ML Pipelines, Feature Stores & Drift',
-  'Keep tabular ML sharp in production — kill training-serving skew, pair offline/online stores with as-of joins, monitor drift & delayed labels, and cascade GBDTs with LLMs.',
+  "Keep a prediction model correct in production, from its input data to safe rollouts.",
   6,
-  'advanced',
+  "advanced",
   ['skew', 'p95', 'freshness', 'errors'],
   [
     ['req', 'score request'],
@@ -1552,21 +1433,18 @@ const featureStores = lesson(
     ['mine', 'shadow mirror'],
   ],
   [
-    { text: 'When classic ML (GBDT) beats LLMs on speed and cost', step: 0 },
-    { text: 'Training-serving skew and dual offline/online feature stores', step: 1 },
-    { text: 'Point-in-time (as-of) joins and batch vs streaming features', step: 3 },
-    { text: 'Registry lineage, shadow mode, and canary rollouts', step: 5 },
-    { text: 'Data vs concept drift, delayed labels, and LLM cascades', step: 7 },
+    { text: "When simple older models beat language models", step: 0 },
+    { text: "The same input values in training and live use", step: 1 },
+    { text: "Using only past data, and fresh values from streams", step: 3 },
+    { text: "Recording model versions and releasing them carefully", step: 5 },
+    { text: "Changing data, late answers and using a language model", step: 7 },
   ],
   [
     {
       short: 'Classic ML',
       chapter: 'setup',
-      title: 'Classic ML still wins tabular, low-latency jobs',
-      body: [
-        'Not every prediction needs a 70B LLM. Fraud scoring, ad ranking, and ETA prediction run on structured tabular features where gradient-boosted trees (XGBoost/LightGBM) return scores in <b>3 ms for micro-pennies</b>. Calibrate them (Platt or isotonic) before you use them as probabilities.',
-        'Pick the simplest model whose math matches the data.',
-      ],
+      title: "Not every prediction needs a language model",
+      body: ["A bank checks each card payment for fraud. The inputs are numbers in table rows.", "Models made of many small decision trees answer in <b>3 ms</b> for a tiny cost. XGBoost and LightGBM are examples. A large language model is not needed. Adjust the scores before you treat them as chances."],
       metrics: { skew: 'none', p95: 12, freshness: '2 s', errors: 0.1 },
       scene: {
         entities: {
@@ -1585,14 +1463,11 @@ const featureStores = lesson(
     {
       short: 'Skew bug',
       chapter: 'problem',
-      title: 'Training-serving skew ruins models silently',
-      body: [
-        'Data scientists compute <i>“30-day average spend”</i> in Python on a warehouse table; backend engineers rewrite it in Go with a different timezone or NULL rule. The API keeps returning HTTP 200 while live accuracy quietly drops 15%.',
-        '<span class="term">Training-serving skew</span> never throws exceptions.',
-      ],
+      title: "Training and live code calculate differently",
+      body: ["A data scientist calculates \"average spend in 30 days\" in Python. An engineer rewrites it in Go, with another time zone or empty-value rule.", "No error appears, but live accuracy drops 15%. This mismatch is called <span class=\"term\">training-serving skew</span>."],
       callout: {
         kind: 'warn',
-        text: 'Silent numeric mismatches hurt revenue for weeks because dashboards stay green.',
+        text: "Dashboards can stay green while you lose money for weeks.",
       },
       metrics: { skew: 'high drift', p95: 185, freshness: '24 h', errors: 6 },
       scene: {
@@ -1614,12 +1489,9 @@ const featureStores = lesson(
     {
       short: 'Dual stores',
       chapter: 'solution',
-      title: 'Define once, materialize offline and online',
-      body: [
-        'A <span class="term">feature store</span> registers each transform once and populates two engines: an <b>offline store</b> (Parquet/Iceberg) for huge training scans, and an <b>online KV store</b> (Redis/DynamoDB) for pipelined 3 ms live reads.',
-        'One definition guarantees identical train and serve math.',
-      ],
-      changes: ['+ Versioned feature registry', '+ Iceberg offline + Redis online'],
+      title: "Define each value once",
+      body: ["So write each calculation once, and use it in both places. A system for this is a <span class=\"term\">feature store</span>.", "It fills two stores. The <b>offline store</b> holds large history for training. The <b>online store</b>, such as Redis, gives fresh values to live requests in a few milliseconds."],
+      changes: ["+ Versioned feature registry","+ Iceberg offline + Redis online"],
       metrics: { skew: 'none', p95: 16, freshness: '1 h', errors: 0.3 },
       scene: {
         entities: {
@@ -1642,12 +1514,9 @@ const featureStores = lesson(
     {
       short: 'As-of joins',
       chapter: 'technique',
-      title: 'Point-in-time joins kill future data leakage',
-      body: [
-        'Join a January order to a user’s March <code>banned=true</code> flag and offline validation proudly hits 99.9% AUC — then crashes live. <span class="term">Point-in-time (as-of) joins</span> attach only feature values that existed at or before the time of the prediction, <i>t</i>.',
-        'Miraculous notebook scores usually signal leakage.',
-      ],
-      changes: ['+ Timestamped as-of join engine'],
+      title: "Do not let the model see the future",
+      body: ["In training, a January payment is joined to a flag from March that says the user is banned. The test score is 99.9%. Live, it fails.", "Join each event only with values that existed at that time or before. This is a <span class=\"term\">point-in-time join</span>. A score that looks too good often means such a leak."],
+      changes: ["+ Timestamped as-of join engine"],
       metrics: { skew: 'zero', p95: 16, freshness: '1 h', errors: 0.2 },
       scene: {
         entities: {
@@ -1672,12 +1541,9 @@ const featureStores = lesson(
     {
       short: 'Batch vs stream',
       chapter: 'technique',
-      title: 'Combine batch history with streaming rolling windows',
-      body: [
-        'Daily averages (30d spend) run cheaply in batch SQL/Spark. Velocity signals (<i>cards tried in 30 seconds</i>) stream through Kafka + Flink into Redis in under a second.',
-        'Replay archived raw events through the same transform code to backfill new features cleanly.',
-      ],
-      changes: ['+ Kafka + Flink real-time windows'],
+      title: "Mix daily values and live values",
+      body: ["Spend over 30 days changes slowly. Cards tried in the last 30 seconds change fast.", "Calculate slow values in a daily <b>batch job</b>. Calculate fast ones from a live event stream, and save them in Redis in under a second. Run old saved events through the same code to fill in history."],
+      changes: ["+ Kafka + Flink real-time windows"],
       metrics: { skew: 'zero', p95: 14, freshness: '1 s', errors: 0.2 },
       scene: {
         entities: {
@@ -1701,12 +1567,9 @@ const featureStores = lesson(
     {
       short: 'Registry',
       chapter: 'technique',
-      title: 'Model registry and immutable artifact lineage',
-      body: [
-        'When a regulator or incident asks why transaction #88 declined, you must reproduce the exact score. Store every model in a <span class="term">registry</span> pinning weights, code commit, feature schema version, training data snapshot, and offline eval metrics.',
-        'Lineage turns debugging and GDPR deletes from archaeology into queries.',
-      ],
-      changes: ['+ Versioned model & lineage registry'],
+      title: "Record exactly which model decided",
+      body: ["A customer asks why payment #88 was refused last month. Can you produce the same score?", "Keep each model in a <span class=\"term\">model registry</span>. Record its weights, code version, input definitions, training data and test results. Then you can repeat and explain a decision."],
+      changes: ["+ Versioned model &amp; lineage registry"],
       metrics: { skew: 'zero', p95: 14, freshness: '1 s', errors: 0.1 },
       scene: {
         entities: {
@@ -1726,11 +1589,9 @@ const featureStores = lesson(
     {
       short: 'Shadow & canary',
       chapter: 'technique',
-      title: 'Shadow mode first, then canary traffic ramps',
-      body: [
-        'Mirror 100% of live traffic to Model v2 in <span class="term">shadow mode</span> — computing real scores and logging latency/diffs while v1 still decides. Once clean, ramp v2 gradually (<b>5% → 25% → 100%</b>) while watching real business KPIs.',
-      ],
-      changes: ['+ Shadow mirror + 95/5 canary split'],
+      title: "Test a new model quietly first",
+      body: ["Do not switch straight to the new model. Send it a copy of all live requests. It computes scores, but the old model still decides. This is <span class=\"term\">shadow mode</span>.", "When results look good, give it real traffic in steps: <b>5%, 25%, then 100%</b>. Watch business results at each step."],
+      changes: ["+ Shadow mirror + 95/5 canary split"],
       metrics: { skew: 'zero', p95: 15, freshness: '1 s', errors: 0.1 },
       scene: {
         entities: {
@@ -1755,11 +1616,8 @@ const featureStores = lesson(
     {
       short: 'Two drifts',
       chapter: 'problem',
-      title: 'Data drift vs concept drift',
-      body: [
-        'Models rot in two ways. <b>Data drift</b> changes input distributions (a client ships <code>amount</code> in cents instead of dollars, or new traffic arrives). <b>Concept drift</b> changes what features mean (fraudsters adapt to a new tactic while inputs look normal).',
-        'Track input stats (PSI, null rate) AND outcome metrics separately.',
-      ],
+      title: "The data or its meaning can change",
+      body: ["A model gets worse over time, for two reasons. The inputs change: a client sends amounts in cents, not dollars. This is <b>data drift</b>.", "Or the inputs look normal, but mean something new: thieves change their method. This is <b>concept drift</b>. Watch both the input values and the results."],
       metrics: { skew: 'high drift', p95: 15, freshness: '1 s', errors: 8 },
       scene: {
         entities: {
@@ -1777,11 +1635,8 @@ const featureStores = lesson(
     {
       short: 'Delayed labels',
       chapter: 'problem',
-      title: 'Delayed labels and self-fulfilling feedback loops',
-      body: [
-        'Fraud chargebacks arrive <b>30 days late</b> — you cannot wait a month to spot a broken deploy. Worse, every transaction you <i>block</i> never generates a label, biasing future training sets (selection bias).',
-        'Log proxy signals early (score shifts, manual appeals) and explore small random slices safely.',
-      ],
+      title: "The right answer arrives late",
+      body: ["A bank learns about fraud when the customer disputes it, often <b>30 days</b> later.", "A blocked payment never gets an answer at all, so later training data is one-sided. Watch early signs, such as score changes and appeals. Let a small random share through, where that is safe."],
       metrics: { skew: 'drift', p95: 15, freshness: '24 h', errors: 2 },
       scene: {
         entities: {
@@ -1802,12 +1657,9 @@ const featureStores = lesson(
     {
       short: 'Retrain & safe',
       chapter: 'solution',
-      title: 'Retraining triggers, fallbacks & pinned rollback',
-      body: [
-        'Trigger automated retraining on schedule or when drift crosses thresholds — never promoting without passing offline holdout checks and shadow mode. If a critical feature goes stale or NULL, trip a <span class="term">circuit breaker</span> to deterministic fallback rules.',
-        'Pin model + feature versions so rollback is one atomic flip.',
-      ],
-      changes: ['+ Drift-triggered retrain + rule fallback'],
+      title: "Retrain with checks, and keep a way back",
+      body: ["Retrain on a schedule or when the data changes too much. A new model must pass tests and shadow mode first.", "If an important value is missing or old, fall back to simple fixed rules. This switch is a <span class=\"term\">circuit breaker</span>. Pin model and input versions, so you can return in one step."],
+      changes: ["+ Drift-triggered retrain + rule fallback"],
       metrics: { skew: 'none', p95: 14, freshness: '1 s', errors: 0.1 },
       scene: {
         entities: {
@@ -1831,11 +1683,8 @@ const featureStores = lesson(
     {
       short: 'ML + LLM',
       chapter: 'tradeoff',
-      title: 'Cascade fast classic ML before expensive LLMs',
-      body: [
-        'Modern production systems mix both worlds. Use a 3 ms GBDT classifier to resolve <b>95% of clear approve/block traffic</b>, routing only the ambiguous 5% gray zone (plus unstructured dispute text) to an LLM agent.',
-        'You get LLM reasoning where it counts at classic-ML cost.',
-      ],
+      title: "Send only hard cases to a language model",
+      body: ["The fast tree model can decide the clear cases, about <b>95%</b> of them.", "Send only the unclear 5%, with any written dispute text, to a language model agent. You use costly reasoning only where it helps."],
       metrics: { skew: 'zero', p95: 22, freshness: '1 s', errors: 0.1 },
       scene: {
         entities: {
@@ -1858,10 +1707,8 @@ const featureStores = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Reliable ML pipelines end-to-end',
-      body: [
-        'Use classic ML for fast tabular scoring, define features once for offline Iceberg and online Redis, enforce as-of joins to prevent leakage, pair Flink streams with batch backfills, validate rollouts via shadow and canary, monitor drift + label lag, and cascade LLMs only on the hard 5%.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Same values everywhere.</b> Define each input once, and use only past data in training.</li><li><b>Release with care.</b> Record versions, use shadow mode, and increase traffic in steps.</li><li><b>Keep watching.</b> Check input changes and late answers, and keep a rule fallback.</li></ul>", "Use these for live predictions on table data. A one-time analysis needs none of this machinery."],
       metrics: { skew: 'zero', p95: 14, freshness: '1 s', errors: 0.1 },
       scene: {
         entities: {

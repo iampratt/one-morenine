@@ -16,9 +16,9 @@ import { block, db, crowd, device, zone, queue, ghost, panel, link, lesson } fro
 const hardwareNumbers = lesson(
   'hardware-numbers',
   'Hardware Physics & Latency Numbers',
-  'Build mechanical sympathy from L1 cache lines and NVMe physics up to cross-ocean fiber and GPU HBM — so every architecture decision respects real hardware limits.',
+  "Learn how long memory, disk and network take, so that you can design programs that stay fast.",
   6,
-  'beginner',
+  "beginner",
   ['extra', 'throughputQps', 'memBytes', 'p99'],
   [
     ['req', 'hot / fast path'],
@@ -28,24 +28,21 @@ const hardwareNumbers = lesson(
     ['ping', 'cache bounce / RTT'],
   ],
   [
-    { text: 'CPU cache hierarchy & 64-byte false sharing', step: 1 },
-    { text: 'DRAM vs NVMe SSD vs HDD latency & throughput', step: 3 },
-    { text: 'Why sequential I/O crushes random seeks', step: 4 },
-    { text: 'Cross-ocean speed-of-light & GPU HBM walls', step: 6 },
-    { text: 'Human-scale analogies & mechanical sympathy', step: 8 },
+    { text: "How processor caches work, and how two threads can slow each other", step: 1 },
+    { text: "How fast memory, SSD and spinning disk are", step: 3 },
+    { text: "Why reading in order is much faster than jumping around", step: 4 },
+    { text: "Why distance and GPU memory links set hard limits", step: 6 },
+    { text: "How to picture these times and design around them", step: 8 },
   ],
   [
     {
       short: 'Latency wall',
       chapter: 'setup',
-      title: 'Physical distance sets the floor on every system',
-      body: [
-        'Software cannot outrun physics. Reading data from the wrong tier turns a 10-microsecond request into a 100-millisecond stall — a <b>10,000× jump</b> before you even write a bad loop.',
-        'Great architects carry a mental map of hardware tiers, from silicon registers inside one core to fiber cables crossing oceans.',
-      ],
+      title: "The place of the data sets the speed",
+      body: ["A developer's page needs <b>10 microseconds</b> of work. But one piece of data lives far away, and now the page takes <b>100 milliseconds</b>. That is 10,000 times slower, with no bad code at all.", "The developer needs a rough map: how long it takes to reach each place, from memory inside the processor to a computer across an ocean."],
       callout: {
         kind: 'insight',
-        text: 'Mechanical sympathy (Jackie Stewart, popularized in systems by Martin Thompson): design software that works with the hardware grain, not against it.',
+        text: "Good software works with the hardware and not against it. This idea is called mechanical sympathy.",
       },
       metrics: { extra: '1 ns → 150 ms', throughputQps: '100k+', memBytes: 'bounded', p99: 150 },
       scene: {
@@ -81,11 +78,8 @@ const hardwareNumbers = lesson(
     {
       short: 'L1 / L2 / L3',
       chapter: 'technique',
-      title: 'The CPU cache cliff: 1 ns inside silicon vs 100 ns to DRAM',
-      body: [
-        'Modern cores read <b>L1 cache</b> in ~1 ns (32–64 KB), <b>L2</b> in ~4 ns (256 KB–1 MB), and shared <b>L3</b> in ~12 ns (tens of MB). Missing all three fetches from main <b>DRAM</b> in ~100 ns.',
-        'That is <b>hundreds of wasted clock cycles</b> stalling for one pointer chase.',
-      ],
+      title: "Memory near the processor is much faster",
+      body: ["The developer's program asks for a value. The processor first looks in small, fast memories inside the chip, called <span class=\"term\">caches</span>. <b>L1</b> answers in about 1 ns, <b>L2</b> in about 4 ns and <b>L3</b> in about 12 ns.", "If no cache has the value, it comes from main memory, <b>DRAM</b>, in about 100 ns. The processor waits for hundreds of its own steps."],
       metrics: { extra: '1 ns / 100 ns', throughputQps: '10x', memBytes: '64 KB L1', p99: 1 },
       scene: {
         entities: {
@@ -111,14 +105,11 @@ const hardwareNumbers = lesson(
     {
       short: 'Cache lines',
       chapter: 'insight',
-      title: '64-byte cache lines and the false sharing trap',
-      body: [
-        'CPUs never fetch a single byte — they move fixed <b>64-byte cache lines</b>. Sequential array scans get free spatial locality; linked-list pointer chases miss on every hop.',
-        'Worse, two threads updating <i>separate</i> counters that share one 64-byte line trigger <b>false sharing</b>: cores ping-pong ownership via MESI invalidations.',
-      ],
+      title: "Two threads can slow each other by accident",
+      body: ["A processor never fetches one byte. It moves a block of <b>64 bytes</b>, called a <span class=\"term\">cache line</span>. So reading a list in order is cheap, because the next values are already there.", "The developer gives two threads two separate counters in the same block. Each write by one core takes the block away from the other. This can cut speed by 5 to 10 times."],
       callout: {
         kind: 'warn',
-        text: 'False sharing silently cuts multi-core throughput by 5–10×. Pad hot per-thread counters to 64 bytes (cache-line align) so each core owns its own line.',
+        text: "Put busy counters 64 bytes apart, so that each core has its own block.",
       },
       metrics: { extra: '64 B line', throughputQps: 'low', memBytes: '64 B', p99: 4 },
       scene: {
@@ -154,11 +145,8 @@ const hardwareNumbers = lesson(
     {
       short: 'DRAM vs SSD',
       chapter: 'technique',
-      title: 'Storage tiers: DRAM vs NVMe SSD vs spinning HDD',
-      body: [
-        'One <b>DRAM</b> channel pushes ~40–60 GB/s at ~100 ns latency. Enterprise <b>NVMe SSDs</b> deliver ~7 GB/s at ~100 µs (1,000× slower than RAM, 100× faster than disks).',
-        'Spinning <b>HDDs</b> physically move a read head (~10 ms seek, ~150 IOPS, ~150 MB/s sequential) — great for cold archival bytes, fatal for random lookups.',
-      ],
+      title: "RAM, SSD and spinning disk differ enormously",
+      body: ["The developer's data does not all fit in memory. <b>RAM</b> answers in about 100 ns and moves about 40–60 GB each second. A fast <b>NVMe SSD</b> needs about 100 µs and moves about 7 GB each second.", "A spinning <b>disk</b> must move a mechanical head: about 10 ms for each jump, and only about 150 jumps each second. Keep it for old data that people rarely read."],
       metrics: { extra: '100 ns → 10 ms', throughputQps: '100k+', memBytes: 'bounded', p99: 10 },
       scene: {
         entities: {
@@ -195,11 +183,8 @@ const hardwareNumbers = lesson(
     {
       short: 'Seq vs rand',
       chapter: 'insight',
-      title: 'Sequential I/O outruns random I/O on every medium',
-      body: [
-        'On HDDs, sequential reads run <b>100× faster</b> than random seeks. Even on NVMe SSDs, sequential appends cause much less flash garbage collection and write amplification (extra internal writes).',
-        'That fact shapes <b>WALs, LSM-trees and Apache Kafka</b>: turn random writes into sequential appends.',
-      ],
+      title: "Reading and writing in order is faster",
+      body: ["On a spinning disk, reading data in order is about <b>100 times faster</b> than jumping to random places. An SSD also has less hidden extra work when new data is added at the end.", "So the developer writes each change at the end of a file, one after the other. Databases and <b>Apache Kafka</b> use this idea: they turn random writes into writes in order."],
       metrics: { extra: '7 GB/s seq', throughputQps: '100k+', memBytes: 'bounded', p99: 2 },
       scene: {
         entities: {
@@ -223,11 +208,8 @@ const hardwareNumbers = lesson(
     {
       short: 'NIC & PCIe',
       chapter: 'technique',
-      title: 'NIC speeds (10/100GbE) and PCIe lanes cap node ingress',
-      body: [
-        'Divide bits by 8 (plus framing): <b>10GbE</b> moves ~1.1 GB/s; <b>100GbE</b> moves ~11 GB/s. Inside a server, <b>PCIe Gen4 x16</b> delivers ~32 GB/s and Gen5 x16 doubles that to ~64 GB/s.',
-        'At 100GbE, naive per-packet kernel copies burn CPU — forcing batching, <code>sendfile</code> zero-copy, or io_uring.',
-      ],
+      title: "The network and internal links have limits too",
+      body: ["The developer's server receives data through a network card. A <b>10GbE</b> card moves about 1.1 GB each second, and a <b>100GbE</b> card about 11 GB. Inside the server, the link called <b>PCIe</b> moves about 32 GB each second (Gen4 x16) or 64 (Gen5 x16).", "At 100GbE, copying each small packet uses much processor time. So programs send data in groups and avoid extra copies."],
       metrics: { extra: '1.1–11 GB/s', throughputQps: '100k+', memBytes: 'bounded', p99: 1 },
       scene: {
         entities: {
@@ -249,14 +231,11 @@ const hardwareNumbers = lesson(
     {
       short: 'Cross-ocean',
       chapter: 'problem',
-      title: 'Speed of light in fiber sets an unbreakable RTT floor',
-      body: [
-        'Light travels ~200,000 km/s in glass fiber — roughly <b>5 ms per 1,000 km</b> one way. The floor is physics, not a bug. Typical round trips: NYC ↔ London ~70 ms, SF ↔ Tokyo ~110 ms, same-AZ < 0.5 ms.',
-        'Ten sequential RPCs across oceans burn <b>over a full second</b> with zero compute.',
-      ],
+      title: "Distance adds delay that no code removes",
+      body: ["Light in a glass cable needs about <b>5 ms for 1,000 km</b>, one way. A <span class=\"term\">round trip</span>, there and back, takes about 70 ms from New York to London and 110 ms from San Francisco to Tokyo. Inside one data centre zone, it takes less than 0.5 ms.", "The developer's code calls a far service ten times, one call after another. The waiting can pass a full second."],
       callout: {
         kind: 'warn',
-        text: 'Chatty APIs die over WAN links. Batch requests, push static reads to edge CDNs, and never run cross-region 2PC on a hot user path.',
+        text: "Over long distances, send fewer and larger requests. Keep copies of fixed content near the users.",
       },
       metrics: { extra: '70–150 ms RTT', throughputQps: 'low', memBytes: 'bounded', p99: 150 },
       scene: {
@@ -280,11 +259,8 @@ const hardwareNumbers = lesson(
     {
       short: 'GPU HBM',
       chapter: 'technique',
-      title: 'GPU HBM3e vs PCIe: a 50–100× bandwidth chasm',
-      body: [
-        'Modern AI GPUs attach stacked <b>HBM3e</b> directly on-package at <b>3–8 TB/s</b>, while the host <b>PCIe Gen5</b> link feeds only ~64 GB/s — a 50–100× cliff.',
-        'LLM token generation is memory-bandwidth bound: streaming weights or KV cache across PCIe starves multi-million-dollar compute.',
-      ],
+      title: "GPU memory is far faster than its link",
+      body: ["The developer now runs an AI model on a graphics processor, a <b>GPU</b>. Its own memory, called <b>HBM3e</b>, moves <b>3–8 TB</b> each second. The PCIe Gen5 link from the server moves only about 64 GB.", "That is 50 to 100 times less. So the model's data should stay in GPU memory. If it must cross the link again and again, the costly GPU waits."],
       metrics: { extra: '3–8 TB/s HBM', throughputQps: '50k', memBytes: 'bounded HBM', p99: 45 },
       scene: {
         entities: {
@@ -348,11 +324,8 @@ const hardwareNumbers = lesson(
     {
       short: 'Sympathy',
       chapter: 'solution',
-      title: 'Mechanical sympathy: put hot state beside compute',
-      body: [
-        'Fast systems apply four moves: keep working sets in <b>L1/L2 or RAM</b>, pack structs contiguously for 64-byte prefetching, turn random writes into <b>sequential batches</b>, and minimize <b>cross-AZ/WAN hops</b>.',
-        'Batching 100 SQL rows into one round-trip slashes latency nearly 100× with zero extra hardware.',
-      ],
+      title: "Keep busy data close to the processor",
+      body: ["The developer makes the page fast again with four habits. Keep the busy data in cache or RAM. Store related values next to each other. Write in order, in groups. Make fewer trips to far computers.", "For example, 100 database rows sent in one round trip instead of 100 trips cut the delay by nearly 100 times. No new hardware is necessary."],
       metrics: { extra: '100× cheaper', throughputQps: '100k+', memBytes: 'bounded', p99: 4 },
       scene: {
         entities: {
@@ -376,11 +349,8 @@ const hardwareNumbers = lesson(
     {
       short: 'Rule of 10s',
       chapter: 'tradeoff',
-      title: 'Optimize the dominant tier, never the microsecond noise',
-      body: [
-        'Amdahl’s Law meets latency numbers: shaving 2 µs off JSON serialization is invisible behind a 150 ms cross-region database call. Always measure where time goes first (flame graphs, histograms).',
-        'Every 10×–100× tier jump you eliminate buys far more headroom than clever micro-tweaks.',
-      ],
+      title: "Fix the largest delay first",
+      body: ["A colleague works hard to cut 2 µs from the code that builds the reply. But the same page waits 150 ms for a database in another region. Nobody will see the gain.", "So <b>measure first</b> where the time goes. Then remove the largest delay. A step to a much faster place gains far more than small code tricks."],
       metrics: { extra: '150 ms vs 2 µs', throughputQps: '10x', memBytes: 'bounded', p99: 150 },
       scene: {
         entities: {
@@ -401,15 +371,8 @@ const hardwareNumbers = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: hardware physics cheatsheet',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>Silicon &amp; RAM</b>: L1 ~1 ns, L2 ~4 ns, L3 ~12 ns, DRAM ~100 ns — pad hot counters to 64 B to avoid false sharing.</li>' +
-        '<li><b>Storage</b>: NVMe ~100 µs (7 GB/s), HDD ~10 ms (150 IOPS) — convert random writes into sequential logs.</li>' +
-        '<li><b>Network &amp; GPU</b>: 100GbE ~11 GB/s, fiber ~5 ms / 1,000 km, GPU HBM3e ~8 TB/s vs PCIe 64 GB/s.</li>' +
-        '<li><b>Design rule</b>: batch round-trips, keep hot data local, and attack the biggest tier cliff first.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Memory is layered.</b> L1 takes about 1 ns, L2 about 4 ns, L3 about 12 ns, RAM about 100 ns.</li><li><b>Disks are slower.</b> An SSD needs about 100 µs and a spinning disk about 10 ms, so write in order.</li><li><b>Distance costs time.</b> Light needs about 5 ms for 1,000 km, so make fewer trips and keep busy data close.</li></ul>", "Use these numbers when you design a system or look for a slow part. Do not tune tiny code before you measure."],
       metrics: { extra: 'physics-aligned', throughputQps: '100k+', memBytes: 'bounded', p99: 4 },
       scene: {
         entities: {
@@ -443,7 +406,7 @@ const napkinMath = lesson(
   'Back-of-the-Envelope Math',
   'Turn any product prompt into QPS, peak concurrency, server count, RAM, storage, and egress bandwidth — using mental shortcuts that fit on a napkin.',
   5,
-  'beginner',
+  "beginner",
   ['dau', 'avg', 'peak', 'servers', 'storage'],
   [
     ['req', 'traffic / read'],
@@ -818,9 +781,9 @@ const napkinMath = lesson(
 const hldLld = lesson(
   'hld-lld',
   'HLD vs LLD: The Two Lenses',
-  'Switch fluently between the macro architecture map (HLD) and the micro contracts, classes, and invariants inside one service (LLD) — and master the interface boundary joining them.',
+  "Learn to look at a system from far away and up close, and know which view each problem needs.",
   5,
-  'beginner',
+  "beginner",
   ['zoom', 'unit', 'output', 'coupling'],
   [
     ['req', 'sync call / flow'],
@@ -829,21 +792,18 @@ const hldLld = lesson(
     ['slow', 'boundary fault'],
   ],
   [
-    { text: 'Functional vs non-functional requirements', step: 1 },
-    { text: 'Macro boxes (HLD) vs micro code state (LLD)', step: 2 },
-    { text: 'Interfaces & schemas bridge the two worlds', step: 4 },
-    { text: 'Failure modes & concurrency at each level', step: 5 },
-    { text: 'Worked URL-shortener split & design docs', step: 9 },
+    { text: "What a system must do and how well it must do it", step: 1 },
+    { text: "The difference between the big map and the code inside", step: 2 },
+    { text: "How interfaces and message formats join the two", step: 4 },
+    { text: "How failures look at each level", step: 5 },
+    { text: "A URL shortener seen both ways, and design documents", step: 9 },
   ],
   [
     {
       short: 'Two lenses',
       chapter: 'setup',
-      title: 'Why strong engineers zoom both out and in',
-      body: [
-        '<b>High-Level Design (HLD)</b> is the city map: services, databases, queues, CDNs, and traffic flow across machines. <b>Low-Level Design (LLD)</b> is the building blueprint: classes, state machines, interfaces, locks, and invariants inside one service.',
-        'Great HLD with sloppy LLD deadlocks in prod; clean LLD in the wrong topology collapses under scale.',
-      ],
+      title: "Good engineers look from far and near",
+      body: ["A developer builds a service that makes long web links short. One question is which programs and databases it needs. Another is how the code inside one program works.", "The first view is <span class=\"term\">High-Level Design</span> (HLD), like a city map. The second is Low-Level Design (LLD), like the plan of one building. A project needs both to work."],
       metrics: { zoom: 'macro + micro', unit: 'system / class', output: 'map + API', coupling: 'low' },
       scene: {
         entities: {
@@ -870,11 +830,8 @@ const hldLld = lesson(
     {
       short: 'Scope NFRs',
       chapter: 'technique',
-      title: 'Functional specs set features; NFRs dictate architecture',
-      body: [
-        'Two teams can build the same functional spec (“upload and fetch files”). One serves 50 internal users; the other guarantees <b>99.99% uptime, 50 ms p99, and 10 PB</b>.',
-        'Non-functional requirements (latency, durability, consistency, throughput, security) are what push your HLD into caches, replicas, queues, and cells.',
-      ],
+      title: "How well it must work shapes the design",
+      body: ["Two teams build \"upload and fetch files\". One serves 50 colleagues. The other must work <b>99.99%</b> of the time, answer 99 of every hundred requests within 50 ms and hold <b>10 PB</b>.", "The features are the same. The demands on speed, safety and size are not. They are called <span class=\"term\">non-functional requirements</span>, and they decide the big design."],
       metrics: { zoom: 'macro', unit: 'constraints', output: 'SLOs / caps', coupling: 'low' },
       scene: {
         entities: {
@@ -900,11 +857,8 @@ const hldLld = lesson(
     {
       short: 'HLD boxes',
       chapter: 'technique',
-      title: 'HLD draws trust boundaries, state owners, and flows',
-      body: [
-        'At HLD zoom, ignore helper classes. Focus on <b>who owns which data</b>, synchronous vs asynchronous edges, load-balancing boundaries, and read/write scaling paths.',
-        'A crisp HLD diagram fits on one screen — if you need 30 boxes, group related capabilities into bounded contexts.',
-      ],
+      title: "The big map shows who owns the data",
+      body: ["For the link service, the big map ignores small code classes. It shows which part <b>owns which data</b>. It shows where one part waits for another, and how reads and writes can grow.", "A good map fits on one screen. If it needs 30 boxes, group related ones."],
       metrics: { zoom: 'macro', unit: 'services', output: 'topology', coupling: 'loose' },
       scene: {
         entities: {
@@ -931,11 +885,8 @@ const hldLld = lesson(
     {
       short: 'LLD inside',
       chapter: 'technique',
-      title: 'LLD designs data structures, state transitions, and invariants',
-      body: [
-        'Zoom into one box and the questions flip: <i>What are the entities? Which transitions are legal? What data structure guarantees O(1) lookup?</i>',
-        'Good LLD makes illegal states unrepresentable via strict types, cohesive methods, and clear single ownership.',
-      ],
+      title: "Inside one box, design data and rules",
+      body: ["Now open one box. Which things does it hold? Which changes are allowed? Which data structure finds a link in one step?", "This is the <b>low-level design</b>. A good one makes wrong states impossible, for example with strict types. Each piece of data has one clear owner in the code."],
       metrics: { zoom: 'micro', unit: 'classes / structs', output: 'code model', coupling: 'deep' },
       scene: {
         entities: {
@@ -959,14 +910,11 @@ const hldLld = lesson(
     {
       short: 'Contracts',
       chapter: 'insight',
-      title: 'Interfaces and API schemas are the bridge between HLD & LLD',
-      body: [
-        'HLD and LLD lock together at the <b>contract seam</b>: OpenAPI/Protobuf schemas, idempotency keys, error codes, and pagination tokens externally; traits/interfaces internally.',
-        'When contracts stay small and stable, teams evolve internals fearlessly without cascading rewrites.',
-      ],
+      title: "A clear agreement joins the two views",
+      body: ["The link service and its users must agree on what goes in and what comes out. This agreement is a <span class=\"term\">contract</span>: message formats and error codes outside, interfaces inside the code.", "When it stays small and stable, a team can change the inside freely. The others do not notice."],
       callout: {
         kind: 'insight',
-        text: 'Design interfaces before implementations: define inputs, outputs, error modes, timeout budget, and retry safety right at the seam.',
+        text: "Before you write the code, state the inputs, outputs, errors, time limit and whether a retry is safe.",
       },
       metrics: { zoom: 'boundary', unit: 'interfaces', output: 'OpenAPI / proto', coupling: 'isolated' },
       scene: {
@@ -987,11 +935,8 @@ const hldLld = lesson(
     {
       short: 'Failures HLD',
       chapter: 'problem',
-      title: 'HLD failure modes: dead nodes, partitions, and retry storms',
-      body: [
-        'At the distributed layer, everything fails partially: slow AZs, dropped packets, stale DNS, cascading retries, and split-brain leaders.',
-        'No clever class design fixes a single database node losing power — HLD defends with <b>redundancy, timeouts, bulkheads, and queues</b>.',
-      ],
+      title: "Big-map failures involve machines and networks",
+      body: ["The database machine of the link service loses power. No clever class in the code can help.", "Other such failures are a slow zone, lost messages and many clients retrying at once. The big design answers them with <b>spare copies, time limits, separated parts and queues</b>."],
       metrics: { zoom: 'macro', unit: 'clusters', output: 'fault isolation', coupling: 'low' },
       scene: {
         entities: {
@@ -1011,11 +956,8 @@ const hldLld = lesson(
     {
       short: 'Failures LLD',
       chapter: 'problem',
-      title: 'LLD failure modes: races, deadlocks, leaks, and broken invariants',
-      body: [
-        'Inside a single process, bugs look different: two threads racing a shared map, lock ordering deadlocks, unbounded buffers leaking RAM, or forgetting to release a file descriptor on error.',
-        'Defend inside LLD using <b>immutable data, RAII/<code>defer</code>, strict lock ordering, and fuzz/property tests</b>.',
-      ],
+      title: "Code failures involve threads and memory",
+      body: ["Inside one program, the failures differ. Two threads change the same list at once. Two locks are taken in opposite order. Memory grows without limit, or a file stays open after an error.", "The answers are in the code: data that does not change, automatic closing, one order for locks and many tests."],
       metrics: { zoom: 'micro', unit: 'threads / objs', output: 'safety guards', coupling: 'isolated' },
       scene: {
         entities: {
@@ -1038,11 +980,8 @@ const hldLld = lesson(
     {
       short: 'Concurrency',
       chapter: 'tradeoff',
-      title: 'Concurrency across nodes ≠ concurrency across threads',
-      body: [
-        'Inside one JVM or Go binary, threads share memory and coordinate in nanoseconds via mutexes or atomics. Across servers, clocks drift and messages disappear — you need <b>idempotency keys, leases, fencing tokens, or Raft quorums</b>.',
-        'Never treat a remote RPC like a local method call.',
-      ],
+      title: "Threads and servers coordinate differently",
+      body: ["Threads in one program share memory, and a lock coordinates them in billionths of a second.", "Two servers of the link service share nothing. Messages can vanish and clocks disagree. They need tools such as leases, numbered tokens or voting. A call to another server is <b>not</b> like a normal function call."],
       metrics: { zoom: 'both', unit: 'sync model', output: 'locks / quorum', coupling: 'low' },
       scene: {
         entities: {
@@ -1062,11 +1001,8 @@ const hldLld = lesson(
     {
       short: 'Zoom control',
       chapter: 'insight',
-      title: 'Know exactly when to zoom out and when to zoom in',
-      body: [
-        '<b>Zoom out (HLD)</b> whenever traffic shifts, a new team integrates, or a bottleneck crosses network hops. <b>Zoom in (LLD)</b> whenever correctness depends on a tricky invariant (double-booking, ledger balance, rate limiter math).',
-        'Interviews test this agility — state your lens aloud before drawing.',
-      ],
+      title: "Choose the view that fits the problem",
+      body: ["Traffic doubles, or a new team connects its system. Look at the <b>big map</b>.", "Two users claim the same short name, and only one may get it. Look at the <b>code</b>, where correctness depends on a careful rule. In an interview, say which view you use before you draw."],
       metrics: { zoom: 'adaptive', unit: 'hot path', output: 'right depth', coupling: 'low' },
       scene: {
         entities: {
@@ -1087,11 +1023,8 @@ const hldLld = lesson(
     {
       short: 'URL shortener',
       chapter: 'solution',
-      title: 'Worked split: URL shortener in HLD vs LLD',
-      body: [
-        '<b>HLD view</b>: CDN/edge → stateless API → Redis cache → sharded KV store + ID-range allocator → async click stream.',
-        '<b>LLD view</b>: <code>Base62Codec</code>, <code>UrlRepository</code> interface, <code>ShortenService</code> with custom-alias collision check, cache-aside wrapper, and <code>302 vs 301</code> redirect policy.',
-      ],
+      title: "A link shortener seen both ways",
+      body: ["<b>The big map:</b> servers near users. Then application servers, a fast cache and a split database. Also an ID number service and a stream of click events.", "<b>The code:</b> a part that turns a number into a short text. An interface to the stored links. A check for a taken name. A choice between redirect codes 301 and 302."],
       metrics: { zoom: 'both', unit: 'TinyURL', output: 'full spec', coupling: 'isolated' },
       scene: {
         entities: {
@@ -1121,11 +1054,8 @@ const hldLld = lesson(
     {
       short: 'Design docs',
       chapter: 'technique',
-      title: 'Design doc discipline makes trade-offs reviewable',
-      body: [
-        'Write a crisp 2–4 page RFC before big builds: <b>Context</b>, <b>Goals &amp; Non-goals</b>, <b>HLD diagram</b>, <b>key LLD interfaces</b>, <b>failure &amp; rollout plan</b>, and <b>alternatives rejected</b>.',
-        'Putting “why we did NOT pick X” in writing saves months of future archaeology.',
-      ],
+      title: "Write the design down before you build",
+      body: ["Before a large build, the developer writes <b>2–4 pages</b>: the situation, goals and non-goals, the big map, the main interfaces, failures and release plan.", "It also lists <b>rejected options</b> and why. Months later, people do not have to guess. Such a document is often called an RFC, a request for comments."],
       metrics: { zoom: 'both', unit: 'RFC doc', output: 'shared plan', coupling: 'low' },
       scene: {
         entities: {
@@ -1151,15 +1081,8 @@ const hldLld = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: mastering both design lenses',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>HLD (macro)</b>: owns NFRs, trust boundaries, storage engines, async paths, redundancy, and cross-node failure isolation.</li>' +
-        '<li><b>LLD (micro)</b>: owns domain entities, O(1) structures, invariants, lock order, and clean unit-testable state machines.</li>' +
-        '<li><b>The bridge</b>: stable typed contracts (API schemas, error codes, idempotency, SLAs) decouple the two levels.</li>' +
-        '<li><b>Habit</b>: zoom out for scale/availability, zoom in for correctness risk, and capture rejected alternatives in an RFC.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Big map.</b> Services, data owners, speed demands and machine failures.</li><li><b>Code view.</b> Classes, rules, locks and states inside one service.</li><li><b>The join.</b> A small, stable contract lets each side change on its own.</li></ul>", "Use the big view for growth and failures, and the code view where rules must be exact. A tiny script needs neither document."],
       metrics: { zoom: 'both', unit: 'complete', output: 'RFC + code', coupling: 'low' },
       scene: {
         entities: {
@@ -1185,9 +1108,9 @@ const hldLld = lesson(
 const sharding = lesson(
   'sharding',
   'Sharding, Partitioning & Hot Keys',
-  'Scale writes past a single machine with range, hash, and directory sharding — dodge scatter-gather storms, salt write-hot keys, cache read-hot keys, and reshard live with only a brief write pause.',
+  "Learn to split a database over several machines when one machine cannot take all the writes.",
   6,
-  'intermediate',
+  "intermediate",
   ['shards', 'perShard', 'hottest', 'p95'],
   [
     ['write', 'write / flush'],
@@ -1197,21 +1120,18 @@ const sharding = lesson(
     ['poison', 'hot-key storm'],
   ],
   [
-    { text: 'Why read replicas stop scaling writes', step: 0 },
-    { text: 'Range hot spots vs hash % N resharding pain', step: 1 },
-    { text: 'Shard keys, scatter-gather & cross-shard limits', step: 3 },
-    { text: 'Hot keys: L1 read cache vs salted writes', step: 6 },
-    { text: 'VIP directory, live bucket moves & time pruning', step: 8 },
+    { text: "Why read copies do not help with more writes", step: 0 },
+    { text: "Why splitting by date or by simple remainder causes trouble", step: 1 },
+    { text: "Choose a shard key, and what queries across shards cost", step: 3 },
+    { text: "Handle one very popular item, for reads and for writes", step: 6 },
+    { text: "Give large customers their own shard, move data live, drop old months", step: 8 },
   ],
   [
     {
       short: 'Write wall',
       chapter: 'setup',
-      title: 'Why replication stops scaling writes',
-      body: [
-        'Adding 10 read replicas adds up to 10× more read capacity, less the work of replaying writes — yet <b>every write still lands on the single primary</b> and replays on all 10 replicas. Write ceiling stays flat at 1 machine.',
-        'When writes or RAM working sets outgrow your biggest box, you must split rows across independent <b>shards</b>.',
-      ],
+      title: "Read copies do not add write capacity",
+      body: ["A shop's database is too slow. The team adds 10 read copies, called replicas, and reading gets much faster.", "But <b>every write still goes to the one main database</b>, and every copy must repeat it. When writes grow too large for one machine, the rows must be split over several. Each part is a <span class=\"term\">shard</span>."],
       metrics: { shards: '1 primary', perShard: 120000, hottest: 100, p95: 940 },
       scene: {
         entities: {
@@ -1235,11 +1155,8 @@ const sharding = lesson(
     {
       short: 'Range hot',
       chapter: 'problem',
-      title: 'Range partitioning by time creates write hot spots',
-      body: [
-        'Splitting by <b>time or auto-increment ID</b> (<code>Jan</code>, <code>Feb</code>, <code>Mar</code>) makes range scans fast. The trap: <b>100% of new inserts</b> carry today’s timestamp, hammering the single newest shard while older shards sleep.',
-        'Do not lead a shard key with time. Lead with a source or tenant (customer) id, or a hash, then time.',
-      ],
+      title: "Splitting by date puts all writes in one place",
+      body: ["The team first puts each month of orders on its own shard. Reading one month is easy.", "But every new order has today's date. <b>All new writes go to the newest shard</b>, while the others do almost nothing. Do not start a shard key with time. Start with the customer or source, or a hash, and then time."],
       metrics: { shards: '4 range', perShard: 100000, hottest: 95, p95: 720 },
       scene: {
         entities: {
@@ -1274,11 +1191,8 @@ const sharding = lesson(
     {
       short: 'Hash % N',
       chapter: 'problem',
-      title: 'Hash partitioning balances writes — until % N reshards everything',
-      body: [
-        'Routing by <code>hash(user_id) % N</code> spreads uniform writes evenly across all N shards. Trouble hits when you grow from <b>4 to 5 shards</b>: <code>% 4</code> becomes <code>% 5</code>, relocating <b>~80% of all keys</b> in a massive migration storm.',
-        'Fix this with consistent hashing or 1,024 virtual buckets (step 10).',
-      ],
+      title: "A simple remainder moves most keys",
+      body: ["A <span class=\"term\">hash</span> turns a user ID into a large, mixed number. The shard is the remainder after dividing by the number of shards. Writes spread evenly.", "The shop grows from <b>4 to 5 shards</b>. Now about <b>80% of the keys</b> belong somewhere else and must move. Step 10 shows a better way."],
       metrics: { shards: '4 → 5 hash', perShard: 25000, hottest: 28, p95: 480 },
       scene: {
         entities: {
@@ -1314,11 +1228,8 @@ const sharding = lesson(
     {
       short: 'Shard key',
       chapter: 'technique',
-      title: 'Pick the shard key that matches 95% of your access pattern',
-      body: [
-        'Your shard key is a one-way architectural commitment. Co-locate data queried together: <b><code>tenant_id</code></b> for B2B SaaS, <b><code>user_id</code></b> for profiles/orders, or <b><code>chat_id</code></b> for messaging.',
-        'Check cardinality (millions of values), evenness (no giant NULL/default bucket), and query alignment before committing.',
-      ],
+      title: "Choose the shard key from your queries",
+      body: ["The <span class=\"term\">shard key</span> is very hard to change later. Keep together what you read together: <code>tenant_id</code> for business customers, <code>user_id</code> for orders, <code>chat_id</code> for messages.", "It needs millions of different values, spread evenly. No single value, such as an empty one, should hold a large share."],
       metrics: { shards: '4 shards', perShard: 30000, hottest: 27, p95: 16 },
       scene: {
         entities: {
@@ -1342,11 +1253,8 @@ const sharding = lesson(
     {
       short: 'Scatter trap',
       chapter: 'problem',
-      title: 'Missing the shard key triggers scatter-gather tail latency',
-      body: [
-        'Query <code>WHERE email = \'a@b.com\'</code> on a table sharded by <code>user_id</code> and the router must broadcast to <b>all 64 shards</b>.',
-        'Total latency equals the <b>slowest shard</b> (47% of queries hit at least one shard’s p99!). Fix it with a small secondary lookup index (<code>email → user_id</code>) or async search index.',
-      ],
+      title: "A query without the key asks every shard",
+      body: ["The orders are split by <code>user_id</code>. Someone searches by email. The router cannot know the shard, so it asks <b>all 64 shards</b>.", "The answer is as slow as the <b>slowest</b> shard, and 47% of such queries meet at least one slow reply. Keep a small table from email to <code>user_id</code>, or a separate search index."],
       metrics: { shards: '64 shards', perShard: 1900, hottest: 45, p95: 760 },
       scene: {
         entities: {
@@ -1370,11 +1278,8 @@ const sharding = lesson(
     {
       short: 'Joins & IDs',
       chapter: 'tradeoff',
-      title: 'Cross-shard joins & auto-increment IDs stop working',
-      body: [
-        'Once rows live on separate machines, foreign-key constraints, global <code>UNIQUE</code> indexes, and <code>JOIN</code>s vanish. A single <code>SERIAL</code> sequence becomes a hotspot.',
-        'Replace them with <b>Snowflake / UUIDv7 distributed IDs</b>, selective denormalization, and app-side batched fetches — or keep tables co-located by tenant.',
-      ],
+      title: "Some database features stop working",
+      body: ["Users and their orders may now be on different machines. The database can no longer join them, check links between them or keep a value unique across all shards. One shared ID counter also slows everything.", "Use IDs that each machine can create, such as UUIDv7. Join in your program, copy some fields, or keep each customer's data together."],
       metrics: { shards: '8 shards', perShard: 15000, hottest: 26, p95: 28 },
       scene: {
         entities: {
@@ -1400,14 +1305,11 @@ const sharding = lesson(
     {
       short: 'Read-hot',
       chapter: 'solution',
-      title: 'Read-hot celebrity keys: shield shards with L1 RAM + singleflight',
-      body: [
-        'One viral tweet or flash-sale page hits <b>100k reads/s</b> on a single key — melting even one Redis shard. Add a <b>2-second in-process L1 cache</b> inside every app pod.',
-        'Pair with <b>singleflight</b> coalescing so TTL expiry sends <b>1 request per pod</b>, not 10,000.',
-      ],
+      title: "Keep a very popular item in each server",
+      body: ["A sale page receives <b>100k reads each second</b>. All of them go to one shard, which cannot cope.", "Keep a copy for <b>2 seconds</b> in the memory of each application server. When it expires, let each server send only one request, and the others wait for it. This is called <span class=\"term\">singleflight</span>."],
       callout: {
         kind: 'tip',
-        text: '100k reads/s across 20 pods with a 2 s L1 TTL + singleflight = just 10 DB reads/s total (a 10,000× reduction!).',
+        text: "With 20 servers, the database then receives only about 10 reads each second.",
       },
       metrics: { shards: '8 shards', perShard: 1200, hottest: 14, p95: 2 },
       scene: {
@@ -1434,11 +1336,8 @@ const sharding = lesson(
     {
       short: 'Write-hot',
       chapter: 'solution',
-      title: 'Write-hot keys: salt likes:42#0..#9 + async rollup',
-      body: [
-        'Caching cannot absorb <b>100k writes/s</b> to one counter (<code>likes:42</code>). Append a random salt suffix (<code>likes:42#0..#9</code>) so writes fan evenly across 10 shards.',
-        'An <b>async rollup worker</b> sums the 10 buckets every second into a single cached total so readers stay O(1).',
-      ],
+      title: "Split a popular counter into 10 parts",
+      body: ["A video gets <b>100k likes each second</b>. A cache does not help, because these are writes to one counter.", "Add a random number from 0 to 9 to the key: <code>likes:42#0</code> to <code>likes:42#9</code>. The writes spread over 10 shards. Every second, a background job adds the 10 parts and stores the total for readers."],
       metrics: { shards: '10 salted', perShard: 10000, hottest: 11, p95: 18 },
       scene: {
         entities: {
@@ -1467,11 +1366,8 @@ const sharding = lesson(
     {
       short: 'VIP directory',
       chapter: 'technique',
-      title: 'Directory-based routing isolates noisy VIP tenants',
-      body: [
-        'One Fortune 500 tenant often produces 40% of total load. Static hashing traps that giant inside a shared shard alongside 500 tiny startups.',
-        'A lightweight cached <b>directory table</b> (<code>tenant_id → shard_id</code>: which database holds each customer) keeps normal tenants hashed while pinning VIPs onto dedicated hardware.',
-      ],
+      title: "Give a very large customer its own shard",
+      body: ["One large customer creates 40% of all traffic. It shares a shard with 500 small companies and slows them all.", "Keep a small table: customer ID to shard. This is a <span class=\"term\">directory</span>. Normal customers are still placed by hash. The large one gets its own machine. Cache this table, because every request reads it."],
       metrics: { shards: 'pool + VIP', perShard: 22000, hottest: 24, p95: 14 },
       scene: {
         entities: {
@@ -1497,11 +1393,8 @@ const sharding = lesson(
     {
       short: 'Live splits',
       chapter: 'technique',
-      title: 'Live resharding with virtual shards',
-      body: [
-        'Never map keys straight to servers. Map them to <b>1,024 virtual shards</b> (small logical buckets, like Redis Cluster’s fixed hash slots) spread over the servers.',
-        'To add capacity, copy one bucket, stream the new changes, pause writes to that bucket for a moment, then switch its route.',
-      ],
+      title: "Use many small buckets, and move them one by one",
+      body: ["Do not tie keys to machines. Tie each key to one of <b>1,024 buckets</b>, and tie buckets to machines. These are <span class=\"term\">virtual shards</span>.", "To add a machine, copy one bucket and send over the new changes. Stop writes to that bucket for a moment. Then point it to the new machine."],
       metrics: { shards: '1,024 vShards', perShard: 18000, hottest: 22, p95: 16 },
       scene: {
         entities: {
@@ -1525,11 +1418,8 @@ const sharding = lesson(
     {
       short: 'Time pruning',
       chapter: 'solution',
-      title: 'Time partitions: drop a month instead of slow DELETEs',
-      body: [
-        'For logs, events, and invoices, <code>RANGE (created_at)</code> by month lets the planner skip 23 of 24 partitions — <i>provided</i> you avoid wrapping the key in a function like <code>date_trunc()</code>.',
-        'When retention ends, <b><code>DROP TABLE events_2024_01</code></b> removes that month in seconds or less, leaving no dead rows. It locks the parent table: run <code>DETACH PARTITION CONCURRENTLY</code> first. Partitioning stays inside one database; it is not sharding.',
-      ],
+      title: "Drop old months in one step",
+      body: ["Inside one database, split a table of events by month. A query for one month then skips the others, if the filter does not wrap the date in a function.", "To remove an old month, drop its part: <code>DROP TABLE events_2024_01</code>. It takes seconds or less. First detach it with <code>DETACH PARTITION CONCURRENTLY</code>, or the whole table is locked. This is not sharding."],
       metrics: { shards: '24 monthly', perShard: 8000, hottest: 20, p95: 11 },
       scene: {
         entities: {
@@ -1551,15 +1441,8 @@ const sharding = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: sharding, partitioning & hot-key playbook',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>Shard keys</b>: choose high-cardinality keys aligned with queries; avoid monotonic range hot spots and scatter-gather scans.</li>' +
-        '<li><b>Hot reads</b>: add 1–5 s in-process L1 RAM cache + singleflight before scaling Redis or DB shards.</li>' +
-        '<li><b>Hot writes</b>: salt <i>only</i> hot keys (<code>key#0..#9</code>) and roll up asynchronously; isolate VIP whales via directory routing.</li>' +
-        '<li><b>Operations</b>: use 1,024 vShards for live moves with a brief write pause, and <code>RANGE(month)</code> + dropping old partitions for time-series retention.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Choose the key well.</b> Match your queries, spread evenly and do not start with time.</li><li><b>Treat popular keys apart.</b> Cache popular reads, and split popular counters.</li><li><b>Plan the moves.</b> Use many small buckets, and a directory for very large customers.</li></ul>", "Shard only when one machine cannot take the writes or hold the data. Until then, keep one database."],
       metrics: { shards: 'balanced', perShard: 15000, hottest: 18, p95: 12 },
       scene: {
         entities: {
@@ -1592,9 +1475,9 @@ const sharding = lesson(
 const rateLimiting = lesson(
   'rate-limiting',
   'Rate Limiting, Shedding & Backpressure',
-  'Protect APIs from runaway scripts and retry storms with sliding windows, token/leaky buckets, atomic Redis Lua, AIMD concurrency limits, priority load shedding, and clean 429 backpressure.',
+  "Learn to refuse extra requests early, so that a busy service stays useful for everyone else.",
   6,
-  'intermediate',
+  "intermediate",
   ['abuser', 'served', 'apiCpu', 'limited'],
   [
     ['req', 'normal user'],
@@ -1604,21 +1487,18 @@ const rateLimiting = lesson(
     ['slow', 'low priority'],
   ],
   [
-    { text: 'Fixed-window boundary burst vs sliding counters', step: 1 },
-    { text: 'Token Bucket (bursts) vs Leaky Bucket (smooth)', step: 3 },
-    { text: 'Distributed Redis Lua vs local-cache trade-offs', step: 5 },
-    { text: 'Adaptive AIMD concurrency & priority load shedding', step: 7 },
-    { text: '429 Retry-After backpressure & fail-open vs closed', step: 9 },
+    { text: "The burst at the edge of a fixed window", step: 1 },
+    { text: "Allowing short bursts or sending at a steady rate", step: 3 },
+    { text: "One shared limit on many servers, and its price", step: 5 },
+    { text: "Limits that adapt, and dropping less important work", step: 7 },
+    { text: "Telling callers to wait, and failing open or closed", step: 9 },
   ],
   [
     {
       short: 'Unbounded',
       chapter: 'problem',
-      title: 'One runaway client starves every real user',
-      body: [
-        'Without admission control, one broken loop sending <b>5,000 req/s</b> fills thread pools, pushes DB CPU to 99%, and drives p99 timeouts for every honest customer.',
-        'Rate limiting is not just abuse defense — it is survival math for shared multi-tenant infrastructure.',
-      ],
+      title: "One faulty client starves all real users",
+      body: ["A partner's program has a bug. It calls a shop's API <b>5,000 times each second</b>.", "The servers spend everything on it. The database is 99% busy, and requests from real customers time out. A limit for each client is needed, also without any attacker."],
       metrics: { abuser: 5000, served: 38, apiCpu: 99, limited: 0 },
       scene: {
         entities: {
@@ -1642,11 +1522,8 @@ const rateLimiting = lesson(
     {
       short: 'Fixed window',
       chapter: 'problem',
-      title: 'Fixed window counters suffer the 2× boundary burst bug',
-      body: [
-        'Limit = 100 req/min. A client sends <b>100 requests at 00:59</b> and another <b>100 at 01:01</b> when the bucket resets. Both windows look legal — yet your backend gets slammed with <b>200 requests in 2 seconds</b>.',
-        'Simple counters lie across minute edges.',
-      ],
+      title: "Counting by minute allows double bursts",
+      body: ["The shop allows 100 requests each minute and resets the count on the minute. This is a <span class=\"term\">fixed window</span>.", "A client sends <b>100 at 00:59</b> and another <b>100 at 01:01</b>. Both are allowed. So the servers get 200 requests in 2 seconds, twice what was planned."],
       metrics: { abuser: 200, served: 84, apiCpu: 86, limited: 0 },
       scene: {
         entities: {
@@ -1679,10 +1556,8 @@ const rateLimiting = lesson(
     {
       short: 'Sliding win',
       chapter: 'technique',
-      title: 'Sliding window log (exact RAM) vs sliding window counter (O(1))',
-      body: [
-        '<b>Sliding window log</b> keeps every request time in a sorted set: exact, but heavy on RAM. <b>Sliding window counter</b> adds a weighted share of the previous window to the current count: just 2 numbers. It is approximate: in one Cloudflare test only 0.003% of requests were judged wrongly.',
-      ],
+      title: "Look at the last minute, not the clock minute",
+      body: ["Instead, look back one minute from now. You can store the time of every request. This is exact but needs much memory.", "A cheaper way keeps <b>2 numbers</b>: the current count and the last count, with part of the last added. This is a <span class=\"term\">sliding window counter</span>. In one Cloudflare test, only 0.003% of requests were judged wrongly."],
       metrics: { abuser: 100, served: 97, apiCpu: 58, limited: 4900 },
       scene: {
         entities: {
@@ -1702,11 +1577,8 @@ const rateLimiting = lesson(
     {
       short: 'Token bucket',
       chapter: 'solution',
-      title: 'Token Bucket welcomes healthy bursts, caps sustained rate',
-      body: [
-        'A bucket holds up to <b><code>b</code> tokens</b> and refills at steady rate <b><code>r</code>/s</b>. Each request consumes 1 token; empty buckets return <code>429</code>.',
-        'Used by Stripe and AWS API Gateway: humans loading a dashboard burst cleanly, while sustained scrapers hit the wall.',
-      ],
+      title: "A token bucket allows short bursts",
+      body: ["Each client gets a bucket that holds up to <code>b</code> tokens. It refills with <code>r</code> tokens each second. Each request takes one. An empty bucket means the answer <code>429</code>, \"too many\".", "A person who opens a page can use many at once. A program that never stops is held to the steady rate. This is a <span class=\"term\">token bucket</span>."],
       metrics: { abuser: 100, served: 99, apiCpu: 46, limited: 4900 },
       scene: {
         entities: {
@@ -1729,11 +1601,8 @@ const rateLimiting = lesson(
     {
       short: 'Leaky bucket',
       chapter: 'technique',
-      title: 'Leaky Bucket smooths bursts; GCRA only meters them',
-      body: [
-        'When downstream partners choke on bursts (legacy banks, SMS carriers), invert the bucket: queue requests in a fixed FIFO buffer that <b>drains at a constant rate</b>. Overflow drops immediately.',
-        '<b>GCRA</b> (Generic Cell Rate Algorithm) is the meter form: one timestamp, same effect as a token bucket. It does not queue or smooth by itself.',
-      ],
+      title: "A leaky bucket sends at a steady rate",
+      body: ["A bank that the shop calls cannot take bursts. Put requests in a queue of fixed size, and release them at a <b>steady rate</b>. When the queue is full, drop new ones. This is a <span class=\"term\">leaky bucket</span>.", "GCRA is a related method with one timestamp. It limits like a token bucket, but does not queue."],
       metrics: { abuser: 100, served: 98, apiCpu: 42, limited: 4900 },
       scene: {
         entities: {
@@ -1756,11 +1625,8 @@ const rateLimiting = lesson(
     {
       short: 'Redis Lua',
       chapter: 'technique',
-      title: 'Distributed atomic limiting via Redis Lua scripts',
-      body: [
-        'With 20 API gateways, a naive <code>GET → check → SET</code> against Redis suffers race conditions where 20 threads all see <code>tokens = 1</code>.',
-        'Run the math inside a single <b>Redis Lua script</b>: Redis executes it atomically in one RTT, eliminating TOCTOU double-spends.',
-      ],
+      title: "Share one count between many gateways",
+      body: ["The shop has 20 gateways and one counter in Redis. All read \"1 token left\" at once, and all let a request through.", "Run the check and the update as <b>one script inside Redis</b>. Redis runs it without interruption, in one trip. No two gateways can use the same token."],
       metrics: { abuser: 100, served: 99, apiCpu: 48, limited: 4900 },
       scene: {
         entities: {
@@ -1784,11 +1650,8 @@ const rateLimiting = lesson(
     {
       short: 'Local sync',
       chapter: 'tradeoff',
-      title: 'Local RAM counters + async sync cut Redis latency to zero',
-      body: [
-        'Calling Redis on every request adds 1–2 ms and makes it a hotspot at 1M requests/s. Instead, count <b>in gateway memory</b> and send changes to Redis every 100 ms.',
-        'The cost: <b>overshoot</b> past the limit. It grows with the number of gateways, the sync interval and the burst. Give each gateway a share of the limit.',
-      ],
+      title: "Count locally to save a trip",
+      body: ["Asking Redis for each request adds 1–2 ms, and at 1M requests each second Redis is overloaded. So each gateway counts <b>in its own memory</b> and sends changes every 100 ms.", "The price: clients can pass the limit for a short time. More gateways, longer gaps and bigger bursts make it worse. Give each gateway a share of the limit."],
       metrics: { abuser: 105, served: 99, apiCpu: 39, limited: 4895 },
       scene: {
         entities: {
@@ -1810,11 +1673,8 @@ const rateLimiting = lesson(
     {
       short: 'Adaptive AIMD',
       chapter: 'insight',
-      title: 'Static RPS limits rot — adapt concurrency with Little’s Law / AIMD',
-      body: [
-        'A limit of 1,000 RPS works at 20 ms latency, yet melts servers when a query slows to 200 ms (<b>10× more in-flight work</b>!).',
-        '<b>Adaptive concurrency limits</b> (Netflix Gradient2 / TCP AIMD) grow capacity gently when latency stays flat, and halve fast the moment queues build.',
-      ],
+      title: "A fixed rate limit ages badly",
+      body: ["The limit is 1,000 requests each second, fine when each takes 20 ms. A slow query makes each take 200 ms. Now <b>10 times more</b> requests run at once, and the servers fail.", "Limit requests <b>in progress</b> instead. Raise the limit slowly while delay stays flat. Halve it quickly when queues grow."],
       metrics: { abuser: 80, served: 100, apiCpu: 66, limited: 4920 },
       scene: {
         entities: {
@@ -1848,11 +1708,8 @@ const rateLimiting = lesson(
     {
       short: 'Load shedding',
       chapter: 'solution',
-      title: 'Shed low-priority traffic so checkout keeps working',
-      body: [
-        'During a huge outage or Black Friday surge, treat traffic unequally. Tag requests by criticality: <b>P0 checkout &amp; auth</b>, <b>P1 core browse</b>, <b>P2 recommendations &amp; analytics</b>.',
-        'Drop P2 first at 70% load, P1 at 85% — revenue flows uninterrupted.',
-      ],
+      title: "Drop the least important work first",
+      body: ["It is a sale day, and the shop is overloaded. Mark each request: payment and login first, browsing second, recommendations last.", "Drop the last group at <b>70%</b> load and browsing at 85%. Customers can still pay."],
       metrics: { abuser: 100, served: 100, apiCpu: 68, limited: 4900 },
       scene: {
         entities: {
@@ -1875,11 +1732,8 @@ const rateLimiting = lesson(
     {
       short: 'Backpressure',
       chapter: 'technique',
-      title: 'Bounded queues and 429 Retry-After propagate backpressure',
-      body: [
-        'Unbounded queues hide overload until memory hits OOM. Cap every queue and return <b><code>429 Too Many Requests</code></b> (or <code>503</code>) with a <b><code>Retry-After</code></b> header plus client exponential backoff and jitter.',
-        'Fast rejection saves CPU and lets upstream callers slow down gracefully.',
-      ],
+      title: "Refuse fast and say when to return",
+      body: ["A queue without a limit hides overload until memory is full. Give each queue a maximum.", "Answer <code>429</code> or <code>503</code> at once, with a <code>Retry-After</code> header that says how long to wait. Clients should wait longer each time, with a random part. A quick refusal costs little."],
       metrics: { abuser: 40, served: 99, apiCpu: 54, limited: 4960 },
       scene: {
         entities: {
@@ -1901,11 +1755,8 @@ const rateLimiting = lesson(
     {
       short: 'Fail open/closed',
       chapter: 'tradeoff',
-      title: 'When Redis goes dark: fail-open vs fail-closed',
-      body: [
-        'Your limiter store <i>will</i> blip eventually. For core user reads, login, and checkout, <b>fail-open</b> (with a safe local fallback cap) so a Redis hiccup never causes a total site outage.',
-        'For expensive LLM tokens, SMS gateways, or fraud endpoints, <b>fail-closed</b> protects wallets and security.',
-      ],
+      title: "Decide what happens if the limiter fails",
+      body: ["One day Redis, which holds the counts, does not answer. Should requests pass or be refused?", "For login, reading and checkout, <span class=\"term\">fail open</span>: let them pass, with a local safety limit. For costly things, such as AI calls or SMS, <b>fail closed</b>: refuse them, to protect money and security."],
       metrics: { abuser: 100, served: 99, apiCpu: 60, limited: 4900 },
       scene: {
         entities: {
@@ -1926,15 +1777,8 @@ const rateLimiting = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: defense-in-depth admission control',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>Algorithms</b>: skip fixed windows; use sliding window counters (O(1)), Token Bucket (bursts), or a Leaky Bucket queue (smooth egress). GCRA meters like a token bucket.</li>' +
-        '<li><b>Distribution</b>: Redis Lua guarantees atomicity; local RAM + async sync removes network latency from hot paths.</li>' +
-        '<li><b>Resilience</b>: add adaptive AIMD concurrency limits, priority load shedding (P0 &gt; P2), and bounded queues with <code>429 Retry-After</code>.</li>' +
-        '<li><b>Failure policy</b>: explicitly decide fail-open (availability) vs fail-closed (security/cost) per route.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Choose the method.</b> A token bucket allows bursts, and a leaky bucket queue sends evenly.</li><li><b>Share with care.</b> A Redis script is exact, and local counts are faster but loose.</li><li><b>Protect under load.</b> Drop unimportant work, keep queues short and choose fail open or closed.</li></ul>", "Use limits on any API that others can call. A private tool with a few known users may not need them."],
       metrics: { abuser: 40, served: 100, apiCpu: 52, limited: 4960 },
       scene: {
         entities: {
@@ -1960,9 +1804,9 @@ const rateLimiting = lesson(
 const observability = lesson(
   'observability',
   'Logs, Metrics, Traces & OpenTelemetry',
-  'Move beyond noisy CPU alarms: unify structured JSON logs, RED/USE metrics, percentile histograms, tail-sampled W3C traces, OpenTelemetry pipelines, and SLO burn alerts.',
+  "Learn to find why a live system fails, using numbers, logs and the path of each request.",
   6,
-  'intermediate',
+  "intermediate",
   ['detect', 'locate', 'p99', 'cardinality'],
   [
     ['req', 'normal telemetry'],
@@ -1972,21 +1816,18 @@ const observability = lesson(
     ['slow', 'cardinality bloat'],
   ],
   [
-    { text: 'Monitoring vs observability & the three pillars', step: 0 },
-    { text: 'Structured logs, RED vs USE, golden signals', step: 2 },
-    { text: 'Avoiding metric label cardinality explosions', step: 5 },
-    { text: 'W3C traces, tail sampling & OpenTelemetry', step: 6 },
-    { text: 'SLO burn alerts & end-to-end outage debug', step: 9 },
+    { text: "Watching known problems against explaining new ones", step: 0 },
+    { text: "Useful logs and the main numbers to measure", step: 2 },
+    { text: "Why too many label values break the metrics store", step: 5 },
+    { text: "Traces, keeping the useful ones and OpenTelemetry", step: 6 },
+    { text: "Alerts that follow user pain, and one outage solved", step: 9 },
   ],
   [
     {
       short: 'Mon vs Obs',
       chapter: 'setup',
-      title: 'Monitoring spots known breaks; observability explains unknown ones',
-      body: [
-        '<b>Monitoring</b> asks predefined questions: “Is disk full? Is API up?” <b>Observability</b> lets you slice live production telemetry to diagnose failures you <i>never predicted</i> — like a single tenant timing out on one shard.',
-        'At 2 AM, dashboards tell you <i>something</i> broke; observability tells you <i>why</i>.',
-      ],
+      title: "Something is broken, but why?",
+      body: ["A shop's on-call engineer is woken at night. One customer's orders time out, but all dashboards look normal.", "<span class=\"term\">Monitoring</span> asks questions that you prepared. For example: \"is the disk full?\" <b>Observability</b> lets you ask new ones about live data, and find failures that you never expected."],
       metrics: { detect: '45 min', locate: '—', p99: 2100, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2007,11 +1848,8 @@ const observability = lesson(
     {
       short: 'Three pillars',
       chapter: 'insight',
-      title: 'Metrics, logs, and traces reinforce each other via trace IDs',
-      body: [
-        '<b>Metrics</b> are cheap numeric counters aggregated over time (alerts). <b>Logs</b> capture rich discrete events with payloads (context). <b>Traces</b> follow one request end-to-end across services (where time went).',
-        'Bind all three with the same <code>trace_id</code> so one click jumps from spike to exact stack frame.',
-      ],
+      title: "Three kinds of data, linked by one number",
+      body: ["<b>Metrics</b> are cheap counts over time, good for alerts. <b>Logs</b> tell details of single events. A <b>trace</b> follows one request through every service and shows where time went.", "Give all three the same <span class=\"term\">trace ID</span>. Then the engineer can jump from a spike in a graph to the exact event."],
       metrics: { detect: '2 min', locate: '8 min', p99: 220, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2031,11 +1869,8 @@ const observability = lesson(
     {
       short: 'Struct logs',
       chapter: 'technique',
-      title: 'Emit structured JSON logs stamped with correlation IDs',
-      body: [
-        'Plain-text logs (<code>"ERR failed checkout user=42"</code>) break brittle regexes. Emit single-line <b>JSON events</b> containing <code>ts</code>, <code>level</code>, <code>service</code>, <code>trace_id</code>, <code>tenant_id</code>, <code>err_code</code>, and <code>duration_ms</code>.',
-        'Scrub secrets and PII at the emitter — never log tokens, card numbers, or raw passwords.',
-      ],
+      title: "Write logs that a program can search",
+      body: ["The log line <code>\"ERR failed checkout user=42\"</code> is hard to search. Write each event as <b>JSON</b>: named fields on one line.", "Include time, level, service, trace ID, customer, error code and duration. Remove secrets before writing: never log passwords, card numbers or tokens."],
       metrics: { detect: '2 min', locate: '6 min', p99: 190, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2059,11 +1894,8 @@ const observability = lesson(
     {
       short: 'RED vs USE',
       chapter: 'technique',
-      title: 'RED for request services; USE for hardware resources',
-      body: [
-        'Instrument every API/service with <b>RED</b>: <b>R</b>ate (req/s), <b>E</b>rrors (5xx rate), <b>D</b>uration (latency histogram).',
-        'Instrument every CPU, disk, NIC, and queue with <b>USE</b> (Brendan Gregg): <b>U</b>tilization, <b>S</b>aturation (queue depth), <b>E</b>rrors. Two acronyms cover 95% of dashboards.',
-      ],
+      title: "Measure a few things everywhere",
+      body: ["For every service, measure three things: request <b>rate</b>, <b>errors</b> and <b>duration</b>. This set is called <span class=\"term\">RED</span>.", "For every processor, disk and queue, measure how busy it is, how much work waits and its errors. This is called USE. Together they cover most dashboards."],
       metrics: { detect: '1 min', locate: '5 min', p99: 180, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2092,11 +1924,8 @@ const observability = lesson(
     {
       short: 'Golden sigs',
       chapter: 'insight',
-      title: 'Four Golden Signals & HDR histograms for real p99s',
-      body: [
-        'Google SRE’s <b>Four Golden Signals</b> track Latency, Traffic, Errors, and Saturation. Crucial trap: <b>never average percentiles</b> across pods (the average of ten p99s can hide one pod that stalls at 10 s!).',
-        'Ship <b>HDR / exponential histograms</b> so backends sum buckets and compute true fleet p99.',
-      ],
+      title: "Never average slow-request values",
+      body: ["The key signals are delay, traffic, errors and fullness. For delay, look at <span class=\"term\">p99</span>: 99 of 100 requests are faster.", "Ten servers each report a p99. Their average can hide one server that stalls for 10 s. Send counts in delay ranges (histograms), add them up, then calculate one true p99."],
       metrics: { detect: '1 min', locate: '4 min', p99: 210, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2120,14 +1949,11 @@ const observability = lesson(
     {
       short: 'Cardinality',
       chapter: 'problem',
-      title: 'Metric label cardinality explosions OOM Prometheus',
-      body: [
-        'Each unique combination of metric name + labels creates a <b>separate time series</b> in RAM. Putting <code>user_id</code>, <code>order_id</code>, or raw URL paths into labels multiplies <code>1M users × 50 paths = 50M series</code> — crashing your TSDB.',
-        'Keep high-cardinality IDs in <b>logs and traces</b>; keep metric labels strictly bounded (<code>status_class</code>, <code>route_template</code>, <code>az</code>).',
-      ],
+      title: "Too many label values break the store",
+      body: ["Each metric has labels, such as the route. Each different combination is stored as its own series in memory.", "The engineer adds the user ID as a label. With <code>1M users × 50 paths = 50M series</code>, the metric database crashes. Put such IDs in <b>logs and traces</b>, and keep labels to a short list."],
       callout: {
         kind: 'warn',
-        text: 'Rule: never put unbounded IDs (user_id, email, UUID, raw URL) inside metric tags. Always normalize /users/42 → /users/:id.',
+        text: "Write <code>/users/:id</code> and not <code>/users/42</code> in a label.",
       },
       metrics: { detect: 'blind', locate: '—', p99: 1800, cardinality: '100M OOM!' },
       scene: {
@@ -2149,11 +1975,8 @@ const observability = lesson(
     {
       short: 'Dist traces',
       chapter: 'technique',
-      title: 'Distributed tracing with spans and W3C traceparent headers',
-      body: [
-        'One user click crosses Gateway → Auth → Orders → Kafka → Payments. Passing the standard <b>W3C <code>traceparent</code></b> header (<code>00-traceId-spanId-flags</code>) links every service’s timed <b>span</b> into one flame-like waterfall.',
-        'You see immediately whether 800 ms died in TLS, SQL locking, or a downstream retry.',
-      ],
+      title: "Follow one request through all services",
+      body: ["One click goes through the gateway, login, orders, a queue and payments. Each call passes on a standard header with the trace ID, <code>traceparent</code>.", "Each service records its timed part, a <span class=\"term\">span</span>. Together they show at a glance whether 800 ms went into a slow query or a retry."],
       metrics: { detect: '1 min', locate: '3 min', p99: 190, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2180,11 +2003,8 @@ const observability = lesson(
     {
       short: 'Sampling',
       chapter: 'tradeoff',
-      title: 'Head sampling misses bugs; tail sampling keeps 100% of errors',
-      body: [
-        'Tracing 100% of traffic bankrupts storage. <b>Head-based sampling</b> flips a coin (e.g., 1%) at ingress — dropping 99% of rare crashes.',
-        '<b>Tail-based sampling</b> buffers completed traces briefly in a collector, keeping <b>100% of errors and slow p99s</b> plus 1% of healthy baseline traffic.',
-      ],
+      title: "Keep all the bad traces, few good ones",
+      body: ["Storing every trace costs too much. Keeping a random 1% at the start, called head sampling, drops 99% of rare failures.", "<span class=\"term\">Tail sampling</span> waits until the request ends, then decides. It keeps <b>all errors and slow ones</b> and 1% of normal ones."],
       metrics: { detect: '1 min', locate: '3 min', p99: 190, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2208,11 +2028,8 @@ const observability = lesson(
     {
       short: 'OTel pipe',
       chapter: 'solution',
-      title: 'OpenTelemetry gives one vendor-neutral telemetry pipeline',
-      body: [
-        'Instrument code once with the <b>OpenTelemetry (OTel) SDK</b>. Ship signals to an <b>OTel Collector</b> tier that batches, scrubs PII, runs tail sampling, enforces memory caps, and exports to Prometheus, Tempo, Loki, Datadog, or Honeycomb.',
-        'Swap vendors in YAML config — zero code rewrites.',
-      ],
+      title: "One open standard for all the data",
+      body: ["If code uses one company's tool directly, changing tools means rewriting code.", "<span class=\"term\">OpenTelemetry</span> is an open standard. The code sends data to a collector, which cleans personal data, samples and forwards it. To change tools, you change the collector's settings, not the code."],
       metrics: { detect: '1 min', locate: '3 min', p99: 170, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2250,11 +2067,8 @@ const observability = lesson(
     {
       short: 'SLO alerts',
       chapter: 'insight',
-      title: 'Page on SLO error-budget burn rate — kill noisy CPU alerts',
-      body: [
-        'CPU at 85% while customers see 20 ms 200s is healthy efficiency, not a 3 AM page. Alert on <b>symptom-based SLO burn rates</b> (e.g., burning 2% of your monthly 99.9% error budget in 1 hour).',
-        'High-burn pages wake humans; slow-burn alerts create daytime tickets.',
-      ],
+      title: "Wake people only for user pain",
+      body: ["The processor is at 85%, but users are fine. That is not a reason to wake anyone.", "Set a goal such as 99.9% good requests. The small allowed failure is the <span class=\"term\">error budget</span>. Alert when it is used up fast, such as 2% of the month's budget in 1 hour. Slow loss becomes a daytime task."],
       metrics: { detect: '2 min', locate: '3 min', p99: 170, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2274,10 +2088,8 @@ const observability = lesson(
     {
       short: 'Debug outage',
       chapter: 'solution',
-      title: 'End-to-end outage walkthrough in 4 minutes',
-      body: [
-        '<b>Minute 0</b>: SLO burn alert pages (5xx jumped 0.05% → 4%). <b>Minute 1</b>: RED dashboard isolates Checkout. <b>Minute 2</b>: Exemplar opens a tail-sampled trace — 900 ms spent inside <code>Shard 3</code>. <b>Minute 3</b>: Correlated JSON log shows bad deploy <code>v4.2</code>; rollback restores SLO.',
-      ],
+      title: "An outage solved in minutes",
+      body: ["Minute 0: an alert says errors rose from 0.05% to 4%. Minute 1: the dashboard shows that checkout is failing.", "Minute 2: a trace shows 900 ms in <code>Shard 3</code>. Minute 3: the logs point to a bad release, <code>v4.2</code>. The engineer <b>returns to the old version</b>, and errors fall."],
       metrics: { detect: '1 min', locate: '3 min', p99: 165, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2299,15 +2111,8 @@ const observability = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: observability & OpenTelemetry checklist',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>Correlate everything</b>: stamp every log, metric exemplar, and span with W3C <code>traceparent</code> / <code>trace_id</code>.</li>' +
-        '<li><b>RED &amp; USE</b>: track Rate/Errors/Duration on services, Util/Saturation/Errors on infra, using mergeable HDR histograms.</li>' +
-        '<li><b>Guard cost &amp; RAM</b>: forbid high-cardinality metric labels; use tail-based sampling to keep 100% of errors and slow traces.</li>' +
-        '<li><b>Alert like SREs</b>: page on SLO burn rate via a vendor-neutral OpenTelemetry Collector pipeline.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Link everything.</b> One trace ID joins numbers, logs and traces.</li><li><b>Control cost.</b> Keep IDs out of metric labels, and keep the bad traces.</li><li><b>Alert on user pain.</b> Page when the error budget burns fast.</li></ul>", "Build this for systems with several services. A single small app needs good logs and a few numbers."],
       metrics: { detect: '1 min', locate: '3 min', p99: 165, cardinality: 'bounded' },
       scene: {
         entities: {
@@ -2333,9 +2138,9 @@ const observability = lesson(
 const redundancy = lesson(
   'redundancy',
   'Redundancy, Cells & Shuffle Sharding',
-  'Eliminate single points of failure and shrink blast radius using cell-based architecture, AWS-style Shuffle Sharding math, static stability, fencing tokens, and rehearsed game-day failovers.',
+  "Learn to remove single points of failure, and to stop one failure from reaching all your customers.",
   6,
-  'intermediate',
+  "intermediate",
   ['avail', 'spofs', 'blastRadius', 'rto'],
   [
     ['req', 'client traffic'],
@@ -2345,21 +2150,18 @@ const redundancy = lesson(
     ['ping', 'health check'],
   ],
   [
-    { text: 'Eliminating SPOFs & availability math', step: 0 },
-    { text: 'Active-passive vs active-active, AZ vs region', step: 1 },
-    { text: 'Cells & Shuffle Sharding combinatorial math', step: 4 },
-    { text: 'Static stability, DNS TTL traps & split brain', step: 6 },
-    { text: 'Game days & RTO/RPO recovery tiers', step: 9 },
+    { text: "Find single points of failure and calculate uptime", step: 0 },
+    { text: "Run one side or two, across zones or regions", step: 1 },
+    { text: "Limit damage with cells and random server pairs", step: 4 },
+    { text: "Survive without the control system, and avoid two leaders", step: 6 },
+    { text: "Practise failures and choose recovery targets", step: 9 },
   ],
   [
     {
       short: 'SPOFs',
       chapter: 'setup',
-      title: 'Series availability multiplies — kill every single point of failure',
-      body: [
-        'Chain two components rated at 99% uptime in series and combined uptime drops to <b>98.01%</b> (over 7 days down/year!). Put two in parallel and downtime multiplies: <b>1 − 0.01² = 99.99%</b> (52 min/yr).',
-        'Walk every box asking: <i>“If this cable or machine dies, do all users break?”</i>',
-      ],
+      title: "One broken part can stop everything",
+      body: ["A company's billing app needs two parts in a chain, each working 99% of the time. Together they work only <b>98.01%</b>: over 7 days down each year.", "With two parts side by side, where either is enough, it is <b>99.99%</b>, about 52 minutes a year. A part whose loss stops everything is a <span class=\"term\">single point of failure</span>."],
       metrics: { avail: '98.0%', spofs: 3, blastRadius: '100% global', rto: 'hours' },
       scene: {
         entities: {
@@ -2381,10 +2183,8 @@ const redundancy = lesson(
     {
       short: 'Active modes',
       chapter: 'technique',
-      title: 'Active-passive (simple) vs active-active (instant capacity)',
-      body: [
-        '<b>Active-passive</b> sends 100% of writes to one primary while a warm standby replicates — simpler consistency, brief failover pause. <b>Active-active</b> serves live traffic from every copy — near-zero failover lag, yet demands conflict resolution and double headroom.',
-      ],
+      title: "One active copy or several",
+      body: ["The company adds a spare. In <b>active-passive</b>, one database takes all writes and a spare follows it. This is simple, with a short pause when you switch.", "In <b>active-active</b>, every copy serves users. Switching is almost instant. But two copies can accept different changes, and each side needs room for double the load."],
       metrics: { avail: '99.95%', spofs: 0, blastRadius: '50%', rto: '2 min' },
       scene: {
         entities: {
@@ -2409,10 +2209,8 @@ const redundancy = lesson(
     {
       short: 'AZ vs region',
       chapter: 'technique',
-      title: 'Multi-AZ for data-centre faults; multi-region for disasters',
-      body: [
-        '<b>Availability Zones</b> sit miles apart with independent power/cooling yet &lt; 2 ms RTT — enabling synchronous quorum replication. <b>Regions</b> sit hundreds of miles apart (40–100 ms RTT), protecting against hurricanes and regional control-plane outages via async replication.',
-      ],
+      title: "Zones for local faults, regions for disasters",
+      body: ["An <span class=\"term\">availability zone</span> is a data centre with its own power and cooling, some miles from others. A round trip between zones takes under 2 ms, so the database can wait for copies.", "A <b>region</b> is hundreds of miles away, 40–100 ms. It protects against large disasters. Copies there follow with a delay."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '100% global', rto: '< 5 min' },
       scene: {
         entities: {
@@ -2437,11 +2235,8 @@ const redundancy = lesson(
     {
       short: 'Blast radius',
       chapter: 'problem',
-      title: 'A shared global fleet turns one poison pill into 100% downtime',
-      body: [
-        'Even with 500 redundant servers across 3 AZs, if all tenants share one giant database and worker pool, a single bad query, toxic retry, or config typo takes down <b>100% of customers simultaneously</b>.',
-        'Redundancy survives dead hardware; <b>bulkheads</b> survive bad workloads.',
-      ],
+      title: "Spares do not stop a bad request",
+      body: ["The company has many spare servers in 3 zones. All customers share one database and one group of workers.", "One harmful query or one wrong setting stops <b>100% of customers</b> at once. Spares protect against broken machines. You also need walls between workloads, called <span class=\"term\">bulkheads</span>."],
       metrics: { avail: '99.5%', spofs: 0, blastRadius: '100% all', rto: 'hour' },
       scene: {
         entities: {
@@ -2461,11 +2256,8 @@ const redundancy = lesson(
     {
       short: 'Cells',
       chapter: 'solution',
-      title: 'Cell-based architecture caps every outage to a fixed slice',
-      body: [
-        'Split your system into independent <b>cells</b> — each holds its own mini app pool, cache, and DB shard (plus a thin cell router on top). Assign 5% of tenants per cell.',
-        'One broken cell affects <b>at most 5% of users</b>; 95% never notice.',
-      ],
+      title: "Cells limit damage to a small share",
+      body: ["The company builds several full copies of the system. Each has its own servers, cache and database part. A thin router sends each customer to one. Each copy is a <span class=\"term\">cell</span>.", "With 5% of customers in each cell, a broken one harms <b>at most 5%</b>. The other 95% notice nothing."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '5%', rto: '< 5 min' },
       scene: {
         entities: {
@@ -2493,14 +2285,11 @@ const redundancy = lesson(
     {
       short: 'Shuffle shard',
       chapter: 'insight',
-      title: 'Shuffle Sharding: combinatorial isolation without buying 28× hardware',
-      body: [
-        'From the Amazon Builders’ Library: give each tenant a unique random subset of <b>k = 2 workers</b> out of <b>n = 8</b>. That creates <b>C(8, 2) = 28 virtual shards</b> on the exact same 8 servers.',
-        'If Alice sends a poison request killing both of her workers, Bob’s chance of sharing <i>both</i> is just <b>1 in 28 (3.6%)</b>, if clients retry on their other worker — and with k = 5 from n = 100, C(100, 5) = <b>75 million</b>!',
-      ],
+      title: "Give each customer a random pair of servers",
+      body: ["The company gives each customer <b>2 of 8</b> servers at random. There are 28 possible pairs. This is <span class=\"term\">shuffle sharding</span>.", "Alice's harmful request kills both of her servers. The chance that Bob has the same two is <b>1 in 28</b>. If Bob's client retries on his other server, he keeps working. With 5 of 100 servers, there are 75 million groups."],
       callout: {
         kind: 'insight',
-        text: 'Even with just 8 nodes, Shuffle Sharding slashes total-outage overlap from 100% down to 3.6% (1/28) — zero extra servers.',
+        text: "The same 8 servers: no extra machines.",
       },
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '3.6%', rto: 'instant' },
       scene: {
@@ -2533,11 +2322,8 @@ const redundancy = lesson(
     {
       short: 'Static stab',
       chapter: 'insight',
-      title: 'Static stability: never depend on the control plane during an outage',
-      body: [
-        'If failing over requires calling an orchestrator API, launching new pods, or rewriting routing configs, your recovery <b>depends on the very control plane likely broken</b>.',
-        'Pre-provision extra AZ headroom and cache last-known-good state locally so the <b>data plane keeps serving untouched</b>.',
-      ],
+      title: "Do not depend on the control system during failure",
+      body: ["To switch over, the company must start new servers and change routing through a management system. That system may be broken too.", "So prepare the spare room <b>before</b>, and keep the last good settings on each server. Then user traffic continues without the management system. This is <span class=\"term\">static stability</span>."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '1 cell', rto: 'sec' },
       scene: {
         entities: {
@@ -2557,11 +2343,8 @@ const redundancy = lesson(
     {
       short: 'DNS & TTL',
       chapter: 'problem',
-      title: 'DNS failover traps: sticky caches and flapping health checks',
-      body: [
-        'Many ISP and JVM resolvers ignore 30-second DNS TTLs, pinning users to a dead region for minutes. Rapidly toggling health checks causes <b>route flapping</b>.',
-        'Prefer <b>BGP Anycast or L4 global accelerators</b> (one IP served from many sites): they fail over in tens of seconds, without waiting for DNS caches. Add client retries with circuit breakers.',
-      ],
+      title: "DNS switching can be slow",
+      body: ["The company changes the DNS address to the other region. Some providers and Java programs keep the old answer, so users reach the dead region for minutes. Health checks that change quickly make routes jump.", "A shared address served from many sites, such as <b>Anycast</b>, switches in tens of seconds. Also let clients retry, and stop calls to broken parts."],
       metrics: { avail: '99.95%', spofs: 0, blastRadius: '1 cell', rto: '2 min' },
       scene: {
         entities: {
@@ -2584,11 +2367,8 @@ const redundancy = lesson(
     {
       short: 'Split brain',
       chapter: 'problem',
-      title: 'Prevent split brain with majority quorums and fencing tokens',
-      body: [
-        'When a network link drops, <i>both</i> datacenters may think the other died and promote themselves to primary — silently accepting conflicting writes that corrupt history.',
-        'Enforce <b>Raft/Paxos majority quorums</b> (3 or 5 voters) and attach monotonic <b>fencing tokens</b> to writes so stale leaders get rejected.',
-      ],
+      title: "Two leaders can damage the data",
+      body: ["The link between two data centres breaks. Each thinks the other is dead and takes over. Both accept writes that disagree.", "Let a change count only when a <b>majority</b> of 3 or 5 voters agree. Also give each new leader a higher number, a <span class=\"term\">fencing token</span>. Storage refuses writes with an old number."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: 'contained', rto: 'sec' },
       scene: {
         entities: {
@@ -2609,11 +2389,8 @@ const redundancy = lesson(
     {
       short: 'Game days',
       chapter: 'technique',
-      title: 'Untested failover is fiction — rehearse with game days',
-      body: [
-        'Teams discover expired standby certs, missing IAM roles, and unindexed backup restores <i>during real outages</i>. Schedule quarterly <b>game days</b>: intentionally evacuate one AZ during business hours with runbooks open.',
-        'Muscle memory turns terrifying failures into boring routines.',
-      ],
+      title: "Practise failures before they happen",
+      body: ["In a real failure, teams find that the spare's certificate has expired, access rights are missing or backups do not restore.", "Every few months, plan a <span class=\"term\">game day</span>. Switch off one zone on purpose, during working hours, with the written steps open. The team learns, and fixes what fails."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '1 cell', rto: '< 5 min' },
       scene: {
         entities: {
@@ -2636,11 +2413,8 @@ const redundancy = lesson(
     {
       short: 'RTO vs RPO',
       chapter: 'tradeoff',
-      title: 'Match RTO & RPO recovery tiers to actual business cost',
-      body: [
-        '<b>RPO</b> = max acceptable data loss (time). <b>RTO</b> = max acceptable downtime. Every zero you remove from RPO/RTO multiplies cloud spend.',
-        'Tier services honestly: payments need near-zero RPO: synchronous or quorum (majority) replication with one writer per account. Do not let two regions take the same payment. In contrast, internal reporting runs fine on hourly snapshots (RPO 1 h, RTO 2 h).',
-      ],
+      title: "Choose targets by business cost",
+      body: ["Two targets guide the design. <b>RPO</b> is how much data you may lose, as time. <b>RTO</b> is how long you may be down. Smaller values cost much more.", "Payments need almost zero loss: copies that confirm each write, and one writer for each account. Never let two regions take the same payment. Internal reports can lose 1 hour and be down 2 hours."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '1 cell', rto: '< 5 min' },
       scene: {
         entities: {
@@ -2668,15 +2442,8 @@ const redundancy = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Recap: resilient systems playbook',
-      body: [
-        '<ul class="takeaways">' +
-        '<li><b>Kill SPOFs</b>: parallelize every layer across AZs; use regions for disaster recovery with honest RTO/RPO tiers.</li>' +
-        '<li><b>Shrink blast radius</b>: isolate whole stacks in cells (≤ 5%) and multiply protection with <b>Shuffle Sharding</b> <code>C(n,k)</code>.</li>' +
-        '<li><b>Stay up under stress</b>: rely on static stability (data plane runs without control plane) and fencing tokens to block split brain.</li>' +
-        '<li><b>Prove it</b>: rehearse AZ drains and backup restores regularly in business-hour game days.</li>' +
-        '</ul>',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Spares.</b> No single part should stop the system, across zones and, for disasters, regions.</li><li><b>Small damage.</b> Cells and shuffle sharding limit who is affected.</li><li><b>Proof.</b> Prepare room before failures, prevent two leaders and practise restoring.</li></ul>", "Use spares for any service that must stay up. Add cells and shuffle sharding only with many customers."],
       metrics: { avail: '99.99%', spofs: 0, blastRadius: '3.6%', rto: 'sec' },
       scene: {
         entities: {

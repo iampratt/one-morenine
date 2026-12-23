@@ -8,9 +8,9 @@ import { block, db, crowd, device, zone, queue, ghost, link, panel, lesson } fro
 const deepModules = lesson(
   'deep-modules',
   'Complexity & Deep Modules',
-  'Keep software simple as it grows by hiding real work behind narrow, honest interfaces — Ousterhout and Sandi Metz distilled.',
+  "Learn to keep code easy to change by hiding much work behind a small, simple interface.",
   6,
-  'beginner',
+  "beginner",
   ['cognitiveLoad', 'coupling', 'rework', 'quality'],
   [
     ['req', 'call / message'],
@@ -19,25 +19,22 @@ const deepModules = lesson(
     ['write', 'state change'],
   ],
   [
-    { text: 'Recognize the symptoms of accidental complexity early', step: 0 },
-    { text: 'Prefer deep modules over over-wrapped shallow classes', step: 1 },
-    { text: 'Hide internal details and pull complexity downward', step: 3 },
-    { text: 'Design errors out of existence at the API boundary', step: 5 },
-    { text: 'Use POODR messages, composition, and strategic thinking', step: 6 },
-    { text: 'Write comments that explain why, not what', step: 9 },
+    { text: "Notice the early signs of code that grows too complex", step: 0 },
+    { text: "Why large useful modules beat many thin ones", step: 1 },
+    { text: "Hide details and solve hard problems inside the module", step: 3 },
+    { text: "Design interfaces so that errors cannot happen", step: 5 },
+    { text: "Send clear requests, combine objects and invest in design", step: 6 },
+    { text: "Write comments that explain why, not what", step: 9 },
   ],
   [
     {
       short: 'Complexity',
       chapter: 'problem',
-      title: 'Three symptoms tell you complexity is winning',
-      body: [
-        'Ousterhout calls complexity anything that makes a system hard to understand or modify. Its two everyday symptoms are <span class="term">change amplification</span> (one tiny tweak forces edits across eight files) and high <span class="term">cognitive load</span> (how much state you juggle to change one line).',
-        'Worst of all are <b>unknown unknowns</b>: hidden couplings you only discover after production breaks.',
-      ],
+      title: "Three signs that code is too complex",
+      body: ["A developer must add a tax field to a shop's program. This small change forces edits in eight files. This sign is <span class=\"term\">change amplification</span>.", "They must also keep many facts in mind to change one line. The worst sign is a hidden link that nobody knows about, until the live system breaks."],
       callout: {
         kind: 'warn',
-        text: 'If you cannot name every file affected by a change before editing, you are facing unknown unknowns.',
+        text: "If you cannot name each file that a change touches, you have hidden links.",
       },
       metrics: { cognitiveLoad: 'extreme', coupling: 'tangled', rework: 'massive', quality: 'dirty' },
       scene: {
@@ -65,11 +62,8 @@ const deepModules = lesson(
     {
       short: 'Shallow trap',
       chapter: 'problem',
-      title: 'Shallow modules hide almost nothing behind wide APIs',
-      body: [
-        'A <span class="term">shallow module</span> has a broad interface whose learning cost rivals its tiny implementation. Classic example: an over-wrapped Java stack with <code>UserDto</code>, <code>UserValidator</code>, <code>UserMapper</code>, and <code>UserService</code> just to save one row.',
-        'Tiny pass-through classes multiply cognitive load without removing any real complexity.',
-      ],
+      title: "Thin layers hide almost nothing",
+      body: ["To save one row, the shop's code has four classes: <code>UserDto</code>, <code>UserValidator</code>, <code>UserMapper</code> and <code>UserService</code>. Each mostly passes data to the next.", "The developer must learn four interfaces to get very little work done. Such a part is a <span class=\"term\">shallow module</span>: its interface is nearly as large as its content."],
       metrics: { cognitiveLoad: 'high', coupling: 'tight', rework: 'high', quality: 'dirty' },
       scene: {
         entities: {
@@ -94,12 +88,9 @@ const deepModules = lesson(
     {
       short: 'Deep modules',
       chapter: 'solution',
-      title: 'Deep modules pack rich power behind tiny interfaces',
-      body: [
-        'Think of a tall, narrow iceberg: a tiny API on top, substantial machinery below. Unix file I/O is the gold standard — five verbs (<code>open</code>, <code>read</code>, <code>write</code>, <code>lseek</code>, <code>close</code>) conceal page caches, disk scheduling, and permissions. Durability is not hidden: you must call <code>fsync</code>.',
-        'Measure module value by <b>benefit delivered minus interface cost</b>.',
-      ],
-      changes: ['+ Narrow, high-leverage interface', '+ Rich internals hidden below'],
+      title: "Good modules do much behind few functions",
+      body: ["Think of files in Unix. There are five functions: <code>open</code>, <code>read</code>, <code>write</code>, <code>lseek</code> and <code>close</code>. Behind them are caches, disk ordering and permissions.", "This is a <b>deep module</b>. It gives much and asks the caller to learn little. It does not hide everything: for safe storage, you must still call <code>fsync</code>."],
+      changes: ["+ A small interface","+ A lot of work hidden below it"],
       metrics: { cognitiveLoad: 'low', coupling: 'deep', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -131,11 +122,8 @@ const deepModules = lesson(
     {
       short: 'Info hiding',
       chapter: 'technique',
-      title: 'Eliminate information leakage across boundaries',
-      body: [
-        '<span class="term">Information hiding</span> keeps each design decision — storage format, wire encoding, lock strategy — inside one module. When a caller parses raw SQL error codes or knows a file uses JSON instead of protobuf, that decision has <b>leaked</b>.',
-        'Watch for <i>temporal decomposition</i>: splitting “read, validate, write” classes forces all three to share the same file format.',
-      ],
+      title: "Keep each decision inside one module",
+      body: ["The shop's code reads database error numbers in ten places. A database change then breaks all ten. A design decision has <b>leaked</b> out.", "Keep each decision, such as a file format or a lock, inside one module. Also avoid three classes for read, check and write, which all must know the same format."],
       metrics: { cognitiveLoad: 'low', coupling: 'isolated', rework: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -162,12 +150,9 @@ const deepModules = lesson(
     {
       short: 'Pull down',
       chapter: 'technique',
-      title: 'Pull complexity downward so callers stay simple',
-      body: [
-        'It is far better for one module author to solve a tricky problem once than for twenty callers to handle it poorly. Choose sensible defaults internally — like connection pooling, or retry with jitter (random delay) for idempotent requests (GET, or with an idempotency key) — instead of dumping 14 configuration flags onto every consumer.',
-        'Only expose a knob when callers genuinely know something the module cannot.',
-      ],
-      changes: ['~ Defaults & retries moved inside'],
+      title: "Solve hard problems inside the module",
+      body: ["Twenty parts of the shop call other services. Each must set time limits and retries. Many do it badly.", "Put good defaults <b>inside the client module</b>: reuse of connections, and retries with random waits for requests that are safe to repeat. Offer a setting only when the caller knows something that the module cannot."],
+      changes: ["~ Defaults and retries move inside"],
       metrics: { cognitiveLoad: 'small', coupling: 'deep', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -190,11 +175,8 @@ const deepModules = lesson(
     {
       short: 'Define out',
       chapter: 'insight',
-      title: 'Design errors out of existence at the contract level',
-      body: [
-        'Every exception adds a branch callers forget to test. Often you can redefine the operation so no error exists: Java’s <code>map.remove(key)</code> succeeds cleanly when a key is already absent, Python’s slicing clamps out-of-range bounds, and <code>findUsers()</code> returns <code>[]</code> instead of <code>null</code>.',
-        'Reserve exceptions for conditions the module truly cannot fulfill.',
-      ],
+      title: "Design away errors where you can",
+      body: ["Each possible error is a case that callers forget to handle. Often the function can be defined so that no error exists.", "Removing a missing key from a Java map does nothing. A search for users returns an <b>empty list</b>, not <code>null</code>. Keep errors for requests that the module really cannot fulfil."],
       metrics: { cognitiveLoad: 'low', coupling: 'loose', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -216,11 +198,8 @@ const deepModules = lesson(
     {
       short: 'POODR msgs',
       chapter: 'solution',
-      title: 'Message-centric OOP: ask for what, never how',
-      body: [
-        'Sandi Metz (<i>POODR</i>) argues design lives in the <b>messages between objects</b>, not their class trees. Tell an object <i>what</i> you need instead of reaching through its guts: call <code>order.shippingZip()</code> rather than <code>order.customer.address.zip</code>.',
-        'Passing clean messages honors the Law of Demeter and frees classes to reorganize internally.',
-      ],
+      title: "Ask an object for what you need",
+      body: ["The shop's invoice code writes <code>order.customer.address.zip</code>. It knows the inside of three objects, and any change there breaks it.", "Ask the order itself: <code>order.shippingZip()</code>. Objects then send each other <b>requests</b> and keep their insides private. This rule is known as the Law of Demeter."],
       metrics: { cognitiveLoad: 'low', coupling: 'loose', rework: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -243,12 +222,9 @@ const deepModules = lesson(
     {
       short: 'Duck & comp',
       chapter: 'technique',
-      title: 'Duck typing and composition beat brittle inheritance',
-      body: [
-        'Subclassing couples child to parent internals — change one base method and five children surprise you. Instead, trust small shared <b>roles</b> (duck typing: any object exposing <code>prepare(trip)</code>) and compose collaborators like <code>Gear</code> delegating diameter to <code>Wheel</code>.',
-        'Favor <i>has-a</i> delegation over deep <i>is-a</i> hierarchies.',
-      ],
-      changes: ['+ Small role contract (prepare)', '− Fragile 4-level class tree'],
+      title: "Combine objects instead of deep class trees",
+      body: ["The shop has a class tree four levels deep. One change in the base class surprises five subclasses.", "Instead, define a small <b>role</b>, such as \"can prepare a trip\". Any object with that function fits. Then build an object from helpers that it <b>has</b>, rather than from parents that it <b>is</b>."],
+      changes: ["+ A small role","− A fragile class tree of 4 levels"],
       metrics: { cognitiveLoad: 'low', coupling: 'loose', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -272,14 +248,11 @@ const deepModules = lesson(
     {
       short: 'Strategic',
       chapter: 'tradeoff',
-      title: 'Strategic design beats tactical “just make it work”',
-      body: [
-        '<span class="term">Tactical programming</span> ships hacks fast today and pays compound interest tomorrow until every feature takes weeks. <span class="term">Strategic programming</span> invests 10–20% extra upfront in clean interfaces and small refactors.',
-        'Working code is not the finish line; a design that stays easy to change is.',
-      ],
+      title: "Spend a little time on design each day",
+      body: ["Quick fixes make today's task fast. Later, each new feature takes weeks. This habit is <span class=\"term\">tactical programming</span>.", "The other habit spends <b>10–20% more</b> time now on clean interfaces and small repairs. Working code is not the only goal: it must stay easy to change."],
       callout: {
         kind: 'insight',
-        text: 'Tactical shortcuts pull ahead for a few weeks — strategic teams overtake them permanently within a few months.',
+        text: "Quick fixes lead for a few weeks. Careful design wins after a few months.",
       },
       metrics: { cognitiveLoad: 'contained', coupling: 'deep', rework: 'small', quality: 'verified' },
       scene: {
@@ -301,11 +274,8 @@ const deepModules = lesson(
     {
       short: 'Why comments',
       chapter: 'technique',
-      title: 'Comment the why and the contract, never the what',
-      body: [
-        'Good comments capture information <b>missing from the code</b>: units (<code>ms</code> vs <code>s</code>), invariants, race-condition constraints, and why a simpler approach failed. Interface comments let callers use a module without reading its body.',
-        'Delete comments that parrot syntax like <code>// loop over items</code>.',
-      ],
+      title: "Comments should say what code cannot",
+      body: ["The shop's code says <code>timeout = 50</code>. Is that seconds or milliseconds? A good comment tells the unit, a rule that must stay true, or why the obvious way failed.", "A comment on an interface lets callers use it without reading inside. Delete comments such as <code>// loop over items</code>."],
       metrics: { cognitiveLoad: 'low', coupling: 'isolated', rework: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -327,11 +297,8 @@ const deepModules = lesson(
     {
       short: 'Cohesion',
       chapter: 'insight',
-      title: 'Combine tightly related logic; stay general-purpose',
-      body: [
-        'Breaking one cohesive 50-line algorithm into six 8-line methods often hurts readability: now your brain jumps across six scopes to trace one invariant. Split only when a piece has a <b>clear independent concept</b> or hides real complexity.',
-        'Slightly general-purpose modules (like a clean text buffer) stay deeper than one-off feature helpers.',
-      ],
+      title: "Do not split code into too many pieces",
+      body: ["A clear 50-line method is cut into six methods of 8 lines. Now the developer jumps between six places to follow one idea.", "Split only when a piece is a <b>clear idea of its own</b>, or hides real difficulty. A module that is a little general is often deeper than a helper made for one feature."],
       metrics: { cognitiveLoad: '1 file', coupling: 'deep', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -352,11 +319,8 @@ const deepModules = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Checklist before opening any pull request',
-      body: [
-        'Great design keeps interfaces small, internals cohesive, errors designed away, and dependencies flowing through honest messages rather than deep class trees.',
-        'Next up: apply these instincts with concrete guardrails in <b>SOLID & Clean Boundaries</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Deep modules.</b> Much work behind a small interface.</li><li><b>Hidden decisions.</b> Keep formats, retries and locks inside, and design errors away.</li><li><b>Steady care.</b> Spend some time on design, and comment the reasons.</li></ul>", "Use this for code that will live and change. A script that runs once does not need careful interfaces."],
       metrics: { cognitiveLoad: 'low', coupling: 'deep', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -386,9 +350,9 @@ const deepModules = lesson(
 const lldSolid = lesson(
   'lld-solid',
   'SOLID & Clean Boundaries',
-  'The five principles that isolate change behind crisp hexagonal ports — extend features in one new file without breaking tests.',
+  "Learn five design rules that let you add a feature in one new file, without breaking old code.",
   6,
-  'beginner',
+  "beginner",
   ['rework', 'forkCount', 'coupling', 'quality'],
   [
     ['req', 'call / flow'],
@@ -397,25 +361,22 @@ const lldSolid = lesson(
     ['write', 'test double'],
   ],
   [
-    { text: 'Spot why a God class kills changeability and tests', step: 0 },
-    { text: 'Map all five SOLID principles to clean ports', step: 1 },
-    { text: 'Separate actors (SRP) and extend via new classes (OCP)', step: 2 },
-    { text: 'Eliminate LSP contract breaks and fat ISP interfaces', step: 4 },
-    { text: 'Invert arrows inward (DIP) and test pure core without mocks', step: 8 },
-    { text: 'Apply the Rule of Three to avoid premature interfaces', step: 10 },
+    { text: "Why one huge class is hard to change and test", step: 0 },
+    { text: "What the five SOLID rules protect", step: 1 },
+    { text: "Separate jobs, and add features with new classes", step: 2 },
+    { text: "Avoid broken promises and oversized interfaces", step: 4 },
+    { text: "Point dependencies to the business code and test it", step: 8 },
+    { text: "Wait for the third case before adding an interface", step: 10 },
   ],
   [
     {
       short: 'God class',
       chapter: 'problem',
-      title: 'One 1,500-line OrderService breaks on every edit',
-      body: [
-        'Packing tax math, Stripe HTTP calls, SQL queries, PDF rendering, and SMTP email inside one class breaks <span class="term">Single Responsibility</span>.',
-        'Tweaking an invoice footer risks checkout math. Worse, testing a coupon requires Postgres, Stripe, and a live mail server.',
-      ],
+      title: "One huge class breaks at every change",
+      body: ["A shop has one <code>OrderService</code> with 1,500 lines. It calculates tax, calls the payment vendor Stripe, writes to the database, makes a PDF and sends mail.", "A developer changes the invoice footer and breaks the price calculation. To test a discount code, they need a database, Stripe and a mail server."],
       callout: {
         kind: 'warn',
-        text: 'Names ending in <code>Manager</code>, <code>Helper</code>, or <code>Processor</code> with 12 imports usually hide four jobs inside one blob.',
+        text: "A class named <code>Manager</code> or <code>Processor</code> with 12 imports often hides four jobs.",
       },
       metrics: { rework: 'massive', forkCount: '12 forks', coupling: 'tangled', quality: 'dirty' },
       scene: {
@@ -443,12 +404,9 @@ const lldSolid = lesson(
     {
       short: 'SOLID map',
       chapter: 'insight',
-      title: 'Five principles, one goal: isolate axes of change',
-      body: [
-        'Strong engineers skip textbook recitals and watch where edits land: adding a new payment vendor should touch <b>one new file</b>, never six existing classes.',
-        'Point pure policy (<code>OrderCore</code>) solely at lean ports (<code>PaymentPort</code>, <code>NotifierPort</code>) while vendors plug in outside.',
-      ],
-      changes: ['+ OrderCore pure domain layer', '+ Small role-focused ports'],
+      title: "A change should touch few files",
+      body: ["The goal is this: to add a new payment vendor, the developer writes <b>one new file</b> and edits no old ones.", "The business rules stay in the middle and use only small interfaces. Vendors connect from outside. Five rules help, known as <span class=\"term\">SOLID</span>. The next steps take them one by one."],
+      changes: ["+ A core with only business rules","+ Small interfaces, each for one job"],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -477,16 +435,9 @@ const lldSolid = lesson(
     {
       short: 'SRP split',
       chapter: 'solution',
-      title: 'SRP separates stakeholders, not tiny methods',
-      body: [
-        '<span class="term">Single Responsibility</span> means one module serves <b>one actor</b>: finance owns tax rules, persistence owns SQL, ops owns invoice formatting. It does not mean “one method per class.”',
-        'Split the blob into <code>TaxCalc</code>, <code>OrderRepo</code>, <code>InvoicePdf</code>, and a 35-line <code>OrderCore.place()</code> coordinator.',
-      ],
-      callout: {
-        kind: 'tip',
-        text: 'Quick SRP test: describe what the class owns in one crisp sentence without using the word “and.”',
-      },
-      changes: ['~ Split God class into 4 cohesive units'],
+      title: "One class serves one group of people",
+      body: ["In the shop, the finance team changes tax rules, the database team changes storage and operations changes invoices. Give each group its own class. This rule is <span class=\"term\">Single Responsibility</span>.", "Split the big class into tax, storage, invoice and a short coordinator of 35 lines. Test: describe each class in one sentence without \"and\"."],
+      changes: ["~ One huge class becomes 4 small ones"],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'isolated', quality: 'clean' },
       scene: {
         entities: {
@@ -511,12 +462,9 @@ const lldSolid = lesson(
     {
       short: 'OCP extend',
       chapter: 'solution',
-      title: 'OCP lets Apple Pay ship without editing checkout',
-      body: [
-        'Under <span class="term">Open/Closed</span>, tested core logic stays closed for modification yet open for extension via new implementations of a port.',
-        'Adding <code>ApplePayGateway</code> becomes one isolated file implementing <code>charge(money, key)</code> — zero risky edits inside <code>if (method === "stripe")</code> branches.',
-      ],
-      changes: ['+ ApplePayGateway plugin class'],
+      title: "Add a vendor without editing checkout",
+      body: ["The shop wants Apple Pay. The old code has <code>if (method === \"stripe\")</code> branches, and each new method edits tested code.", "Give checkout one payment interface. Apple Pay is then a <b>new class</b> that implements it. Old code stays closed to edits and open to additions. This is the Open/Closed rule."],
+      changes: ["+ A new Apple Pay class"],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -541,11 +489,8 @@ const lldSolid = lesson(
     {
       short: 'LSP trap',
       chapter: 'problem',
-      title: 'LSP breaks when subtypes lie about their contract',
-      body: [
-        'Classic <span class="term">Liskov Substitution</span> bug: <code>Square extends Rectangle</code> overrides <code>setWidth(w)</code> to mutate height too, breaking callers that call <code>setWidth(5)</code>, then <code>setHeight(4)</code>, and expect area 20 (they get 16).',
-        'Backend twin: <code>ReadOnlyFile extends File</code> throwing <code>UnsupportedOperationException</code> inside <code>write()</code>. Callers can no longer trust the base type.',
-      ],
+      title: "A subclass must keep the parent's promise",
+      body: ["A developer makes <code>ReadOnlyFile</code> a subclass of <code>File</code>. Its <code>write()</code> throws an error. Code that expects a file now fails.", "Or a <code>Square</code> extends a <code>Rectangle</code> and changes height when width is set. A caller sets 5 and 4, expects area 20 and gets 16. This breaks <span class=\"term\">Liskov Substitution</span>."],
       metrics: { rework: 'high', forkCount: 'many', coupling: 'tight', quality: 'broken' },
       scene: {
         entities: {
@@ -568,12 +513,9 @@ const lldSolid = lesson(
     {
       short: 'LSP fix',
       chapter: 'solution',
-      title: 'Model honest capabilities instead of lying hierarchies',
-      body: [
-        'Replace the faulty base class with separate capability interfaces: <code>Readable</code> and <code>Writable</code>. Now <code>ReadOnlyFile</code> implements only <code>Readable</code>, and invalid writes fail cleanly at compile time.',
-        'Likewise, immutable <code>Rectangle</code> and <code>Square</code> both implement <code>Shape.area()</code> without mutating invariants.',
-      ],
-      changes: ['+ Readable / Writable interfaces', '− Broken File subclass'],
+      title: "Describe only what each class can do",
+      body: ["Remove the false family. Make two small interfaces: <code>Readable</code> and <code>Writable</code>. The read-only file implements only the first.", "Now a wrong write is rejected before the program runs. In the same way, fixed rectangles and squares can both offer <code>area()</code> without sharing setters."],
+      changes: ["+ Readable and Writable interfaces","− The broken subclass"],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -598,11 +540,8 @@ const lldSolid = lesson(
     {
       short: 'ISP bloat',
       chapter: 'problem',
-      title: 'Fat interfaces drag unrelated classes into dead stubs',
-      body: [
-        'A bloated <code>SmartDevice</code> contract declaring <code>print()</code>, <code>scan()</code>, <code>fax()</code>, and <code>staple()</code> forces a tiny receipt printer to stub three methods it can never run.',
-        'Adding <code>emailPdf()</code> breaks compilation across every printer driver in the repository.',
-      ],
+      title: "Large interfaces force empty functions",
+      body: ["The shop has one <code>SmartDevice</code> interface with print, scan, fax and staple. The small receipt printer can only print. It needs three empty functions.", "When someone adds <code>emailPdf()</code>, every printer driver stops compiling, although most do not send mail."],
       metrics: { rework: 'high', forkCount: 'many', coupling: 'tight', quality: 'dirty' },
       scene: {
         entities: {
@@ -623,12 +562,9 @@ const lldSolid = lesson(
     {
       short: 'ISP lean',
       chapter: 'solution',
-      title: 'Slice contracts by what each caller actually uses',
-      body: [
-        '<span class="term">Interface Segregation</span> splits one fat contract into lean roles: <code>Printable</code>, <code>Scannable</code>, and <code>Faxable</code>.',
-        '<code>ReceiptPrinter</code> implements only <code>Printable</code>, while <code>OfficeMFP</code> implements all three. Fax changes never force receipt-printer rebuilds.',
-      ],
-      changes: ['~ Split SmartDevice into 3 role ports'],
+      title: "Split interfaces by what callers use",
+      body: ["Make three small interfaces: <code>Printable</code>, <code>Scannable</code> and <code>Faxable</code>. The receipt printer takes only the first. The office machine takes all three.", "A change to fax no longer touches the receipt printer. This rule is <span class=\"term\">Interface Segregation</span>: no class depends on functions that it does not use."],
+      changes: ["~ One large interface becomes 3 small ones"],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'loose', quality: 'clean' },
       scene: {
         entities: {
@@ -655,12 +591,9 @@ const lldSolid = lesson(
     {
       short: 'DIP hexagon',
       chapter: 'technique',
-      title: 'DIP flips dependency arrows inward (Ports & Adapters)',
-      body: [
-        'In Clean/Hexagonal Architecture, infrastructure bends to the domain — never the reverse. Inbound adapters (HTTP, CLI, queue consumers) call <b>driver ports</b>, while <code>OrderCore</code> owns <b>driven ports</b> implemented by Stripe and Postgres adapters outside.',
-        'Business policy compiles with zero framework or vendor imports.',
-      ],
-      changes: ['+ Hexagonal driver & driven ports'],
+      title: "Outer tools depend on the business code",
+      body: ["In the old code, order rules call Stripe directly. A change at the vendor reaches into the rules.", "Turn it round. The core says \"I need a payment function\" as an interface. A Stripe class outside fulfils it. The core imports <b>no vendor or framework</b>. This is <span class=\"term\">Dependency Inversion</span>."],
+      changes: ["+ Interfaces that the core owns"],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -690,11 +623,8 @@ const lldSolid = lesson(
     {
       short: 'Pure tests',
       chapter: 'technique',
-      title: 'Test the pure core fast — no mocking frameworks needed',
-      body: [
-        'Push I/O to the rim and your pricing, tax, and eligibility logic becomes <b>pure functions</b> — zero mocks, just input → expected output. For side-effecting workflows, constructor-inject tiny in-memory fakes (<code>FakeGateway</code>, <code>InMemRepo</code>).',
-        'Hundreds of tests finish in milliseconds with zero brittle mock expectations.',
-      ],
+      title: "The core is now easy to test",
+      body: ["Tax and price rules no longer touch the network or database. A test gives input and checks output.", "For order placing, pass in small false versions that work in memory, such as a false payment class. No special test tool is needed. Hundreds of tests finish in milliseconds."],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -724,14 +654,11 @@ const lldSolid = lesson(
     {
       short: 'Rule of 3',
       chapter: 'tradeoff',
-      title: 'Spot over-abstraction: wait for the Rule of Three',
-      body: [
-        'Over-applying SOLID spawns <code>IUserFactoryProvider</code> soup — 28 files for one implementation nobody can trace. Every extra interface adds indirection tax.',
-        'Follow the <b>Rule of Three</b>: wait for the third similar case before you extract a shared abstraction. Separately, a port (interface) is worth it at external I/O or a volatile business policy.',
-      ],
+      title: "Do not add interfaces too early",
+      body: ["A developer overdoes it: 28 files for one job, and nobody can follow them. Each interface adds a step to read.", "Wait for the <b>third similar case</b> before you create a shared abstraction. An interface is worth it at once for outside systems, or for business rules that change often."],
       callout: {
         kind: 'insight',
-        text: 'Concrete classes with clear names are easy to refactor later; wrong premature interfaces harden fast.',
+        text: "A clear concrete class is easy to change later. A wrong early interface is not.",
       },
       metrics: { rework: 'small', forkCount: '1 core', coupling: 'deep', quality: 'clean' },
       scene: {
@@ -752,11 +679,8 @@ const lldSolid = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Hexagonal boundary blueprint you can reuse everywhere',
-      body: [
-        'Start every design from a pure core, slice ports by client need (SRP/ISP), enforce honest subtype contracts (LSP), plug extensions cleanly (OCP), and point infra arrows inward (DIP).',
-        'Next up: shape the objects inside that core with <b>Domain Modeling & DDD Basics</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>One job each.</b> A class serves one group of users and keeps its promises.</li><li><b>Small interfaces.</b> Add features as new classes that implement them.</li><li><b>Rules in the middle.</b> Vendors and databases depend on the core, so tests stay fast.</li></ul>", "Use these rules where change and risk are high. A small tool does not need many interfaces."],
       metrics: { rework: 'low', forkCount: '1 core', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -789,9 +713,9 @@ const lldSolid = lesson(
 const domainModeling = lesson(
   'domain-modeling',
   'Domain Modeling & DDD Basics',
-  'Stop scattering business rules across fat services and raw maps — model rich aggregates, value objects, and crisp bounded contexts.',
+  "Learn to put business rules inside the objects that own the data, so no wrong state can appear.",
   7,
-  'intermediate',
+  "intermediate",
   ['defectEsc', 'coupling', 'cognitiveLoad', 'quality'],
   [
     ['req', 'command'],
@@ -800,22 +724,19 @@ const domainModeling = lesson(
     ['write', 'aggregate tx'],
   ],
   [
-    { text: 'Contrast anemic data bags with rich domain objects', step: 0 },
-    { text: 'Distinguish Entities from immutable Value Objects', step: 2 },
-    { text: 'Enforce invariants in constructors and illegal-state guards', step: 3 },
-    { text: 'Size Aggregates right and reference across them by ID', step: 5 },
-    { text: 'Separate Bounded Contexts with an Anti-Corruption Layer', step: 9 },
-    { text: 'Know when NOT to reach for full DDD', step: 11 },
+    { text: "Objects with rules against objects that only hold data", step: 0 },
+    { text: "Things with an identity against plain values", step: 2 },
+    { text: "Block wrong states when an object is created", step: 3 },
+    { text: "Keep each group of objects small and link by ID", step: 5 },
+    { text: "Keep different meanings and outside formats separate", step: 9 },
+    { text: "Know when this method is too much", step: 11 },
   ],
   [
     {
       short: 'Anemic trap',
       chapter: 'problem',
-      title: 'Anemic models scatter rules across ten services',
-      body: [
-        'An <span class="term">anemic domain model</span> is a bag of getters and setters with zero behavior. Five different services mutate <code>order.setStatus("PAID")</code> or recalculate <code>total</code>, inevitably drifting out of sync.',
-        'Rich domain objects own both data and the rules protecting it: <code>order.pay(money)</code> enforces invariants in one place.',
-      ],
+      title: "Rules spread across many places drift apart",
+      body: ["In a shop, an <code>Order</code> object only holds data. Five services set <code>order.setStatus(\"PAID\")</code> and calculate the total, each a little differently.", "One service marks an unpaid order as paid. Put the rule inside the object: <code>order.pay(money)</code> checks it in <b>one place</b>. An object with data and no rules is called <span class=\"term\">anemic</span>."],
       metrics: { defectEsc: 'frequent', coupling: 'tangled', cognitiveLoad: 'high', quality: 'dirty' },
       scene: {
         entities: {
@@ -841,11 +762,8 @@ const domainModeling = lesson(
     {
       short: 'Ubiquitous',
       chapter: 'insight',
-      title: 'Ubiquitous Language aligns code with domain experts',
-      body: [
-        'Evans’ core insight: engineers and domain experts should share <b>one vocabulary</b> inside Slack, tickets, and code. Stop translating <code>record.flag = 3</code> in your head when underwriters actually say <code>Policy.bind()</code> or <code>Seat.hold()</code>.',
-        'When the domain language shifts, rename the model — never leave fossil names behind.',
-      ],
+      title: "Use the words that the business uses",
+      body: ["The shop's staff say \"hold a seat\". The code says <code>record.flag = 3</code>. Developers must translate, and make mistakes.", "Use <b>one set of words</b> in talk, tickets and code, such as <code>Seat.hold()</code>. When the business changes a word, rename it in the code too. This is called <span class=\"term\">ubiquitous language</span>."],
       metrics: { defectEsc: 'low', coupling: 'loose', cognitiveLoad: 'small', quality: 'clean' },
       scene: {
         entities: {
@@ -868,12 +786,9 @@ const domainModeling = lesson(
     {
       short: 'Entity vs VO',
       chapter: 'solution',
-      title: 'Entities have identity; Value Objects are immutable values',
-      body: [
-        'An <span class="term">Entity</span> carries a stable ID across mutations (two <code>Order</code>s with the same items are still distinct). A <span class="term">Value Object</span> has no ID — equality comes purely from fields (<code>Money(500, "USD")</code>, <code>DateRange(start, end)</code>).',
-        'Make Value Objects immutable so sharing them never causes silent aliasing bugs.',
-      ],
-      changes: ['+ Immutable Money & DateRange VOs'],
+      title: "Some things have identity, others only value",
+      body: ["Two orders with the same items are still two orders. Each has an ID. Such an object is an <span class=\"term\">Entity</span>.", "Ten dollars is ten dollars. Money and date ranges have no ID, and they are equal when their fields are equal. These are <b>value objects</b>. Never change one: create a new one."],
+      changes: ["+ Money and date ranges that cannot change"],
       metrics: { defectEsc: 'rare', coupling: 'loose', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -902,11 +817,8 @@ const domainModeling = lesson(
     {
       short: 'Invariants',
       chapter: 'technique',
-      title: 'Make illegal states unrepresentable in your types',
-      body: [
-        'Rather than sprinkling <code>if (paid && refunded && cancelled)</code> guards across controllers, encode valid shapes directly in your type system: a discriminated union where only <code>PaidOrder</code> carries <code>paidAt</code> and <code>ShippedOrder</code> carries <code>trackingNo</code>.',
-        'If a bad state cannot compile, no test or outage has to chase it.',
-      ],
+      title: "Make wrong states impossible to write",
+      body: ["An order can never be both paid and cancelled. But with three true-or-false fields, the code allows it.", "Use separate types instead: only a paid order has <code>paidAt</code>, and only a shipped order has <code>trackingNo</code>. The compiler then rejects the wrong combination, and no test has to search for it."],
       metrics: { defectEsc: '0', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -928,12 +840,9 @@ const domainModeling = lesson(
     {
       short: 'Valid ctors',
       chapter: 'technique',
-      title: 'Always-valid objects: enforce rules in constructors',
-      body: [
-        'Never allow <code>const r = new DateRange(); r.setStart(t2); r.setEnd(t1);</code> — that leaves a broken object floating in memory. Validate inside the constructor or static factory (<code>DateRange.of(start, end)</code>) and fail immediately if <code>end &lt; start</code>.',
-        'Downstream methods can then trust every field without defensive null checks.',
-      ],
-      changes: ['+ Validated constructor / factory'],
+      title: "Check the rules when an object is created",
+      body: ["A date range is created empty, then receives an end before its start. The broken object moves around the program.", "Check inside the function that creates it: <code>DateRange.of(start, end)</code> fails at once if the end is before the start. All later code can <b>trust</b> the object."],
+      changes: ["+ Creation that checks the input"],
       metrics: { defectEsc: '0', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -956,12 +865,9 @@ const domainModeling = lesson(
     {
       short: 'Aggregates',
       chapter: 'solution',
-      title: 'Aggregates define one atomic consistency boundary',
-      body: [
-        'An <span class="term">Aggregate</span> clusters entities that must stay consistent inside a single database transaction. The <b>Aggregate Root</b> (e.g., <code>Order</code>) is the sole entry gate protecting invariants like “sum of <code>OrderItem</code> prices never exceeds credit cap.”',
-        'Callers never mutate child <code>OrderItem</code> rows directly behind the root’s back.',
-      ],
-      changes: ['+ Order root guarding OrderItems'],
+      title: "Change a group through one door",
+      body: ["An order and its items share a rule: the total must not exceed the customer's credit limit. Code that edits an item directly skips the check.", "Treat them as one group, saved in one transaction. All changes go through the <code>Order</code>. The group is an <span class=\"term\">Aggregate</span>, and the order is its root."],
+      changes: ["+ One root that guards the items"],
       metrics: { defectEsc: '0', coupling: 'deep', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -982,11 +888,8 @@ const domainModeling = lesson(
     {
       short: 'Ref by ID',
       chapter: 'technique',
-      title: 'Reference other aggregates by ID, never object graph',
-      body: [
-        'Vernon’s golden rule: store <code>customerId: CustomerId</code> on <code>Order</code> instead of holding a live <code>Customer</code> object reference. Direct links tempt developers to mutate two aggregates in one transaction, causing lock contention and bloated ORM eager loads.',
-        'One transaction, one aggregate — coordinate across boundaries with events.',
-      ],
+      title: "Point to other groups by ID",
+      body: ["Should the order hold the whole customer object? Then code soon changes both in one transaction. They block each other and load too much data.", "Store only <code>customerId</code>. Change <b>one group in one transaction</b>. Tell other groups what happened with a message, and let them react after."],
       metrics: { defectEsc: 'rare', coupling: 'loose', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1007,11 +910,8 @@ const domainModeling = lesson(
     {
       short: 'God aggregate',
       chapter: 'problem',
-      title: 'Avoid God aggregates that lock the whole system',
-      body: [
-        'Putting <code>Post</code> + 10,000 <code>Comments</code> + 50,000 <code>Likes</code> inside one aggregate forces every concurrent like to load megabytes and fight over one row version lock.',
-        'Ask: <b>must this update be strictly atomic right now?</b> Usually no — promote <code>Comment</code> to its own small aggregate referencing <code>postId</code>.',
-      ],
+      title: "Large groups block each other",
+      body: ["A social site puts a post, 10,000 comments and 50,000 likes in one group. Each new like loads all of it and waits for the same lock.", "Ask: must these change <b>together, right now</b>? Usually not. Make each comment its own small group that stores <code>postId</code>."],
       metrics: { defectEsc: 'high', coupling: 'tight', cognitiveLoad: 'high', quality: 'broken' },
       scene: {
         entities: {
@@ -1029,12 +929,9 @@ const domainModeling = lesson(
     {
       short: 'Repo & events',
       chapter: 'technique',
-      title: 'Repositories persist roots; Domain Events decouple peers',
-      body: [
-        'Build <b>one Repository per Aggregate Root</b> presenting a collection-like API (<code>get(id)</code>, <code>save(order)</code>) hiding SQL completely. When state changes, record a <span class="term">Domain Event</span> (<code>OrderPlaced</code>) dispatched via an outbox after commit.',
-        'Downstream aggregates (Inventory, Billing) react eventually — zero distributed locks.',
-      ],
-      changes: ['+ OrderRepo + Outbox Domain Events'],
+      title: "Save whole groups and announce what happened",
+      body: ["The shop saves an order through one class with <code>get(id)</code> and <code>save(order)</code>, which hides the database. This is a <span class=\"term\">repository</span>.", "It also records an event, <code>OrderPlaced</code>, in the same save. A separate step sends it later. Stock and billing react soon after, with no shared lock."],
+      changes: ["+ A repository and events saved with the order"],
       metrics: { defectEsc: 'rare', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1057,12 +954,9 @@ const domainModeling = lesson(
     {
       short: 'Bounded ctx',
       chapter: 'solution',
-      title: 'Bounded Contexts give each word one clean meaning',
-      body: [
-        'One giant <code>Customer</code> class serving the whole company turns into 140 nullable columns. Instead, draw <span class="term">Bounded Contexts</span>: in <b>Billing</b>, a <code>Customer</code> holds tax ID and ledger; in <b>Shipping</b>, it is a recipient name and address.',
-        'Map relationships explicitly (Customer-Supplier, Published Language, Shared Kernel).',
-      ],
-      changes: ['+ Distinct Billing & Shipping models'],
+      title: "The same word can mean different things",
+      body: ["For billing, a customer has a tax number and unpaid bills. For shipping, a customer is a name and address. One class for both grows to 140 mostly empty fields.", "Give each area its own model. Such an area is a <span class=\"term\">bounded context</span>. State clearly how the areas exchange data."],
+      changes: ["+ Separate billing and shipping models"],
       metrics: { defectEsc: 'rare', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1085,11 +979,8 @@ const domainModeling = lesson(
     {
       short: 'ACL guard',
       chapter: 'technique',
-      title: 'Anti-Corruption Layer stops foreign schemas leaking in',
-      body: [
-        'Integrating a legacy ERP returning <code>CUST_FLG_2 = "X"</code>? Place an <span class="term">Anti-Corruption Layer (ACL)</span> translator at the boundary that converts ugly external DTOs into your clean domain Value Objects and discards foreign jargon.',
-        'When the legacy system changes or retires, only the ACL moves.',
-      ],
+      title: "Translate outside formats at the edge",
+      body: ["The shop connects to an old system that returns <code>CUST_FLG_2 = \"X\"</code>. Such names should not spread through the code.", "Write one translator at the border that turns them into your own objects. It is called an <span class=\"term\">anti-corruption layer</span>. When the old system changes, only this part changes."],
       metrics: { defectEsc: 'rare', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1110,15 +1001,8 @@ const domainModeling = lesson(
     {
       short: 'When to skip',
       chapter: 'recap',
-      title: 'Skip full DDD for simple CRUD — match tool to pain',
-      body: [
-        'Tactical DDD shines in <b>complex, evolving business rules</b> (fintech ledgers, insurance, booking). For simple admin CRUD tables, internal dashboards, or short-lived prototypes, aggregates and domain events add pure ceremony — use plain transactions and SQL.',
-        'Next up: turning tangled brownfield systems into clean models with <b>Legacy Code & Safe Refactoring</b>.',
-      ],
-      callout: {
-        kind: 'tip',
-        text: 'Invest heavy DDD only in your <b>Core Domain</b>; keep supporting CRUD subdomains boring and thin.',
-      },
+      title: "Remember this",
+      body: ["<ul><li><b>Rules with data.</b> Check them inside objects, so wrong states cannot be created.</li><li><b>Small groups.</b> One transaction changes one group, and groups link by ID.</li><li><b>Separate areas.</b> Each area has its own words and model.</li></ul>", "Use this for rich rules, such as money, insurance or booking. For a simple admin screen, plain database code is enough."],
       metrics: { defectEsc: 'rare', coupling: 'deep', cognitiveLoad: 'contained', quality: 'verified' },
       scene: {
         entities: {
@@ -1144,9 +1028,9 @@ const domainModeling = lesson(
 const refactoringLegacy = lesson(
   'refactoring-legacy',
   'Legacy Code & Safe Refactoring',
-  'Change brittle untested systems without big-bang rewrites — characterization tests, seams, sprouts, and strangler migrations.',
+  "Learn to change old code with no tests in small, safe steps, without rewriting it all.",
   6,
-  'intermediate',
+  "intermediate",
   ['defectEsc', 'confidence', 'rework', 'quality'],
   [
     ['req', 'traffic / edit'],
@@ -1155,22 +1039,19 @@ const refactoringLegacy = lesson(
     ['write', 'test harness'],
   ],
   [
-    { text: 'Define legacy code pragmatically (code without tests)', step: 0 },
-    { text: 'Choose Boy Scout evolution over big-bang rewrites', step: 1 },
-    { text: 'Spot Fowler’s top smells before refactoring', step: 2 },
-    { text: 'Pin behavior with Characterization Tests and Seams', step: 3 },
-    { text: 'Apply Sprout, Wrap, Extract & Override, and Strangler Fig', step: 5 },
-    { text: 'Separate structural commits and delete dead code safely', step: 9 },
+    { text: "Why code without tests counts as legacy", step: 0 },
+    { text: "Why small improvements beat a full rewrite", step: 1 },
+    { text: "Recognize common signs of poor code", step: 2 },
+    { text: "Record current behaviour and open places for tests", step: 3 },
+    { text: "Add and replace code beside the old code", step: 5 },
+    { text: "Separate tidying from changes, and delete unused code", step: 9 },
   ],
   [
     {
       short: 'No tests',
       chapter: 'problem',
-      title: 'Legacy code is simply code without tests',
-      body: [
-        'Michael Feathers gives the sharpest definition: <span class="term">legacy code</span> is code without automated tests — even if you wrote it yesterday. Without a safety net, you cannot tell whether a small cleanup preserved behavior or silently broke billing.',
-        'The dilemma: to edit safely you need tests, yet to add tests you often must edit first.',
-      ],
+      title: "Code without tests is risky to change",
+      body: ["A developer must change billing code of 800 lines. There are no tests. After the edit, they cannot tell whether billing still works.", "Such code is called <span class=\"term\">legacy code</span>, even if written yesterday. The trap: a safe edit needs tests, but adding tests often needs an edit first."],
       metrics: { defectEsc: 'prod', confidence: 'blind', rework: 'massive', quality: 'dirty' },
       scene: {
         entities: {
@@ -1191,11 +1072,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Boy Scout',
       chapter: 'insight',
-      title: 'Boy Scout Rule beats the big-bang rewrite trap',
-      body: [
-        'Rewriting from scratch looks heroic, yet the old system keeps gaining features while your rewrite struggles to rediscover ten years of undocumented edge cases. Most big-bang rewrites stall or ship worse bugs.',
-        'Follow the <b>Boy Scout Rule</b>: leave every module slightly cleaner than you found it while shipping real work.',
-      ],
+      title: "Improve step by step, do not rewrite",
+      body: ["The developer wants to throw the billing code away. But the old system keeps getting features, and ten years of special cases are written nowhere. Most full rewrites stall or bring worse bugs.", "Leave each part <b>a little cleaner</b> than you found it, while you do real work. This is the Boy Scout rule."],
       metrics: { defectEsc: 'low', confidence: 'tested', rework: 'small', quality: 'clean' },
       scene: {
         entities: {
@@ -1214,11 +1092,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Code smells',
       chapter: 'problem',
-      title: 'Spot the four high-ROI Fowler code smells',
-      body: [
-        'Before refactoring, name the friction. <b>Long Method</b> hides intent inside 200 lines; <b>Feature Envy</b> digs into another object’s fields; <b>Shotgun Surgery</b> edits 7 files per tweak; <b>Primitive Obsession</b> passes raw strings for money, emails, or zip codes.',
-        'Smells guide <i>where</i> to invest — fix smells in code you are actively changing.',
-      ],
+      title: "Name the problem before you fix it",
+      body: ["The billing code shows four common signs. A function of 200 lines hides its purpose. A function uses another object's data more than its own.", "One small change edits 7 files. Money and emails are plain text strings. These signs are called <b>code smells</b>. Fix them only in code that you are changing anyway."],
       metrics: { defectEsc: 'high', confidence: 'low', rework: 'high', quality: 'dirty' },
       scene: {
         entities: {
@@ -1240,12 +1115,9 @@ const refactoringLegacy = lesson(
     {
       short: 'Char tests',
       chapter: 'solution',
-      title: 'Characterization tests pin what the code actually does',
-      body: [
-        'A <span class="term">characterization test</span> records current production behavior — <i>including weird quirks</i> — without judging whether it is “right.” Call the function on real inputs, capture its output snapshot, and assert it stays identical.',
-        'Now refactoring mistakes flash red in one second instead of hiding until Friday.',
-      ],
-      changes: ['+ Golden-output characterization suite'],
+      title: "Record what the code does now",
+      body: ["Before editing, call the billing function with real inputs and save the outputs. A test checks that they stay the same. Keep odd results too.", "This is a <span class=\"term\">characterization test</span>. It does not say what is right, only what happens today. Now a mistake in your change shows at once."],
+      changes: ["+ Tests that save today's output"],
       metrics: { defectEsc: 'caught', confidence: 'proven', rework: 'low', quality: 'guarded' },
       scene: {
         entities: {
@@ -1269,12 +1141,9 @@ const refactoringLegacy = lesson(
     {
       short: 'Seams',
       chapter: 'solution',
-      title: 'Use seams to break dependencies without risky edits',
-      body: [
-        'A <span class="term">seam</span> lets you swap behavior in tests without rewriting the caller. <b>Parameter seams</b> pass <code>clock</code> or <code>client</code> as args; <b>object seams</b> override a method in a test subclass; <b>link seams</b> stub an imported module at load time.',
-        'One clean seam turns an untestable monster into a fast local unit test.',
-      ],
-      changes: ['+ Parameter / Object / Link seam'],
+      title: "Find a place to swap a part",
+      body: ["The billing code reads the real clock and calls a real service, so a test cannot control it.", "A <span class=\"term\">seam</span> is a place where a test can swap a part without rewriting the code around it. For example, pass the clock as a parameter, or replace one method in a test subclass."],
+      changes: ["+ A place to put a false part"],
       metrics: { defectEsc: 'caught', confidence: 'proven', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1294,12 +1163,9 @@ const refactoringLegacy = lesson(
     {
       short: 'Sprout',
       chapter: 'technique',
-      title: 'Sprout Method & Class grow clean code beside the blob',
-      body: [
-        'Need a new tax rule inside a terrifying 800-line function? Do not tangle more lines in place. Write a brand-new, 100% unit-tested <b>Sprout Method</b> (or <b>Sprout Class</b>) and invoke it from <i>one single line</i> inside the legacy code.',
-        'New code stays spotless while legacy blast radius stays one line.',
-      ],
-      changes: ['+ Tested sprout helper, 1-line hook'],
+      title: "Write new code outside the old function",
+      body: ["The developer needs a new tax rule inside an 800-line function. Adding more lines there makes it worse.", "Write the rule as a <b>new function or class</b> with full tests. Call it from one line in the old code. This is called sprouting."],
+      changes: ["+ A tested new function, called from 1 line"],
       metrics: { defectEsc: 'caught', confidence: 'tested', rework: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -1319,11 +1185,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Wrap method',
       chapter: 'technique',
-      title: 'Wrap Method adds cross-cutting rules without editing guts',
-      body: [
-        'When new behavior runs <i>before or after</i> legacy code — like audit logging, idempotency, or metrics — rename <code>pay()</code> to <code>dispatchPay()</code> and create a fresh <code>pay()</code> wrapper that calls the new tested code then delegates.',
-        'Your old logic remains byte-for-byte untouched.',
-      ],
+      title: "Wrap the old function to add behaviour",
+      body: ["The developer must log every payment before it happens. They rename the old <code>pay()</code> to <code>dispatchPay()</code>.", "A new <code>pay()</code> writes the log with tested code, and then calls the old one. The old lines stay <b>untouched</b>. The same works for checks and counters."],
       metrics: { defectEsc: 'rare', confidence: 'tested', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1341,11 +1204,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Extract ovrd',
       chapter: 'technique',
-      title: 'Extract & Override isolates hidden singletons in 3 lines',
-      body: [
-        'If a method calls <code>new SmsGateway()</code> or <code>Date.now()</code> directly, extract that single expression into a protected helper (<code>makeGateway()</code>). In your test file, subclass the legacy class and override just that one method to return a fake.',
-        'For calls in a constructor, pass the object in instead (Parameterize Constructor): an override there is unsafe or ignored.',
-      ],
+      title: "Override one small method in a test",
+      body: ["A method creates a real SMS sender itself, so each test would send a message. Move that one line into a method <code>makeGateway()</code>.", "In the test, a subclass overrides it and returns a false sender. For a call in a constructor, pass the object in instead, because overriding there is unsafe or ignored."],
       metrics: { defectEsc: 'caught', confidence: 'proven', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1365,12 +1225,9 @@ const refactoringLegacy = lesson(
     {
       short: 'Strangler Fig',
       chapter: 'solution',
-      title: 'Strangler Fig migrates legacy traffic slice by slice',
-      body: [
-        'Place a thin router in front of the legacy module. Build the clean replacement alongside it and shift traffic gradually — one endpoint, one tenant, shadow-compare responses — until the old path drops to zero traffic and can be deleted.',
-        'Rollback stays a single flag flip at every milestone.',
-      ],
-      changes: ['+ Router + gradual traffic shift'],
+      title: "Replace the old system one slice at a time",
+      body: ["Put a small router in front of the old billing code. Build the new one beside it. Move one address or one customer at a time, and compare the answers.", "If something is wrong, switch back with one setting. When the old code gets no traffic, delete it. This is the <span class=\"term\">Strangler Fig</span> pattern."],
+      changes: ["+ A router that moves traffic slowly"],
       metrics: { defectEsc: 'rare', confidence: 'proven', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1403,11 +1260,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Small commits',
       chapter: 'technique',
-      title: 'Separate structural cleanups from behavior changes',
-      body: [
-        'Never mix a 400-line rename with a subtle bug fix in one pull request. Make <b>small behavior-preserving commits</b> first (<i>“Tidy First”</i>), let CI go green, and ship the behavior change as its own tiny diff.',
-        'Reviewers move faster, and <code>git revert</code> stays surgical.',
-      ],
+      title: "Do not mix tidying and new behaviour",
+      body: ["One change renames 400 lines and also fixes a small bug. The reviewer cannot see the fix.", "First commit <b>renames only</b>, and check that all tests pass. Then commit the fix, a few lines. Review is faster, and you can undo one without the other."],
       metrics: { defectEsc: 'caught', confidence: 'green', rework: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -1425,11 +1279,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Delete vs fix',
       chapter: 'tradeoff',
-      title: 'Delete dead code before spending days refactoring it',
-      body: [
-        'The cleanest, fastest, zero-bug module is one you delete. Before polishing an ugly legacy helper, check runtime metrics, cron logs, and feature flags. Dead branches, expired experiments, and uncalled endpoints deserve safe deletion — not a prettier interface.',
-        'Refactor only code that earns its keep in production.',
-      ],
+      title: "Delete code that nobody uses",
+      body: ["Before cleaning an ugly old function, check the logs, scheduled jobs and feature settings. Does anything still call it?", "If nothing does, after watching long enough, delete it. Deleted code has no bugs and needs no care. Spend refactoring time only on code that does real work."],
       metrics: { defectEsc: '0', confidence: 'proven', rework: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -1450,11 +1301,8 @@ const refactoringLegacy = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Feathers’ legacy code change algorithm',
-      body: [
-        'Every time you touch scary code: identify change points, find test points, break dependencies via seams, pin behavior with characterization tests, then sprout, wrap, or refactor in tiny green commits.',
-        'Next module: <b>Design Patterns & LLD Classics</b>, starting with Creational & Structural patterns.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Test first.</b> Save today's behaviour before you change the code.</li><li><b>Add beside.</b> Use seams, new functions, wrappers or a router instead of editing deep inside.</li><li><b>Small commits.</b> Keep tidying and new behaviour separate, and delete unused code.</li></ul>", "Use this for old code that you must change. Leave stable code that nobody needs to touch."],
       metrics: { defectEsc: 'rare', confidence: 'proven', rework: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1488,9 +1336,9 @@ const refactoringLegacy = lesson(
 const lldPatternsCore = lesson(
   'lld-patterns-core',
   'Creational & Structural Patterns',
-  'Stop fighting telescoping constructors, global singletons, and raw vendor SDKs — apply GoF patterns where real forces demand them.',
+  "Learn the common code patterns that create and connect objects, and when a plain function is better.",
   6,
-  'beginner',
+  "beginner",
   ['rework', 'coupling', 'cognitiveLoad', 'quality'],
   [
     ['req', 'create / call'],
@@ -1499,22 +1347,19 @@ const lldPatternsCore = lesson(
     ['write', 'compose'],
   ],
   [
-    { text: 'Understand why patterns name recurring design forces', step: 0 },
-    { text: 'Pick Simple Factory, Factory Method, or Abstract Factory', step: 1 },
-    { text: 'Build immutable configs with validated Builders', step: 2 },
-    { text: 'Avoid Singleton traps and wrap SDKs with Adapters', step: 3 },
-    { text: 'Compose Decorator, Facade, Proxy, and Composite cleanly', step: 5 },
-    { text: 'Use the selection matrix and avoid over-patterning', step: 9 },
+    { text: "Why patterns give names to repeated problems", step: 0 },
+    { text: "Three ways to create objects in one place", step: 1 },
+    { text: "Build settings objects step by step and check them", step: 2 },
+    { text: "Avoid global single objects and wrap outside code", step: 3 },
+    { text: "Add layers, one front door, guards and trees", step: 5 },
+    { text: "Pick a pattern, and do not use too many", step: 9 },
   ],
   [
     {
       short: 'Why patterns',
       chapter: 'insight',
-      title: 'Design patterns name recurring forces, not templates',
-      body: [
-        'A GoF pattern is shared shorthand for a proven tradeoff: “wrap this SDK in an Adapter” communicates ten minutes of architecture in one word. Patterns are <b>not</b> trophies to cram into every folder.',
-        'Always start with the friction — concrete creation sprawl, rigid SDKs, subclass explosions — then pick the lightest fix.',
-      ],
+      title: "A pattern is a name for a common fix",
+      body: ["A shop's developer must use a payment company's code. Its functions look nothing like the shop's own. A colleague says \"put an <b>Adapter</b> around it\", and both know the plan.", "A <span class=\"term\">design pattern</span> is such a shared name for a proven fix. Start from the problem, then pick the lightest fix. Do not add patterns for show."],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'small', quality: 'clean' },
       scene: {
         entities: {
@@ -1532,12 +1377,9 @@ const lldPatternsCore = lesson(
     {
       short: 'Factories',
       chapter: 'solution',
-      title: 'Simple Factory vs Factory Method vs Abstract Factory',
-      body: [
-        '<b>Simple Factory</b> centralizes <code>create(type)</code> so callers stop scattering <code>new TwilioSms()</code>. <b>Factory Method</b> (or a creator registry) lets subclasses/plugins register new types with zero switch edits. <b>Abstract Factory</b> creates matched families — like AWS (<code>S3+SQS</code>) vs GCP (<code>GCS+PubSub</code>).',
-        'Pick the simplest tier that matches how often new variants arrive.',
-      ],
-      changes: ['+ Centralized creation behind interface'],
+      title: "Create objects in one place",
+      body: ["The shop writes <code>new TwilioSms()</code> in many files. Put creation in one function, <code>create(type)</code>. This is a <span class=\"term\">simple factory</span>.", "If new types arrive often, let each register its own creator, a Factory Method. If parts must match, such as storage and queue from one cloud, one Abstract Factory creates the whole family."],
+      changes: ["+ Object creation behind one interface"],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1560,12 +1402,9 @@ const lldPatternsCore = lesson(
     {
       short: 'Builder',
       chapter: 'solution',
-      title: 'Builder replaces fragile 12-argument constructors',
-      body: [
-        'Swapping two booleans in <code>new HttpReq(url, "POST", h, b, 3000, 3, true, false)</code> compiles silently and disables TLS. A <span class="term">Builder</span> puts required fields in <code>builder(url)</code>, chains readable optional setters, and validates cross-field invariants inside <code>build()</code>.',
-        'The output object is immutable and thread-safe.',
-      ],
-      changes: ['+ Fluent immutable Builder'],
+      title: "A Builder replaces a long list of arguments",
+      body: ["The shop's request needs 8 or more arguments. A developer swaps two true-or-false values. The code still compiles, and encryption is silently off.", "A <span class=\"term\">Builder</span> sets the required values first and each option by name. <code>build()</code> then checks that the values fit together. The result cannot change afterwards."],
+      changes: ["+ A builder that checks before it creates"],
       metrics: { rework: 'low', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1589,14 +1428,11 @@ const lldPatternsCore = lesson(
     {
       short: 'Singleton',
       chapter: 'problem',
-      title: 'Singleton hides global state and poisons tests',
-      body: [
-        'Static <code>getInstance()</code> creates an invisible dependency: parallel tests overwrite shared state, initialization order breaks silently, and swapping a fake requires ugly <code>resetInstance()</code> hooks.',
-        'Need one shared DB pool or config? Instantiate it <b>once at the composition root</b> and pass it via constructor injection.',
-      ],
+      title: "One global object hides dependencies",
+      body: ["The developer makes one database pool that any code can get with <code>getInstance()</code>. This is a <span class=\"term\">Singleton</span>. Tests that run together now change the same object.", "Instead, create it <b>once when the program starts</b>. Pass it to each class that needs it. A test can then pass a false one."],
       callout: {
         kind: 'warn',
-        text: 'If tests must call <code>resetInstance()</code> in <code>afterEach</code>, your Singleton is just a disguised global variable.',
+        text: "Tests that must reset the object after each run show that it is a hidden global variable.",
       },
       metrics: { rework: 'high', coupling: 'tight', cognitiveLoad: 'high', quality: 'dirty' },
       scene: {
@@ -1615,12 +1451,9 @@ const lldPatternsCore = lesson(
     {
       short: 'Adapter',
       chapter: 'solution',
-      title: 'Adapter quarantines quirky third-party SDKs',
-      body: [
-        'PayFast takes callbacks and cents; Stripe returns Promises with snake_case payloads. Wrap each vendor inside a thin <span class="term">Adapter</span> implementing your clean <code>PaymentGateway</code> port — converting units, async shapes, and error codes.',
-        'Failover or vendor migrations become trivial router swaps.',
-      ],
-      changes: ['+ PayFastAdapter + StripeAdapter'],
+      title: "An Adapter translates an outside interface",
+      body: ["One payment company uses callbacks and cents. Another returns results in a different shape. The shop's code should not care.", "Write a thin class for each that offers the shop's own <code>PaymentGateway</code> interface. It converts units, results and errors. This is an <span class=\"term\">Adapter</span>. Changing the company then changes one place."],
+      changes: ["+ One adapter class for each payment company"],
       metrics: { rework: 'low', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1638,12 +1471,9 @@ const lldPatternsCore = lesson(
     {
       short: 'Decorator',
       chapter: 'solution',
-      title: 'Decorator stacks behaviors with zero subclass explosion',
-      body: [
-        'Avoid inventing <code>RetryingLoggedCachedClient</code> subclasses for every combo. A <span class="term">Decorator</span> implements the <b>exact same interface</b> it wraps, adding one layer — retries, timeouts, metrics, or caching — so behaviors stack cleanly like Russian dolls.',
-        'Put a per-attempt <code>Timeout</code> inside <code>Retry</code>, and one total deadline outside it. Retry only idempotent calls (safe to repeat).',
-      ],
-      changes: ['+ Composable middleware stack'],
+      title: "A Decorator adds one layer of behaviour",
+      body: ["The shop's calls need retries, time limits and a cache. One subclass for each mix would give many classes.", "A <span class=\"term\">Decorator</span> has the same interface as the thing inside and adds one behaviour. Stack them. Put a time limit on each try inside the retry, and one total limit outside. Retry only calls that are safe to repeat."],
+      changes: ["+ Layers that can be stacked"],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'small', quality: 'verified' },
       scene: {
         entities: {
@@ -1665,11 +1495,8 @@ const lldPatternsCore = lesson(
     {
       short: 'Facade',
       chapter: 'solution',
-      title: 'Facade gives callers one door over a busy subsystem',
-      body: [
-        'Subscribing a customer coordinates four collaborators: <code>Auth</code>, <code>Fraud</code>, <code>Stripe</code>, and <code>Ledger</code>. A <span class="term">Facade</span> exposes one calm entry point — <code>BillingFacade.subscribe(user)</code> — without hiding the subsystem from power users who still need direct access.',
-        'Unlike Adapter, Facade simplifies rather than translating an incompatible interface.',
-      ],
+      title: "A Facade offers one simple entry",
+      body: ["To subscribe a customer, code must call the login, fraud check, payment and account book parts in order.", "Give callers one function, <code>BillingFacade.subscribe(user)</code>. This is a <span class=\"term\">Facade</span>. It simplifies, and the parts stay available for those who need them. An Adapter translates an interface instead."],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -1696,11 +1523,8 @@ const lldPatternsCore = lesson(
     {
       short: 'Proxy',
       chapter: 'technique',
-      title: 'Proxy guards access: lazy init, auth, or caching',
-      body: [
-        'A <span class="term">Proxy</span> looks identical to Decorator on a diagram, yet serves a different intent: controlling <b>access or lifecycle</b> of an underlying target. Examples: lazy-loading a 200 MB model, enforcing RBAC permissions, rate-limiting calls, or transparent read-through caching.',
-        'Clients never notice they are talking to the gatekeeper.',
-      ],
+      title: "A Proxy controls access to an object",
+      body: ["The shop uses a 200 MB model, but most requests do not need it. An object with the same interface loads it only on first use.", "This is a <span class=\"term\">Proxy</span>. It looks like a Decorator, but its job is to <b>control access</b>: load late, check permission, limit the rate or answer from a cache."],
       metrics: { rework: 'low', coupling: 'isolated', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1723,11 +1547,8 @@ const lldPatternsCore = lesson(
     {
       short: 'Composite',
       chapter: 'technique',
-      title: 'Composite treats leaves and whole trees uniformly',
-      body: [
-        'UI layouts, file folders, and RBAC permission groups are recursive trees. With <span class="term">Composite</span>, both <code>Role</code> (leaf) and <code>TeamGroup</code> (branch) implement <code>hasPermission(act)</code> — callers evaluate an entire org tree without <code>if (node.isFolder)</code> checks.',
-        'Recursive code becomes flat and readable.',
-      ],
+      title: "A Composite treats one and many alike",
+      body: ["The shop has single roles and teams that contain roles and other teams. Code must ask: may this one refund an order?", "Give both the same function, <code>hasPermission(act)</code>. A team asks each of its members. This is a <span class=\"term\">Composite</span>. The caller no longer checks what kind of object it has."],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'low', quality: 'clean' },
       scene: {
         entities: {
@@ -1752,11 +1573,8 @@ const lldPatternsCore = lesson(
     {
       short: 'Cheat matrix',
       chapter: 'insight',
-      title: 'Pattern-selection cheat matrix for real backends',
-      body: [
-        'Keep one fast mental lookup table. Whenever you hit a recurring structural pain, match the force directly to its lightest pattern — never force a GoF name onto a straightforward function.',
-        'Clarity beats cleverness every time.',
-      ],
+      title: "Match the problem to the pattern",
+      body: ["Creation spread out? Use a factory. Many options? A builder. A strange outside interface? An adapter.", "Extra behaviour? A decorator. Many steps to hide? A facade. Access to control? A proxy. A tree? A composite. If a <b>plain function</b> solves it, use that."],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1778,11 +1596,8 @@ const lldPatternsCore = lesson(
     {
       short: 'Over-pattern',
       chapter: 'tradeoff',
-      title: 'Over-patterning turns 20 lines into 12 puzzle files',
-      body: [
-        'A classic trap after reading GoF: wrapping a single CRUD query inside <code>AbstractUserProxyFactoryBuilder</code>. Extra indirection makes debugging stack traces miserable and scares new teammates.',
-        'Wait until a second variant, noisy SDK, or real composition axis shows up — <b>YAGNI first</b>.',
-      ],
+      title: "Too many patterns make code hard to read",
+      body: ["A developer wraps one database query in <code>AbstractUserProxyFactoryBuilder</code>. To find the query, a new colleague opens file after file.", "Wait for a real need: a second kind, a difficult outside library or behaviour that must be combined. Until then, write the simple code."],
       metrics: { rework: 'small', coupling: 'deep', cognitiveLoad: 'contained', quality: 'clean' },
       scene: {
         entities: {
@@ -1796,11 +1611,8 @@ const lldPatternsCore = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Creation and structure stay boring and predictable',
-      body: [
-        'Centralize construction (Factory/Builder), skip static global Singletons in favor of DI, and place Adapters, Decorators, Facades, Proxies, or Composites strictly where real friction lives.',
-        'Next up: behavioral patterns — <b>Strategy, State & Observer</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Create in one place.</b> Use a factory or builder, and pass shared objects in.</li><li><b>Wrap to fit.</b> Adapter translates, Decorator adds, Facade simplifies, Proxy guards.</li><li><b>Wait for need.</b> A pattern without a real problem only adds files.</li></ul>", "Use a pattern when you feel its problem. For one simple case, write plain code."],
       metrics: { rework: 'low', coupling: 'loose', cognitiveLoad: 'low', quality: 'verified' },
       scene: {
         entities: {
@@ -1828,9 +1640,9 @@ const lldPatternsCore = lesson(
 const lldStateStrategy = lesson(
   'lld-state-strategy',
   'Strategy, State & Observer',
-  'Replace sprawling if/else chains and boolean flags with clean behavioral contracts — plus Command, Chain, and leak-free testing.',
+  "Learn three patterns that replace long if-else code: swap a formula, control allowed steps and tell listeners.",
   6,
-  'intermediate',
+  "intermediate",
   ['rework', 'coupling', 'defectEsc', 'quality'],
   [
     ['req', 'command / event'],
@@ -1839,22 +1651,19 @@ const lldStateStrategy = lesson(
     ['write', 'state change'],
   ],
   [
-    { text: 'Swap algorithms cleanly with Strategy instead of if/else', step: 0 },
-    { text: 'Prevent invalid transitions with explicit State machines', step: 2 },
-    { text: 'Decouple side effects safely with Observer / Pub-Sub', step: 3 },
-    { text: 'Apply Command and Chain of Responsibility pipelines', step: 4 },
-    { text: 'Wire patterns via DI and prevent Observer memory leaks', step: 8 },
-    { text: 'Exhaustively test transitions and edge paths', step: 10 },
+    { text: "Swap a formula without long if-else chains", step: 0 },
+    { text: "Stop steps that are not allowed", step: 2 },
+    { text: "Let other parts react without direct calls", step: 3 },
+    { text: "Store actions as objects and pass requests through checks", step: 4 },
+    { text: "Connect the parts at startup and remove listeners", step: 8 },
+    { text: "Test each allowed and forbidden step", step: 10 },
   ],
   [
     {
       short: 'If/else smell',
       chapter: 'problem',
-      title: 'Giant if/else chains fuse three separate change axes',
-      body: [
-        'One 240-line <code>processOrder()</code> mixing promo pricing branches, four order booleans (<code>isPaid</code>, <code>isShipped</code>), and inline email/Slack calls turns every edit into roulette.',
-        'Separate <b>how</b> (Strategy), <b>when</b> (State), and <b>who reacts</b> (Observer) into isolated units.',
-      ],
+      title: "One function does three different jobs",
+      body: ["A shop has a function of 240 lines, <code>processOrder()</code>. It works out prices, checks four flags such as <code>isPaid</code>, and sends mail.", "Every change risks another job. Split it into three questions: <b>how</b> to calculate, <b>when</b> a step is allowed and <b>who</b> should hear about it."],
       metrics: { rework: 'massive', coupling: 'tangled', defectEsc: 'frequent', quality: 'dirty' },
       scene: {
         entities: {
@@ -1873,12 +1682,9 @@ const lldStateStrategy = lesson(
     {
       short: 'Strategy',
       chapter: 'solution',
-      title: 'Strategy swaps pricing or routing rules in one new file',
-      body: [
-        'Extract volatile algorithms behind a single interface: <code>PricingStrategy.quote(cart)</code>. <code>Checkout</code> holds zero formulas and delegates cleanly to <code>FlatRate</code>, <code>Surge</code>, or <code>Weekend</code>.',
-        'Compose strategies as a pure pipeline when discounts and surge multipliers stack.',
-      ],
-      changes: ['+ PricingStrategy interface & impls'],
+      title: "Strategy swaps one formula for another",
+      body: ["The shop has normal, weekend and busy-time prices. Put each formula in its own class with one function, <code>quote(cart)</code>.", "Checkout only calls <code>quote</code> and holds no formula. This is the <span class=\"term\">Strategy</span> pattern. A new price rule is one new file. Several can be chained when they add up."],
+      changes: ["+ One price interface with several classes"],
       metrics: { rework: 'low', coupling: 'loose', defectEsc: 'rare', quality: 'verified' },
       scene: {
         entities: {
@@ -1904,12 +1710,9 @@ const lldStateStrategy = lesson(
     {
       short: 'State',
       chapter: 'solution',
-      title: 'State machine rejects impossible Order & Elevator moves',
-      body: [
-        'Four booleans permit 16 combinations when only 5 are legal. Replace flags with one explicit <span class="term">State</span> (<code>CREATED → PAID → SHIPPED → DELIVERED</code>) where each state implements <code>pay()</code>, <code>ship()</code>, and <code>cancel()</code>.',
-        'Illegal moves like <code>ship()</code> on <code>CREATED</code> throw <code>InvalidTransitionError</code> loudly.',
-      ],
-      changes: ['+ Explicit State machine / table'],
+      title: "State allows only the legal steps",
+      body: ["Four true-or-false flags allow 16 combinations, but only 5 make sense. An order could be shipped and never paid.", "Keep <b>one state</b> instead: created, paid, shipped, delivered or cancelled. Each state says which steps it accepts. Shipping an unpaid order raises a clear error. This is the <span class=\"term\">State</span> pattern."],
+      changes: ["+ One state with allowed steps"],
       metrics: { rework: 'low', coupling: 'isolated', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -1932,12 +1735,9 @@ const lldStateStrategy = lesson(
     {
       short: 'Observer',
       chapter: 'solution',
-      title: 'Observer decouples domain events from slow side effects',
-      body: [
-        'Instead of hard-coding SMTP, Slack, and inventory updates inside <code>OrderService</code>, publish <code>OrderPlaced</code> to an <span class="term">Observer</span> bus. New listeners subscribe independently without editing checkout.',
-        'Dispatch slow I/O listeners asynchronously via bounded queues with retry and a Dead Letter Queue.',
-      ],
-      changes: ['+ EventBus + async isolated listeners'],
+      title: "Observer lets other parts listen",
+      body: ["After an order, the shop must send mail and update stock. If checkout calls each directly, every new task edits checkout.", "Checkout only announces <code>OrderPlaced</code>. Interested parts <b>subscribe</b> to it. This is the <span class=\"term\">Observer</span> pattern. Run slow listeners in the background, from a queue with a limit. Retry, and keep failed messages aside."],
+      changes: ["+ Listeners that run on their own"],
       metrics: { rework: 'low', coupling: 'isolated', defectEsc: 'rare', quality: 'verified' },
       scene: {
         entities: {
@@ -1959,11 +1759,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Command',
       chapter: 'technique',
-      title: 'Command turns actions into undoable, queueable objects',
-      body: [
-        'Encapsulate a request as an object carrying <code>execute()</code> and <code>undo()</code> (e.g., <code>MoveCursorCmd</code>, <code>DebitAccountCmd</code>). Now you get undo/redo stacks, audit logs, delayed retries, and background job queues for free.',
-        'Commands serialize cleanly across networks unlike raw closures.',
-      ],
+      title: "Command stores an action as an object",
+      body: ["The shop's editor needs an undo button. Make each action an object with <code>execute()</code> and <code>undo()</code>.", "Keep the objects in a list. You can undo them, record them, retry them later or put them in a queue. This is the <span class=\"term\">Command</span> pattern. Such objects can also be sent to another machine."],
       metrics: { rework: 'low', coupling: 'loose', defectEsc: 'rare', quality: 'clean' },
       scene: {
         entities: {
@@ -1986,11 +1783,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Chain of Resp',
       chapter: 'technique',
-      title: 'Chain of Responsibility builds composable middleware',
-      body: [
-        'Pass an HTTP request through a linear pipeline: <code>Auth → RateLimit → Validate → Handler</code>. Each step inspects the context, either short-circuits with <code>401/429</code> or calls <code>next(req)</code>.',
-        'Reorder, toggle, or unit-test every stage independently without touching the core handler.',
-      ],
+      title: "Pass a request through a chain of checks",
+      body: ["Each request to the shop needs a login check, a rate limit and an input check.", "Line up the checks. Each one rejects the request, with <code>401</code> or <code>429</code>, or passes it on. This is the <span class=\"term\">Chain of Responsibility</span>. You can reorder, switch off or test each step alone."],
       metrics: { rework: 'low', coupling: 'isolated', defectEsc: 'caught', quality: 'verified' },
       scene: {
         entities: {
@@ -2012,11 +1806,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Template vs C',
       chapter: 'tradeoff',
-      title: 'Prefer composition callbacks over Template Method trees',
-      body: [
-        '<span class="term">Template Method</span> fixes an algorithm skeleton in a base class and forces subclasses to fill hooks (<code>parse()</code>, <code>format()</code>). It works, yet locks behavior at compile time inside an inheritance hierarchy.',
-        'Passing Strategy callbacks into a plain runner achieves the same reuse with runtime swapping and simpler tests.',
-      ],
+      title: "Pass functions instead of building class trees",
+      body: ["A base class holds the fixed order of steps, and subclasses fill in <code>parse()</code> or <code>format()</code>. This is <b>Template Method</b>. It works, but the choice is fixed in the class tree.", "A plain runner that <b>receives the functions</b> does the same. You can swap them while the program runs, and test more easily."],
       metrics: { rework: 'low', coupling: 'loose', defectEsc: 'rare', quality: 'clean' },
       scene: {
         entities: {
@@ -2035,11 +1826,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Strat vs State',
       chapter: 'insight',
-      title: 'Strategy vs State share one UML shape, opposite intents',
-      body: [
-        'On paper both hold a reference to a polymorphic object and delegate calls. In practice, <b>Strategy</b> lets the <i>caller</i> choose one algorithm (and siblings never know each other), whereas <b>State</b> lets internal transitions advance automatically through a lifecycle.',
-        'Spot the difference quickly by checking who initiates the swap.',
-      ],
+      title: "Strategy and State look alike but differ",
+      body: ["Both keep an object and call it. So their diagrams look the same.", "Ask who changes the object. With <b>Strategy</b>, the caller picks one price rule, and the rules do not know each other. With <b>State</b>, the order moves to the next state by its own rules."],
       metrics: { rework: 'low', coupling: 'loose', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -2060,11 +1848,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Wire via DI',
       chapter: 'technique',
-      title: 'Register strategies at the composition root, not inside core',
-      body: [
-        'Avoid burying <code>new SurgeStrategy()</code> inside <code>OrderService</code>. Wire a lookup map or DI registry once at startup: <code>Map&lt;Tier, PricingStrategy&gt;</code>, and inject it into the domain service.',
-        'Feature flags, A/B experiments, and test fakes plug in cleanly without recompiling callers.',
-      ],
+      title: "Choose the implementations at startup",
+      body: ["<code>OrderService</code> creates <code>new SurgeStrategy()</code> inside itself. Now a test cannot replace it.", "Build a table from customer type to price rule <b>once, when the program starts</b>. Pass it into the service. Feature switches, experiments and false test rules then fit without editing the callers."],
       metrics: { rework: 'low', coupling: 'isolated', defectEsc: 'rare', quality: 'verified' },
       scene: {
         entities: {
@@ -2082,14 +1867,11 @@ const lldStateStrategy = lesson(
     {
       short: 'Leak trap',
       chapter: 'problem',
-      title: 'Lapsed Observer listeners leak RAM and halt siblings',
-      body: [
-        'Two classic Observer bugs bite production: forgetting <code>unsubscribe()</code> pins short-lived UI/session objects forever (<span class="term">lapsed listener leak</span>), and an uncaught exception in listener #2 silently aborts listeners #3 and #4.',
-        'Return a <code>dispose()</code> handle (or use <code>WeakRef</code>/<code>AbortSignal</code>) and wrap every dispatch in isolated <code>try/catch</code>.',
-      ],
+      title: "Remove listeners you no longer need",
+      body: ["A screen subscribes to order events and closes, but never unsubscribes. The list still holds it, so memory grows. Also, an error in listener two can stop three and four.", "Return a function that removes the listener, and call it. Catch errors around <b>each</b> listener."],
       callout: {
         kind: 'warn',
-        text: 'Any component calling <code>bus.on(evt, fn)</code> must own a matching cleanup path (<code>dispose()</code> or <code>signal</code>).',
+        text: "Each subscription needs a matching cleanup.",
       },
       metrics: { rework: 'high', coupling: 'tight', defectEsc: 'prod', quality: 'broken' },
       scene: {
@@ -2110,11 +1892,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Test states',
       chapter: 'technique',
-      title: 'Test transitions with a table — valid AND illegal cases',
-      body: [
-        'Table-driven tests cover every <code>(state, event)</code> cell in seconds: assert legal moves produce the right next state and emitted events, and illegal moves throw without mutating state.',
-        'For concurrency, verify optimistic CAS (<code>WHERE status = expected</code>) lets exactly one racing webhook win.',
-      ],
+      title: "Test every state with every event",
+      body: ["The developer makes a table of states and events. For each legal pair, the test checks the next state and message. For each illegal pair, it checks that nothing changes.", "Two payment messages can arrive together. Update only if the status is still the expected one, so that just one wins."],
       metrics: { rework: 'low', coupling: 'isolated', defectEsc: 'caught', quality: 'verified' },
       scene: {
         entities: {
@@ -2134,11 +1913,8 @@ const lldStateStrategy = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Pick the behavioral pattern by the question it answers',
-      body: [
-        '<b>Strategy</b> swaps <i>how</i>; <b>State</b> governs <i>when</i>; <b>Observer</b> fans out to <i>who</i>; <b>Command</b> records actions for undo/queues; <b>Chain</b> pipelines cross-cutting checks.',
-        'Next up: put these directly to work in <b>LLD: Parking Lot</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Strategy and State.</b> Strategy changes how to calculate, State controls when a step is allowed.</li><li><b>Observer.</b> Parts react to events without edits to the sender.</li><li><b>Command and Chain.</b> Actions become objects, and checks become steps.</li></ul>", "Use these when conditions multiply and change often. Two simple branches are fine as an if statement."],
       metrics: { rework: 'low', coupling: 'loose', defectEsc: 'rare', quality: 'verified' },
       scene: {
         entities: {
@@ -2167,9 +1943,9 @@ const lldStateStrategy = lesson(
 const lldParkingLot = lesson(
   'lld-parking-lot',
   'LLD: Parking Lot',
-  'The flagship SDE-1/2 machine-coding interview — clean domain model, min-heap allocation, composable pricing, and race-free spot locks.',
+  "Design a parking garage in code, so that two drivers never get the same space.",
   6,
-  'intermediate',
+  "intermediate",
   ['doubleBook', 'p95', 'coupling', 'quality'],
   [
     ['req', 'entry / exit'],
@@ -2178,22 +1954,19 @@ const lldParkingLot = lesson(
     ['write', 'state / free'],
   ],
   [
-    { text: 'Scope functional & concurrency requirements first', step: 0 },
-    { text: 'Model Lot → Floor → Spot → Vehicle → Ticket cleanly', step: 1 },
-    { text: 'Encode compatibility rules, Allocation & Pricing strategies', step: 3 },
-    { text: 'Prevent double-booked spots under concurrent entry gates', step: 7 },
-    { text: 'Handle lost tickets, full lots, outages, and EV addons', step: 8 },
-    { text: 'Present a crisp class diagram and exit checklist', step: 10 },
+    { text: "Ask about features and concurrency before coding", step: 0 },
+    { text: "Model the garage, floor, space and ticket", step: 1 },
+    { text: "Store fit rules and make choice and price replaceable", step: 3 },
+    { text: "Stop two entry gates from giving one space twice", step: 7 },
+    { text: "Handle lost tickets, full garages, failures and car charging", step: 8 },
+    { text: "Show a clear class plan and check it", step: 10 },
   ],
   [
     {
       short: 'Requirements',
       chapter: 'setup',
-      title: 'Clarify scope and concurrency NFRs in the first 3 minutes',
-      body: [
-        'Ask before coding: how many floors and gates, which vehicle types (<code>BIKE</code>, <code>COMPACT</code>, <code>LARGE</code>, <code>EV</code>), live floor display boards, payment modes, and monthly passes or pre-bookings?',
-        'Name the headline NFR immediately: <b>zero double-bookings</b> across simultaneous entry gates and <code>O(log S)</code> spot pickup.',
-      ],
+      title: "First ask what the garage must do",
+      body: ["An interviewer says \"design a parking garage\". Ask first: how many floors and gates? Which vehicles: bikes, small cars, large ones, electric ones? Is there a free-space display, pre-booking or a monthly pass?", "Name the key demand early: <b>no space is ever given twice</b>, even when gates work at the same moment."],
       metrics: { doubleBook: '0', p95: 10, coupling: 'loose', quality: 'clean' },
       scene: {
         entities: {
@@ -2217,12 +1990,9 @@ const lldParkingLot = lesson(
     {
       short: 'Core nouns',
       chapter: 'solution',
-      title: 'Decompose clean nouns: Lot, Floor, Spot, Vehicle, Ticket',
-      body: [
-        'Keep ownership tight: <code>ParkingLot</code> coordinates floors and gates; <code>Floor</code> holds spots and free-spot indexes; <code>Ticket</code> links <code>vehiclePlate</code>, <code>spotId</code>, and <code>entryTime</code>.',
-        'Thin <code>EntryGate</code> and <code>ExitGate</code> controllers delegate spot picking and billing to injected strategies.',
-      ],
-      changes: ['+ Lot / Floor / Spot / Ticket model'],
+      title: "Give each object one clear job",
+      body: ["The garage has floors and gates. A floor holds spaces and the list of free ones. A ticket links a number plate, a space and the entry time.", "The entry and exit gates stay small. They ask other objects to <b>choose a space</b> and to <b>calculate the fee</b>."],
+      changes: ["+ Garage, floor, space and ticket objects"],
       metrics: { doubleBook: '0', p95: 9, coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2242,11 +2012,8 @@ const lldParkingLot = lesson(
     {
       short: 'Enums & VOs',
       chapter: 'technique',
-      title: 'Model strict enums and immutable Value Objects',
-      body: [
-        'Replace magic strings with enums (<code>VehicleType</code>, <code>SpotType</code>, <code>TicketStatus</code>, <code>SpotStatus</code>) and wrap primitives in immutable Value Objects: <code>SpotId("F2-14")</code>, <code>Plate</code>, <code>Money(cents, currency)</code>, and <code>TimeRange</code>.',
-        'Reject negative durations or malformed IDs inside constructors.',
-      ],
+      title: "Use exact types, not loose text",
+      body: ["A typing error turns <code>\"LARGE\"</code> into <code>\"LARG\"</code>, and no tool notices. Use a fixed list of values, an <b>enum</b>, for vehicle, space and ticket status.", "Make small objects for a space number, a plate, money and a time range, which never change. Reject a negative duration when the object is created."],
       metrics: { doubleBook: '0', p95: 9, coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2266,11 +2033,8 @@ const lldParkingLot = lesson(
     {
       short: 'Sizing rules',
       chapter: 'technique',
-      title: 'Encode spot compatibility as data, not nested switches',
-      body: [
-        'A bike fits in <code>SMALL</code>, <code>COMPACT</code>, or <code>LARGE</code>; a car fits in <code>COMPACT</code> or <code>LARGE</code>; an EV prefers <code>EV_CHARGER</code>. Store an ordered fallback table <code>COMPAT_MAP[vehicleType]</code> so selection tries the <b>smallest compatible spot</b> first.',
-        'This preserves scarce large and EV spots for vehicles that need them.',
-      ],
+      title: "Keep the fit rules in a table",
+      body: ["A bike fits a small, compact or large space. A car fits a compact or large one. An electric car prefers a space with a charger.", "Store this as a table: for each vehicle, the space types in order. The system tries the <b>smallest fitting one</b> first. Large and charger spaces stay free for those that need them."],
       metrics: { doubleBook: '0', p95: 6, coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2289,12 +2053,9 @@ const lldParkingLot = lesson(
     {
       short: 'Alloc strategy',
       chapter: 'solution',
-      title: 'AllocationStrategy uses per-gate min-heaps in O(log S)',
-      body: [
-        'Linearly scanning 5,000 spots wastes CPU and lengthens lock holds. Inject <code>AllocationStrategy</code> with implementations like <code>NearestToGate</code> (min-heap per <code>(gateId, spotType)</code> keyed by distance), <code>LowestFloor</code>, or <code>EvFirst</code>.',
-        'Popping the best free spot runs in <b>O(log S)</b>; stale occupied entries skip cleanly via lazy check.',
-      ],
-      changes: ['+ AllocationStrategy + min-heaps'],
+      title: "Find the nearest free space fast",
+      body: ["Checking all 5,000 spaces for each car is slow. Keep for each gate and space type a <span class=\"term\">heap</span>: a list that gives the nearest free space first.", "Taking it costs very little, O(log S) for S spaces. If an entry is already taken, skip it. Choosing rules such as \"lowest floor\" are replaceable strategies."],
+      changes: ["+ A replaceable choice rule with heaps"],
       metrics: { doubleBook: '0', p95: 4, coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2314,12 +2075,9 @@ const lldParkingLot = lesson(
     {
       short: 'Price strategy',
       chapter: 'solution',
-      title: 'Composable PricingStrategy handles hourly, surge & caps',
-      body: [
-        'Model billing as an interface: <code>PricingStrategy.calculate(ticket, exitTime)</code>. Combine <code>GracePeriod(15m)</code>, <code>HourlyRate</code>, <code>SurgeMultiplier</code>, and <code>DailyCap($40)</code> using Decorator wrappers.',
-        'Adding weekend promos becomes one small class — never a <code>WeekendEvCapHourlyStrategy</code> matrix.',
-      ],
-      changes: ['+ Composable PricingStrategy stack'],
+      title: "Build the price from small rules",
+      body: ["The garage charges by the hour, gives 15 minutes free, raises prices at busy times and caps a day at <code>$40</code>.", "Put each rule in a small class with the same interface, and <b>wrap one around another</b>. A weekend offer is then one new class, not a new class for every mix."],
+      changes: ["+ Price rules stacked on each other"],
       metrics: { doubleBook: '0', p95: 5, coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2339,11 +2097,8 @@ const lldParkingLot = lesson(
     {
       short: 'Gate flows',
       chapter: 'technique',
-      title: 'Entry issues ticket; Exit pays idempotently then frees',
-      body: [
-        '<b>Entry:</b> validate lot open → allocate & atomically mark spot <code>OCCUPIED</code> → persist <code>Ticket</code> → decrement board count → open barrier.',
-        '<b>Exit:</b> calculate fee → charge (one key per attempt: <code>ticketId</code> + attempt number) → <i>only on success</i> mark ticket <code>PAID</code> (once only), free the spot, notify observers, lift gate.',
-      ],
+      title: "Free the space only after payment",
+      body: ["At entry: choose a space, mark it occupied in one safe step, save the ticket and open the barrier.", "At exit: calculate the fee and charge it. Use one key for each payment attempt, so a repeat does not charge twice. <b>Only after success</b>, mark the ticket paid, free the space and open."],
       metrics: { doubleBook: '0', p95: 8, coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2365,16 +2120,13 @@ const lldParkingLot = lesson(
     {
       short: 'Concurrency',
       chapter: 'tradeoff',
-      title: 'Prevent two gates grabbing the last spot atomically',
-      body: [
-        'Two cars hitting Gate 1 and Gate 2 one millisecond apart both see <code>F1-04 = FREE</code> if peek and occupy are separate. A single global mutex fixes it yet serializes every floor.',
-        'Better: <b>per-floor lock</b> in memory, or optimistic CAS in SQL (<code>UPDATE spots SET status=\'OCCUPIED\' WHERE id=? AND status=\'FREE\'</code>) / Redis <code>SET spot:id ticket NX</code>.',
-      ],
+      title: "Two gates must not take one space",
+      body: ["Two cars arrive at two gates almost together. Both gates see space <code>F1-04</code> as free and take it.", "Checking and taking must be <b>one step</b>. Use a lock for each floor. Or update the database only if the space is still free, and check that one row changed. If it failed, take the next space."],
       callout: {
         kind: 'insight',
-        text: 'Check <code>affectedRows === 1</code> (or CAS return); on contention, pop the next spot from the heap and retry.',
+        text: "One lock for the whole garage is safe but makes all gates wait.",
       },
-      changes: ['+ Per-floor lock / atomic CAS'],
+      changes: ["+ A safe check-and-take step"],
       metrics: { doubleBook: '0', p95: 7, coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2394,11 +2146,8 @@ const lldParkingLot = lesson(
     {
       short: 'Edge cases',
       chapter: 'problem',
-      title: 'Handle lost tickets, full lots, and partial floor outages',
-      body: [
-        'Proactive edge cases impress senior interviewers: index active tickets by license plate to resolve <b>lost tickets</b> with a flat penalty; fail fast with a wait-queue on a <b>full lot</b>; flip Floor 2 spots to <code>OUT_OF_SERVICE</code> during maintenance without halting Floors 1 and 3.',
-        'Keep the exit barrier locked on payment timeout — allow manual override audit log.',
-      ],
+      title: "Plan for lost tickets and closed floors",
+      body: ["A driver loses the ticket. Find it by the number plate and add a fee. The garage is full: refuse at once and offer a waiting line.", "Floor 2 is under repair: mark its spaces out of service, while floors 1 and 3 work on. If payment times out, keep the barrier closed and let staff override, with a record."],
       metrics: { doubleBook: '0', p95: 8, coupling: 'isolated', quality: 'guarded' },
       scene: {
         entities: {
@@ -2419,11 +2168,8 @@ const lldParkingLot = lesson(
     {
       short: 'EV & valet',
       chapter: 'insight',
-      title: 'Plug in EV charging and valet leases without rewrites',
-      body: [
-        'When the interviewer adds “bill EV charging per kWh,” compose a <code>ChargingAddon</code> decorator onto <code>PricingStrategy</code> using meter readings — zero edits to existing fee classes.',
-        'For <b>valet or pre-booking</b>, reserve a spot in state <code>HELD</code> with a TTL lease; a sweeper releases unclaimed holds back into the free heap.',
-      ],
+      title: "Add new features without rewriting",
+      body: ["The interviewer adds: \"Bill electric charging per kWh.\" Wrap the price rule with a charging rule that reads the meter. Old price classes stay unchanged.", "For valet or pre-booking, mark a space <code>HELD</code> with an expiry time. A background job frees unclaimed spaces."],
       metrics: { doubleBook: '0', p95: 8, coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2441,11 +2187,8 @@ const lldParkingLot = lesson(
     {
       short: 'Class diagram',
       chapter: 'technique',
-      title: 'Clean class-diagram blueprint for your whiteboard',
-      body: [
-        'Before writing code, sketch this compact contract map: every class owns one job, strategy interfaces isolate change, and persistence hides behind <code>TicketRepo</code> and <code>SpotStore</code>.',
-        'Notice zero circular references across entities.',
-      ],
+      title: "Sketch the classes before you code",
+      body: ["On the board, draw the garage, floor, space, ticket and the two strategy interfaces. Put storage behind two interfaces, <code>TicketRepo</code> and <code>SpotStore</code>.", "Check that each class has one job and that no two classes <b>depend on each other in a circle</b>."],
       metrics: { doubleBook: '0', p95: 7, coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2467,11 +2210,8 @@ const lldParkingLot = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Parking Lot interview rubric at a glance',
-      body: [
-        'A winning solution hits four pillars: clear scope + NFRs, clean nouns with VOs, pluggable Allocation & Pricing strategies backed by <code>O(log S)</code> heaps, and atomic spot reservation preventing double-bookings.',
-        'Next classic: <b>LLD: Elevator Controller</b> and its dual-heap LOOK/SCAN engine.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Ask first.</b> Vehicles, gates and the rule that no space is given twice.</li><li><b>Small objects.</b> Choice and price are replaceable strategies.</li><li><b>One safe step.</b> Check and take a space together, with a lock or a conditional update.</li></ul>", "Use this method for any booking problem, such as seats or rooms. A single gate with one worker needs no locks."],
       metrics: { doubleBook: '0', p95: 6, coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2497,9 +2237,9 @@ const lldParkingLot = lesson(
 const lldElevator = lesson(
   'lld-elevator',
   'LLD: Elevator Controller',
-  'Design a safe, starvation-free multi-car elevator controller powered by explicit state machines and dual-heap LOOK/SCAN scheduling.',
+  "Design code that moves several lifts safely and serves every waiting person in the end.",
   6,
-  'intermediate',
+  "intermediate",
   ['p95', 'rework', 'coupling', 'quality'],
   [
     ['req', 'hall / cabin call'],
@@ -2508,22 +2248,19 @@ const lldElevator = lesson(
     ['write', 'stop queue'],
   ],
   [
-    { text: 'Separate external hall calls from internal cabin presses', step: 0 },
-    { text: 'Model CarState explicitly (IDLE, UP, DOWN, MAINT, EMERG)', step: 2 },
-    { text: 'Replace naive FCFS thrashing with LOOK/SCAN dual heaps', step: 3 },
-    { text: 'Trace a full directional sweep with O(log n) pops', step: 5 },
-    { text: 'Add multi-car dispatch, safety interrupts & thread queues', step: 6 },
-    { text: 'Prevent starvation and verify invariants with a test matrix', step: 9 },
+    { text: "Separate hall calls from buttons inside the lift", step: 0 },
+    { text: "Give each lift a clear state", step: 2 },
+    { text: "Replace first-come order with two sorted lists", step: 3 },
+    { text: "Follow one full trip through the floors", step: 5 },
+    { text: "Add several lifts, safety signals and threads", step: 6 },
+    { text: "Stop endless waiting and test the rules", step: 9 },
   ],
   [
     {
       short: 'Requirements',
       chapter: 'setup',
-      title: 'Scope latency goals, hall calls vs cabin presses',
-      body: [
-        'Clarify building height, number of cars, capacity limits, peak lobby rush (9 AM up / 6 PM down), and target wait latency. Separate <b>external hall calls</b> <code>(floor, UP|DOWN)</code> routed by the Dispatcher from <b>internal cabin presses</b> sent directly to one car.',
-        'Include maintenance mode and fire/emergency recall from day one.',
-      ],
+      title: "Two kinds of button send requests",
+      body: ["An office building has several lifts. Ask first: how many floors and lifts, what load, and when is the rush?", "A button in the hall says \"I am on floor 7 and want to go <b>up</b>\". A button inside says \"take me to floor 12\". The controller handles the first. The lift itself handles the second. Plan repair and fire modes from the start."],
       metrics: { p95: 15, rework: 'low', coupling: 'loose', quality: 'clean' },
       scene: {
         entities: {
@@ -2543,12 +2280,9 @@ const lldElevator = lesson(
     {
       short: 'Domain model',
       chapter: 'solution',
-      title: 'Clean nouns: Building, Car, Request, Button, Controller',
-      body: [
-        'Keep responsibilities crisp: <code>Building</code> owns floors and cars; <code>HallButton</code> and <code>CabinButton</code> emit typed <code>Request</code> objects; <code>ElevatorController</code> scores cars via <code>DispatchStrategy</code>; <code>ElevatorCar</code> owns movement, <code>Door</code>, <code>Display</code>, and its sorted stop sets.',
-        'Never let buttons mutate car floor counters directly.',
-      ],
-      changes: ['+ Building / Car / Request / Controller'],
+      title: "Give each object a clear job",
+      body: ["The building owns floors and lifts. Buttons only create requests. A controller chooses a lift. Each lift moves, controls its door and display and keeps its list of stops.", "A button must <b>never</b> change the lift's floor number directly."],
+      changes: ["+ Building, lift, request and controller objects"],
       metrics: { p95: 14, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2570,11 +2304,8 @@ const lldElevator = lesson(
     {
       short: 'Car state',
       chapter: 'technique',
-      title: 'Explicit CarState prevents unsafe door and motion bugs',
-      body: [
-        'Model every car with an explicit <span class="term">State Machine</span>: <code>IDLE</code>, <code>MOVING_UP</code>, <code>MOVING_DOWN</code>, <code>DOORS_OPEN</code>, <code>MAINT</code>, and <code>EMERGENCY</code>.',
-        'Transition guards make it impossible to start motors while <code>DOORS_OPEN</code> or assign hall riders to a car in <code>MAINT</code>.',
-      ],
+      title: "A state stops unsafe moves",
+      body: ["A lift with loose true-or-false flags could move with open doors. Give it <b>one state</b>: idle, moving up, moving down, doors open, repair or emergency.", "Each state allows only certain next steps. The motor cannot start while the doors are open. A lift under repair receives no new hall calls."],
       metrics: { p95: 14, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2597,11 +2328,8 @@ const lldElevator = lesson(
     {
       short: 'FCFS thrash',
       chapter: 'problem',
-      title: 'Naive FCFS queues thrash the shaft and ruin wait times',
-      body: [
-        'If requests arrive as <code>10, 2, 9, 3, 11</code>, a first-come-first-served queue whips the car up and down — flying right past waiting passengers on floors 2 and 3.',
-        'Shaft travel distance explodes and tail wait latency jumps sharply.',
-      ],
+      title: "First come, first served wastes travel",
+      body: ["People ask for floors <code>10, 2, 9, 3, 11</code>. A lift that follows this order rides up and down again and again. It passes waiting people on floors 2 and 3.", "The travel distance grows, and some people wait very long."],
       metrics: { p95: 920, rework: 'high', coupling: 'loose', quality: 'dirty' },
       scene: {
         entities: {
@@ -2628,12 +2356,9 @@ const lldElevator = lesson(
     {
       short: 'Dual heaps',
       chapter: 'solution',
-      title: 'Min-Heap & Max-Heap (TreeSets) power O(log n) LOOK dispatch',
-      body: [
-        'Give each car two sorted sets/heaps: <code>upSet</code> (min-heap: UP calls ahead) and <code>downSet</code> (max-heap: all DOWN calls), plus <code>pendingNextSweep</code> for UP calls behind. The car turns at the furthest stop of either set.',
-        'Sorted sets deduplicate repeated button mashing and yield the next stop in <b>O(log n)</b> with zero wasted sweeps.',
-      ],
-      changes: ['+ upMinHeap / downMaxHeap (TreeSet)', '+ pendingNextSweep buffer'],
+      title: "Keep two sorted lists of stops",
+      body: ["The lift should finish one direction, then turn. It keeps the up stops <b>ahead</b> in a list that gives the lowest first. Down stops go in a list that gives the highest first.", "An up call behind the lift waits for the next round. Sorted lists ignore repeated presses and find the next stop fast, in O(log n)."],
+      changes: ["+ A list of up stops and a list of down stops","+ A waiting list for the next round"],
       metrics: { p95: 12, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2659,11 +2384,8 @@ const lldElevator = lesson(
     {
       short: 'Sweep trace',
       chapter: 'technique',
-      title: 'Step-by-step LOOK sweep: zero trips to an empty roof',
-      body: [
-        'Car starts at <b>F3 moving UP</b>; UP calls arrive at <code>F4, F5, F7, F9</code> and a DOWN call at <code>F2</code>. <code>upMin</code> holds <code>[4, 5, 7, 9]</code>; <code>downMax</code> holds <code>[2]</code>. The car visits <code>3→4→5→7→9</code>.',
-        'Unlike strict <b>SCAN</b> (which climbs empty to top floor F20), <span class="term">LOOK</span> reverses right at F9 and serves F2 next.',
-      ],
+      title: "The lift turns at the last stop",
+      body: ["The lift is on floor 3 going up. Up calls come from 4, 5, 7 and 9, and a down call from 2. It visits 3, 4, 5, 7, 9, then turns and serves 2.", "It does not ride to the empty top floor F20. This rule is called <span class=\"term\">LOOK</span>. The rule that always goes to the end is SCAN."],
       metrics: { p95: 11, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2685,11 +2407,8 @@ const lldElevator = lesson(
     {
       short: 'Multi-car',
       chapter: 'solution',
-      title: 'Multi-car DispatchStrategy balances cost and zoning',
-      body: [
-        'Plug different dispatchers into <code>ElevatorController</code>: score candidates by <code>distance + stopPenalty</code>, strongly preferring <b>same-direction cars approaching the floor</b> or the nearest <code>IDLE</code> car.',
-        'In skyscrapers, swap in <b>PeakLobbyZoning</b> (odd/even banks, express floors 1–20 / 21–40) with zero edits to <code>ElevatorCar</code>.',
-      ],
+      title: "Choose which lift answers a call",
+      body: ["With several lifts, the controller gives each a score from distance and number of stops. It prefers a lift <b>already coming</b> in the right direction, or a free one nearby.", "In a tall building, a different rule can split floors into zones at busy times. The lift code stays unchanged."],
       metrics: { p95: 10, rework: 'low', coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2711,11 +2430,8 @@ const lldElevator = lesson(
     {
       short: 'Safety',
       chapter: 'technique',
-      title: 'Door, weight, and emergency interrupts preempt normal loops',
-      body: [
-        'Model hardware safety as highest-priority guards: an <b>obstacle sensor</b> reopens closing doors, an <b>overweight sensor</b> halts motion and sounds alert, and <b>fire/emergency recall</b> drains queued stops and sends every car nonstop to the recall floor (or an alternate floor if the fire is there), then opens and holds the doors.',
-        'Safety checks sit outside the Strategy layer so no policy can bypass them.',
-      ],
+      title: "Safety signals come before normal work",
+      body: ["Something blocks a door: it opens again. The lift is too heavy: it stops and sounds an alarm.", "Fire alarm: all queued stops are dropped. Every lift goes to the safe floor, or another if the fire is there, and keeps its doors open. These checks sit <b>above the choosing rules</b>, so no rule can skip them."],
       metrics: { p95: 10, rework: 'low', coupling: 'isolated', quality: 'guarded' },
       scene: {
         entities: {
@@ -2733,12 +2449,9 @@ const lldElevator = lesson(
     {
       short: 'Thread queue',
       chapter: 'technique',
-      title: 'One producer-consumer loop per car avoids lock contention',
-      body: [
-        'Multiple hall panels and cabin buttons submit requests concurrently. Guard each car’s <code>upSet</code>, <code>downSet</code>, and <code>pendingNextSweep</code> with a <b>per-car mutex + condition variable</b> (or channel).',
-        'A dedicated car-loop worker consumes stops sequentially — eliminating cross-car locks and lost wakes.',
-      ],
-      changes: ['+ Per-car mutex + condvar loop'],
+      title: "Give each lift its own worker",
+      body: ["Many buttons send requests at once. Each lift has one thread that takes its stops one by one.", "A lock and a signal protect only <b>that lift's lists</b>. The worker sleeps until a request arrives. Lifts do not block each other, and no request is missed."],
+      changes: ["+ A lock and a waiting signal for each lift"],
       metrics: { p95: 11, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2756,11 +2469,8 @@ const lldElevator = lesson(
     {
       short: 'Starvation',
       chapter: 'problem',
-      title: 'Prevent starvation with aging or max sweep distance',
-      body: [
-        'Under nonstop lobby-to-F5 traffic, a car could keep inserting new F1–F5 stops forever and starve a rider waiting on <b>F20</b>.',
-        'Fix with two simple guards: stamp each request with <code>createdAt</code> to boost aged calls past a threshold, and cap consecutive same-direction extensions so pending opposite-side riders always get served.',
-      ],
+      title: "Nobody may wait for ever",
+      body: ["Many people ride between floors 1 and 5. New stops keep arriving, and a person on floor <b>F20</b> waits and waits.", "Record when each request was made, and raise old ones in priority. Also limit how many new stops may extend one direction. Then the other side is served."],
       metrics: { p95: 14, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2778,10 +2488,8 @@ const lldElevator = lesson(
     {
       short: 'Test matrix',
       chapter: 'technique',
-      title: 'Prove safety & fairness using a deterministic fake clock',
-      body: [
-        'Inject a simulated clock/stepper so unit tests advance one floor per tick instead of sleeping real seconds. Assert hard invariants after every step across concurrency and edge-case runs.',
-      ],
+      title: "Test with a false clock",
+      body: ["Real lifts are slow, so tests should not wait real seconds. Pass in a clock that the test controls. Each tick moves a lift one floor.", "After every step, check the safety rules. For example, a lift never moves with open doors, and every request is served in the end."],
       metrics: { p95: 12, rework: 'low', coupling: 'isolated', quality: 'verified' },
       scene: {
         entities: {
@@ -2801,11 +2509,8 @@ const lldElevator = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Elevator interview blueprint in four pillars',
-      body: [
-        'Separate hall vs cabin calls, guard motion with an explicit <code>CarState</code> machine, drive directional LOOK sweeps with <code>upMinHeap</code> + <code>downMaxHeap</code> + <code>pendingNextSweep</code>, and protect each car with its own queue lock and safety overrides.',
-        'Next classic: <b>LLD: Thread-Safe LRU & LFU Cache</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Two kinds of call.</b> Hall calls go to the controller, inside buttons to the lift.</li><li><b>States and sorted stops.</b> Serve one direction, then turn at the last stop.</li><li><b>Safety and fairness.</b> Emergencies come first, and old requests gain priority.</li></ul>", "Use this design for any device that serves requests along a path. A two-floor lift can simply take them in order."],
       metrics: { p95: 12, rework: 'low', coupling: 'loose', quality: 'verified' },
       scene: {
         entities: {
@@ -2830,9 +2535,9 @@ const lldElevator = lesson(
 const lldLruCache = lesson(
   'lld-lru-cache',
   'LLD: Thread-Safe LRU & LFU Cache',
-  'Master O(1) HashMap + Doubly Linked List with sentinels, TTL sweeping, LFU/TinyLFU upgrades, and sharded concurrency.',
+  "Build a cache that finds and removes items in constant time, and keep it correct with many threads.",
   6,
-  'intermediate',
+  "intermediate",
   ['complexity', 'p95', 'memBytes', 'quality'],
   [
     ['req', 'get / put'],
@@ -2841,22 +2546,19 @@ const lldLruCache = lesson(
     ['write', 'rewire ptrs'],
   ],
   [
-    { text: 'Explain why single structures fail O(1) eviction', step: 1 },
-    { text: 'Rewire HashMap + Doubly Linked List with dummy sentinels', step: 2 },
-    { text: 'Walk through get() hits, put() inserts, and tail evictions', step: 3 },
-    { text: 'Add TTL expiration and upgrade to LFU / TinyLFU', step: 5 },
-    { text: 'Scale concurrency with sharded stripes (not RWLock!)', step: 8 },
-    { text: 'Handle capacity-0, byte limits, overhead & stress tests', step: 9 },
+    { text: "Why one simple structure is not enough", step: 1 },
+    { text: "Join a hash map and a list with two end markers", step: 2 },
+    { text: "Follow get, put and removal", step: 3 },
+    { text: "Add expiry times and count how often items are used", step: 5 },
+    { text: "Split one lock into several", step: 8 },
+    { text: "Handle edge cases, memory cost and tests", step: 9 },
   ],
   [
     {
       short: 'Requirements',
       chapter: 'setup',
-      title: 'Pin down O(1) ops, capacity bounds, and concurrency',
-      body: [
-        'Core contract: <code>get(key)</code> and <code>put(key, value)</code> both in strict <b>O(1)</b> time, bounded capacity evicting the least recently used entry, clear miss return value, optional TTL per entry, and thread safety under concurrent hits.',
-        'Ask early: is capacity entry-count or bytes?',
-      ],
+      title: "Agree what the cache must do",
+      body: ["A website keeps popular products in memory. The memory has a limit. When it is full, the <b>least recently used</b> item must go. This cache is called LRU.", "Both <code>get</code> and <code>put</code> must take constant time, O(1). Ask also: is the limit a number of items or bytes, do items expire, and do many threads call it?"],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'bounded', quality: 'clean' },
       scene: {
         entities: {
@@ -2880,11 +2582,8 @@ const lldLruCache = lesson(
     {
       short: 'Why 1 fails',
       chapter: 'problem',
-      title: 'Array, HashMap, or Singly List alone cannot hit O(1)',
-      body: [
-        'A <b>HashMap</b> finds keys in <code>O(1)</code> yet has no recency order — finding the oldest timestamp scans all N keys (<code>O(n)</code>). An <b>Array</b> shifts elements on promotion (<code>O(n)</code>).',
-        'A <b>Singly Linked List</b> still fails: deleting a middle node requires walking from head to find <code>prev</code>.',
-      ],
+      title: "One simple structure is not enough",
+      body: ["A <b>hash map</b> finds a key at once, but keeps no order. To find the oldest item, you must check all.", "An array keeps order, but moving an item shifts many others. A list with only \"next\" pointers cannot remove a middle item fast, because it does not know the item before."],
       metrics: { complexity: 'O(n)', p95: 48, memBytes: 'bounded', quality: 'dirty' },
       scene: {
         entities: {
@@ -2904,12 +2603,9 @@ const lldLruCache = lesson(
     {
       short: 'Map + DLL',
       chapter: 'solution',
-      title: 'HashMap + Doubly Linked List with sentinel nodes = O(1)',
-      body: [
-        'Store <code>key → Node*</code> in the HashMap and link those nodes inside a <span class="term">Doubly Linked List</span> from MRU (right after dummy <code>HEAD</code>) to LRU (right before dummy <code>TAIL</code>).',
-        'Dummy sentinels mean every real node always has non-null <code>prev</code> and <code>next</code> — zero null-pointer edge bugs.',
-      ],
-      changes: ['+ HashMap<K, Node*>', '+ DLL with dummy HEAD & TAIL'],
+      title: "Join a map with a two-way list",
+      body: ["Use both. The map goes from key to a list item. The list has pointers <b>both ways</b>, from newest to oldest. This is a <span class=\"term\">doubly linked list</span>.", "Two empty marker items, <code>HEAD</code> and <code>TAIL</code>, stand at the ends. So every real item always has a neighbour on each side."],
+      changes: ["+ A map from key to list item","+ A two-way list with two end markers"],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'bounded', quality: 'verified' },
       scene: {
         entities: {
@@ -2931,11 +2627,8 @@ const lldLruCache = lesson(
     {
       short: 'get() hit',
       chapter: 'technique',
-      title: 'get(k) unlinks and promotes to HEAD in 6 pointer writes',
-      body: [
-        'On cache hit: look up <code>node = map.get(k)</code>, unlink it (<code>n.prev.next = n.next; n.next.prev = n.prev</code>), insert directly after <code>HEAD</code>, and return <code>node.val</code>. Miss returns immediately without touching the list.',
-        'Total work: one hash lookup plus six branch-free pointer writes.',
-      ],
+      title: "A read moves the item to the front",
+      body: ["The site reads product C. The map finds its item. The cache takes it out of its place and puts it directly after <code>HEAD</code>, the newest position.", "This changes only <b>six pointers</b>, however large the cache is. If the key is missing, nothing changes."],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'bounded', quality: 'verified' },
       scene: {
         entities: {
@@ -2956,11 +2649,8 @@ const lldLruCache = lesson(
     {
       short: 'put() evict',
       chapter: 'technique',
-      title: 'Store key on Node so tail eviction cleans the Map in O(1)',
-      body: [
-        'If <code>k</code> already exists, overwrite <code>node.val</code> and promote it to <code>HEAD</code> (no eviction!). Otherwise allocate <code>Node(k, v)</code>, push front, add to map, and if <code>size &gt; cap</code> pop <code>victim = TAIL.prev</code> and run <code>map.delete(victim.key)</code>.',
-        'Forgetting <code>key</code> on Node leaks map entries forever.',
-      ],
+      title: "A full cache removes the oldest item",
+      body: ["The site stores a key that exists: update the value and move it to the front. A new key is added at the front.", "If the cache is now too big, remove the item before <code>TAIL</code>. Remove its key from the map too. So each item must <b>also store its key</b>. Without it, the map grows for ever."],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'bounded', quality: 'verified' },
       scene: {
         entities: {
@@ -2975,11 +2665,8 @@ const lldLruCache = lesson(
     {
       short: 'TTL expiry',
       chapter: 'technique',
-      title: 'Combine lazy TTL checks with a light background sweep',
-      body: [
-        'Store <code>expiresAt</code> on each node. On <code>get(k)</code>, if <code>clock.now() &gt;= node.expiresAt</code>, unlink, delete from map, and return miss (<b>lazy expiry</b>).',
-        'Add a periodic sweeper sampling a handful of buckets (or a timing wheel) so cold expired keys never pin RAM indefinitely.',
-      ],
+      title: "Old items should also expire",
+      body: ["A price must not stay longer than a set time. Store an expiry time in each item. On a read, if the time has passed, remove it and report a miss.", "Items that nobody reads would stay. So a background job also <b>checks a few</b> regularly and removes the expired ones."],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'KB', quality: 'verified' },
       scene: {
         entities: {
@@ -2997,11 +2684,8 @@ const lldLruCache = lesson(
     {
       short: 'Scan trap',
       chapter: 'problem',
-      title: 'One-hit-wonder scans flush the entire hot LRU cache',
-      body: [
-        'LRU assumes recently read means frequently needed. When a nightly backup or bot scans 100,000 cold IDs <i>once each</i>, every hot homepage key gets shoved past <code>TAIL</code> and evicted — hit rate crashes overnight.',
-        'Scan resistance requires tracking access <b>frequency</b>, not just recency.',
-      ],
+      title: "One scan can push out all popular items",
+      body: ["At night, a backup reads 100,000 rare products, each once. Each one is now \"recent\". The popular products fall off the end.", "In the morning, most requests miss the cache. LRU looks only at <b>when</b> an item was used, not at how often."],
       metrics: { complexity: 'O(1)', p95: 18, memBytes: 'bounded', quality: 'broken' },
       scene: {
         entities: {
@@ -3019,12 +2703,9 @@ const lldLruCache = lesson(
     {
       short: 'LFU & TinyLFU',
       chapter: 'solution',
-      title: 'LFU uses freq-bucket lists; TinyLFU filters admissions',
-      body: [
-        'Exact <b>LFU</b> stays <code>O(1)</code> with two maps: <code>key→Node</code> and <code>freq→DLL</code> plus a <code>minFreq</code> pointer (tie-break by LRU inside each bucket).',
-        'Modern caches (like Caffeine) add <b>TinyLFU</b>: a tiny Count-Min Sketch admits a new item only if its estimated frequency beats the victim — crushing one-hit wonders.',
-      ],
-      changes: ['+ freq→DLL buckets + minFreq'],
+      title: "Count how often items are used",
+      body: ["Removing the <b>least often used</b> item is called LFU. Keep a list for each count, and remember the lowest count. It stays constant time.", "<span class=\"term\">TinyLFU</span> goes further. It keeps a small, approximate counter. A new item enters only if it seems more popular than the one that would leave."],
+      changes: ["+ A list for each use count"],
       metrics: { complexity: 'O(1)', p95: 2, memBytes: 'MB', quality: 'verified' },
       scene: {
         entities: {
@@ -3054,16 +2735,13 @@ const lldLruCache = lesson(
     {
       short: 'Concurrency',
       chapter: 'tradeoff',
-      title: 'RWLock fails on get(); shard stripes to slash contention',
-      body: [
-        'Senior catch: a <code>ReadWriteLock</code> does <b>not</b> parallelize LRU <code>get()</code> because every hit mutates DLL pointers — <code>get()</code> is a write! With one global mutex, more cores add no speed: they all wait in one line.',
-        'Fix: partition into <b>16 or 32 sharded stripes</b> keyed by <code>hash(k) % N</code> (each with its own small mutex), or use approximate CLOCK.',
-      ],
+      title: "A read also writes, so split the lock",
+      body: ["A read moves the item, so it changes the list. A read-write lock does not help, and with one lock all threads wait in line.", "Split the cache into 16 or 32 parts, each with its <b>own lock</b>. A calculation on the key picks the part. Each part removes its own oldest item."],
       callout: {
         kind: 'insight',
-        text: '16 shards cut lock contention ~16× while keeping exact <code>O(1)</code> LRU inside every stripe.',
+        text: "With 16 parts, waiting for locks falls about 16 times.",
       },
-      changes: ['+ Sharded LRU stripes (hash % N)'],
+      changes: ["+ Separate parts, each with its own lock"],
       metrics: { complexity: 'O(1)', p95: 2, memBytes: 'bounded', quality: 'verified' },
       scene: {
         entities: {
@@ -3086,10 +2764,8 @@ const lldLruCache = lesson(
     {
       short: 'Edge cases',
       chapter: 'problem',
-      title: 'Catch capacity 0, duplicate puts, byte caps & hook locks',
-      body: [
-        'Verify four sneaky corners: <b>capacity === 0</b> returns early without inserting; <b>duplicate <code>put()</code></b> updates in place (and adjusts byte total if capping by bytes — evict in a <code>while</code> loop, not <code>if</code>!); and invoke <code>onEvict(k, v)</code> <b>outside the mutex</b> so user callbacks cannot deadlock.',
-      ],
+      title: "Check the edge cases",
+      body: ["A limit of zero: store nothing. Writing a key twice: update in place, and do not count it twice. A byte limit: remove items <b>in a loop</b> until the new one fits.", "A function that reports removed items must run after the lock is released. Otherwise it can cause a deadlock."],
       metrics: { complexity: 'O(1)', p95: 2, memBytes: 'bounded', quality: 'guarded' },
       scene: {
         entities: {
@@ -3107,11 +2783,8 @@ const lldLruCache = lesson(
     {
       short: 'Memory & test',
       chapter: 'technique',
-      title: 'Account for node overhead and stress-test races',
-      body: [
-        'Each DLL node plus map entry costs roughly <b>64–120 bytes of metadata</b> before your value even counts — a huge surprise when caching tiny 8-byte ints (consider intrusive lists or compact byte slabs at scale).',
-        'Test eviction order deterministically, advance TTL via a fake clock, and run multi-threaded race fuzzing.',
-      ],
+      title: "Count the hidden memory and test",
+      body: ["Each item carries pointers and a map entry, about <b>64–120 bytes</b> before your value. For 8-byte numbers, this is most of the memory.", "Test the removal order with fixed examples. Move a false clock to test expiry. Run many threads together to find timing errors."],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'MB', quality: 'verified' },
       scene: {
         entities: {
@@ -3125,11 +2798,8 @@ const lldLruCache = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'LRU & LFU interview checklist',
-      body: [
-        'Anchor every answer on <b>HashMap + DLL with dummy sentinels</b>, storing <code>key</code> on each node for clean eviction, lazy+swept TTL, LFU/TinyLFU against scans, and sharded mutexes because <code>get()</code> writes pointers.',
-        'Final classic: <b>LLD: Splitwise & Expense Graph</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Map plus two-way list.</b> Find at once, and reorder with a few pointer changes.</li><li><b>Store the key in the item.</b> Removal can then clean the map too.</li><li><b>Split the lock.</b> Reads change the list, so divide the cache into parts.</li></ul>", "Use LRU when recent use predicts future use. When rare scans are common, also count frequency."],
       metrics: { complexity: 'O(1)', p95: 1, memBytes: 'bounded', quality: 'verified' },
       scene: {
         entities: {
@@ -3154,9 +2824,9 @@ const lldLruCache = lesson(
 const lldSplitwise = lesson(
   'lld-splitwise',
   'LLD: Splitwise & Expense Graph',
-  'Exact integer-cent double-entry ledgers, Strategy-validated splits, and greedy net-balance heaps that collapse O(n²) IOUs to ≤ n−1.',
+  "Design an app that splits shared costs exactly and settles all debts with few payments.",
   6,
-  'intermediate',
+  "intermediate",
   ['complexity', 'reconciled', 'defectEsc', 'quality'],
   [
     ['req', 'expense / settle'],
@@ -3165,25 +2835,22 @@ const lldSplitwise = lesson(
     ['write', 'ledger entry'],
   ],
   [
-    { text: 'Enforce integer cents and double-entry money invariants', step: 0 },
-    { text: 'Validate Equal, Exact, Percent & Share splits via Strategy', step: 2 },
-    { text: 'Separate immutable Expense logs from cached balances', step: 3 },
-    { text: 'Collapse circular O(n²) IOUs with net balances + 2 heaps', step: 4 },
-    { text: 'Walk through a 4-person settlement & note NP-hard limits', step: 6 },
-    { text: 'Add idempotent settle-up, soft deletes, and class layout', step: 8 },
+    { text: "Store money as whole cents, with balanced records", step: 0 },
+    { text: "Offer several ways to split a bill", step: 2 },
+    { text: "Keep expense records separate from quick totals", step: 3 },
+    { text: "Reduce many debts with net balances", step: 4 },
+    { text: "Settle a group of four, and know the limits", step: 6 },
+    { text: "Add safe payment, corrections and clear classes", step: 8 },
   ],
   [
     {
       short: 'Requirements',
       chapter: 'setup',
-      title: 'Rule #1 of expense apps: integer cents, never floats',
-      body: [
-        'Scope group and direct expenses, multiple split modes, settle-up flows, multi-currency FX snapshots, and full audit history. Store every amount in <b>exact integer minor units</b> (cents) — IEEE-754 floats break equality checks (<code>0.1 + 0.2 !== 0.3</code>).',
-        'Every expense must balance to the exact penny.',
-      ],
+      title: "Store money as whole cents",
+      body: ["Alice, Bob and their friends share holiday costs in an app. Computers store decimals roughly: <code>0.1 + 0.2</code> is not exactly <code>0.3</code>. Over many bills, totals drift.", "Store each amount as a <b>whole number of cents</b>, with the currency. Every expense must balance to the last cent. Also ask about split types, currencies and history."],
       callout: {
         kind: 'warn',
-        text: 'Never store money as <code>float</code> or <code>double</code>. Use integer cents + explicit currency code (<code>Money</code> VO).',
+        text: "Never store money as a floating-point number.",
       },
       metrics: { complexity: 'O(1)', reconciled: '0.00', defectEsc: '0', quality: 'clean' },
       scene: {
@@ -3199,12 +2866,9 @@ const lldSplitwise = lesson(
     {
       short: 'Domain nouns',
       chapter: 'solution',
-      title: 'Model User, Group, Expense, Split & LedgerEntry',
-      body: [
-        'Core nouns stay clean: <code>User</code>, <code>Group</code>, <code>Expense</code> (payers, total, splitType, metadata), <code>Split</code> subclasses (per participant owed share), and <code>LedgerEntry</code> recording balanced debit/credit pairs.',
-        'Invariant: for every expense and settlement, <code>∑ paid === ∑ owed</code>.',
-      ],
-      changes: ['+ User / Group / Expense / LedgerEntry'],
+      title: "Name the main objects",
+      body: ["The app has users, groups, expenses, the share of each person and ledger records.", "Each record pairs who gives with who receives. One rule must always hold: for every expense, <b>what was paid equals what is owed</b>."],
+      changes: ["+ User, group, expense and ledger objects"],
       metrics: { complexity: 'O(n)', reconciled: 'exact', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3224,12 +2888,9 @@ const lldSplitwise = lesson(
     {
       short: 'Split strategy',
       chapter: 'solution',
-      title: 'SplitStrategy handles remainder pennies deterministically',
-      body: [
-        'Inject a <code>SplitStrategy</code> per type: <code>EXACT</code> checks <code>∑ shares === total</code>; <code>PERCENT</code> uses basis points summing to <code>10,000</code>; <code>EQUAL</code> splits <code>1000¢ / 3</code> deterministically as <code>334¢, 333¢, 333¢</code> (giving remainder pennies in sorted user-ID order).',
-        'Zero lost cents, reproducible results.',
-      ],
-      changes: ['+ SplitStrategy + remainder penny rule'],
+      title: "Each split type is its own rule",
+      body: ["Alice pays a bill, and it is split in several ways. Exact amounts must add to the total. Percentages use hundredths of a percent and add to <code>10,000</code>.", "An equal split of <code>1000¢</code> between three gives 334, 333 and 333. A fixed order decides who gets the extra cent. Each type is its own <b>strategy</b> class."],
+      changes: ["+ A rule class for each split type"],
       metrics: { complexity: 'O(k)', reconciled: 'exact', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3244,11 +2905,8 @@ const lldSplitwise = lesson(
     {
       short: 'Imm vs cache',
       chapter: 'technique',
-      title: 'Immutable Expense log + rebuildable BalanceCache',
-      body: [
-        'Treat <code>Expense</code> rows as the <b>immutable source of truth</b> (append-only). Maintain a mutable <code>BalanceCache</code> materialized view updated transactionally for <code>O(1)</code> “what do I owe?” reads.',
-        'If a cache bug ever causes drift, replay the ledger to recompute exact balances cleanly.',
-      ],
+      title: "Keep the history, and cache the totals",
+      body: ["Adding up years of expenses for each screen is slow. Keep a quick table of balances, updated <b>in the same transaction</b> as the expense.", "The expense records stay the truth. They are only added, never changed. If the quick table is ever wrong, calculate it again from the records."],
       metrics: { complexity: 'O(1)', reconciled: 'balanced', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3263,11 +2921,8 @@ const lldSplitwise = lesson(
     {
       short: 'Naive N²',
       chapter: 'problem',
-      title: 'All-pairs pairwise IOUs tangle into O(n²) wasted transfers',
-      body: [
-        'Tracking raw pairwise debts lets cycles accumulate: Alice owes Bob $40, Bob owes Carol $40, and Carol owes Alice $40. Naive settle-up shows <b>3 transfers moving $120</b> when everybody’s net position is literally <b>$0</b>.',
-        'Across 20 travelers, pairwise edges explode up to 190 messy transfers.',
-      ],
+      title: "Separate debts create useless payments",
+      body: ["Alice owes Bob $40, Bob owes Carol $40, and Carol owes Alice $40. Paying each debt moves $120 in 3 payments. Yet everyone's result is <b>$0</b>.", "With 20 travellers, up to 190 separate debts are possible."],
       metrics: { complexity: 'O(n²)', reconciled: 'balanced', defectEsc: 'low', quality: 'dirty' },
       scene: {
         entities: {
@@ -3286,12 +2941,9 @@ const lldSplitwise = lesson(
     {
       short: 'Graph + heaps',
       chapter: 'solution',
-      title: 'Net-balance Min/Max heaps collapse O(n²) to ≤ n−1 transfers',
-      body: [
-        'Treat expenses as a weighted directed graph, then ignore edge history by collapsing each user to one net score: <code>net[u] = totalPaid − totalOwed</code> (always <b>∑ net[u] === 0</b>).',
-        'Push negative balances into a <b>debtor min-heap</b> and positives into a <b>creditor max-heap</b>. Match extremes with <code>amt = min(|d|, c)</code> — zeroing one user per step in <code>O(n log n)</code>.',
-      ],
-      changes: ['+ Net-balance reduction (∑=0)', '+ Min/Max heap greedy matcher'],
+      title: "Use one net balance for each person",
+      body: ["Forget who owes whom. For each person, take <b>paid minus owed</b>. All these balances add to zero.", "Put debtors in one heap and creditors in another. Match the largest debtor with the largest creditor, and pay the smaller amount. Each payment finishes at least one person. So n people need at most n−1 payments."],
+      changes: ["+ One net balance for each person","+ Two heaps that match the largest amounts"],
       metrics: { complexity: 'O(n log n)', reconciled: 'exact', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3313,11 +2965,8 @@ const lldSplitwise = lesson(
     {
       short: '4-person walk',
       chapter: 'technique',
-      title: 'Worked 4-person trace: 6 edges shrink to 2 payments',
-      body: [
-        'Suppose net balances after a weekend trip are: <b>Alice +$90</b>, <b>Bob −$50</b>, <b>Carol −$40</b>, <b>Dave $0</b> (check: <code>90 − 50 − 40 + 0 = 0</code>). Dave drops out immediately.',
-        'Step 1: Bob pays Alice <b>$50</b> (Alice now +$40). Step 2: Carol pays Alice <b>$40</b>. Everyone hits $0 in <b>2 transfers</b>.',
-      ],
+      title: "Four friends settle with two payments",
+      body: ["After a weekend, Alice is owed $90. Bob owes $50, Carol owes $40 and Dave owes $0. The total is zero.", "Dave needs nothing. Bob pays Alice $50, and Alice is still owed $40. Carol pays Alice $40. All balances are zero after <b>2 payments</b>."],
       metrics: { complexity: 'O(n log n)', reconciled: '0.00', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3336,11 +2985,8 @@ const lldSplitwise = lesson(
     {
       short: 'NP-hard',
       chapter: 'tradeoff',
-      title: 'Greedy gives ≤ n−1; absolute minimum is NP-hard',
-      body: [
-        'Smart follow-up fact: greedy does <i>not</i> always find the absolute fewest transfers. Exact minimization requires partitioning balances into the maximum number of zero-sum subsets — an <b>NP-hard</b> problem (equivalent to subset-sum partitioning).',
-        'Use greedy as the default; run exact backtracking/DP only for small groups (<code>n ≤ 15</code>).',
-      ],
+      title: "The fewest payments is a hard problem",
+      body: ["The matching method gives few payments, but not always the very fewest. Finding the minimum means splitting people into as many groups with sum zero as possible.", "No known fast method does this; it is <span class=\"term\">NP-hard</span>. Use the simple method, and search all options only for small groups, up to 15."],
       metrics: { complexity: 'O(n log n)', reconciled: 'exact', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3359,10 +3005,8 @@ const lldSplitwise = lesson(
     {
       short: 'Concurrency',
       chapter: 'tradeoff',
-      title: 'Idempotent settle-up and optimistic locking prevent double pay',
-      body: [
-        'If a user double-taps “Settle Up” while a roommate adds dinner, naive writes record two payments or lose the update. Require a client <b><code>idempotencyKey</code></b> unique constraint on settlements, and wrap expense + balance-cache updates inside one DB transaction with optimistic group version checks.',
-      ],
+      title: "A double tap must not pay twice",
+      body: ["Bob taps \"Settle up\" twice. At the same time, Carol adds a dinner. A careless app records two payments or loses the dinner.", "The app sends a <b>unique key</b> with each payment, and the database refuses a repeat. Update expense and balances in one transaction, and check the group's version number."],
       metrics: { complexity: 'O(1)', reconciled: 'exact', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3380,11 +3024,8 @@ const lldSplitwise = lesson(
     {
       short: 'Audit & delete',
       chapter: 'technique',
-      title: 'Never hard-DELETE expenses — append reversals & FX snapshots',
-      body: [
-        'Deleting an expense erases financial history and breaks disputes. Use <b>soft deletes via compensating reversal entries</b>: editing v1 appends a reversal of v1 plus a new v2. Store original currency plus FX rate snapshot at expense time.',
-        'Scope simplification per group unless users explicitly opt into cross-group netting.',
-      ],
+      title: "Never delete an expense, correct it",
+      body: ["Bob deletes an old expense, and now nobody can explain the totals. Instead, add a record that <b>cancels it</b>, then a new correct one.", "Store the original currency and the exchange rate of that day. Combine debts inside one group only, unless users ask for more."],
       metrics: { complexity: 'O(1)', reconciled: 'balanced', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3399,10 +3040,8 @@ const lldSplitwise = lesson(
     {
       short: 'Class layout',
       chapter: 'technique',
-      title: 'Clean Splitwise class layout for your whiteboard',
-      body: [
-        'Keep the domain boundary razor sharp: <code>ExpenseService</code> orchestrates validation, persistence, and projection; <code>SplitStrategy</code> validates shares in cents; <code>DebtSimplifier</code> stays a pure stateless graph function you can unit-test in ten lines.',
-      ],
+      title: "Keep each class to one job",
+      body: ["One service checks input, saves and updates the totals. The split classes check shares in cents.", "The class that simplifies debts takes balances and returns payments. It touches no database, so a test of it needs <b>only a few lines</b>."],
       metrics: { complexity: 'O(n log n)', reconciled: 'exact', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {
@@ -3423,11 +3062,8 @@ const lldSplitwise = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'All four LLD classics share one reusable engineering DNA',
-      body: [
-        'Across <b>Parking Lot</b>, <b>Elevator</b>, <b>LRU/LFU Cache</b>, and <b>Splitwise</b>, every great design follows the same rhythm: clarify invariants, name crisp domain objects, pick the right <code>O(1)/O(log n)</code> structure, isolate change behind Strategy/State, and guard concurrency explicitly.',
-        'You have completed Track 2: OOP, LLD & Software Craft.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Whole cents.</b> Every expense balances, and records are only added.</li><li><b>Net balances.</b> Match debtors and creditors for at most n−1 payments.</li><li><b>Safe updates.</b> Use a unique key and one transaction.</li></ul>", "Use this ledger design wherever people share money. For two people and a few bills, a simple list is enough."],
       metrics: { complexity: 'O(n log n)', reconciled: '0.00', defectEsc: '0', quality: 'verified' },
       scene: {
         entities: {

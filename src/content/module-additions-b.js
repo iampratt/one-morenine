@@ -11,7 +11,7 @@ export const ADDITIONS_B_LESSONS = {
     title: 'Design a Distributed Cache',
     summary: 'A key-value cache that spans many servers: what to evict, where each key lives, and what happens when a server or a popular key fails you.',
     minutes: 7,
-    level: 'advanced',
+    level: "advanced",
     metrics: ['p95', 'hitRate', 'dbLoad'],
     legend: [['req', 'read'], ['write', 'write / copy'], ['kill', 'delete key']],
     goals: [
@@ -78,7 +78,7 @@ export const ADDITIONS_B_LESSONS = {
     title: 'Design Nearby Places Search',
     summary: 'Find the closest cafés among 200 million places: why two range filters are slow, how map cells fix it, and what happens at a cell edge.',
     minutes: 6,
-    level: 'intermediate',
+    level: "intermediate",
     metrics: ['p95', 'nearbyScanned'],
     legend: [['req', 'search'], ['write', 'index update']],
     goals: [
@@ -145,7 +145,7 @@ export const ADDITIONS_B_LESSONS = {
     title: 'Design an Online Auction',
     summary: 'Many people bid on one item in the last second: one order for bids, live prices for watchers, and one winner that you can prove.',
     minutes: 7,
-    level: 'advanced',
+    level: "advanced",
     metrics: ['auctionWrong', 'auctionPush'],
     legend: [['write', 'bid'], ['slow', 'client retry'], ['msg', 'price event'], ['push', 'live price'], ['req', 'request']],
     goals: [
@@ -212,7 +212,7 @@ export const ADDITIONS_B_LESSONS = {
     title: 'Design a Job Scheduler',
     summary: 'Run 100 million jobs a day on time: find what is due, give each run to one worker at a time, and stay correct when workers die.',
     minutes: 7,
-    level: 'advanced',
+    level: "advanced",
     metrics: ['jobLag', 'jobDup', 'lost'],
     legend: [['write', 'create / update'], ['req', 'find / claim'], ['slow', 'retry'], ['poison', 'gave up']],
     goals: [
@@ -279,7 +279,7 @@ export const ADDITIONS_B_LESSONS = {
     title: 'Design an Ad Click Aggregator',
     summary: 'Count 10 billion clicks a day and rank the top ads: event time, late and repeated events, exact or approximate counts, and the recount that billing trusts.',
     minutes: 7,
-    level: 'advanced',
+    level: "advanced",
     metrics: ['clickAge', 'clickError'],
     legend: [['write', 'write'], ['msg', 'click event'], ['slow', 'resent click']],
     goals: [

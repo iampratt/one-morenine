@@ -10,9 +10,9 @@ import { block, db, crowd, device, zone, queue, ghost, panel, link, lesson } fro
 const llmFundamentals = lesson(
   'llm-fundamentals',
   'How LLMs Work: Tokens, Attention & Limits',
-  'From next-token prediction and BPE traps to self-attention, sampling, hallucinations, and test-time reasoning — the mental model every AI engineer needs.',
+  "Understand how a language model writes text, why it can be wrong, and how to use it safely.",
   6,
-  'beginner',
+  "beginner",
   ['ttft', 'halluc', 'contextPct', 'costPer1k'],
   [
     ['req', 'input token'],
@@ -22,21 +22,18 @@ const llmFundamentals = lesson(
     ['heavy', 'reasoning pass'],
   ],
   [
-    { text: 'Next-token prediction and BPE tokenization cost traps', step: 1 },
-    { text: 'Embeddings, Q/K/V self-attention, and causal masking', step: 3 },
-    { text: 'Context window limits, sampling, and why hallucinations occur', step: 7 },
-    { text: 'Parametric vs external memory and test-time reasoning', step: 9 },
-    { text: 'Designing API contracts around non-deterministic outputs', step: 10 },
+    { text: "Guessing the next word piece, and why some text costs more", step: 1 },
+    { text: "How the model links words to each other", step: 3 },
+    { text: "Limits of memory, random choice and false answers", step: 7 },
+    { text: "Fixed knowledge, live facts and models that think first", step: 9 },
+    { text: "Building systems around answers that can change", step: 10 },
   ],
   [
     {
       short: 'Next token',
       chapter: 'setup',
-      title: 'An LLM is a conditional probability machine over tokens',
-      body: [
-        'Strip away the magic and a large language model does one job: given a sequence of <span class="term">tokens</span>, output a probability distribution over the next token in its vocabulary, pick one, append it, and repeat.',
-        'Remarkably, compressing the internet enough to predict the next token well forces the network to learn grammar, code structure, and reasoning patterns.',
-      ],
+      title: "A model guesses the next piece of text",
+      body: ["A support agent asks a chat tool, \"What colour is the sky?\" It answers one piece at a time.", "The model reads the pieces so far and gives a chance to each possible next piece. It picks one, adds it and repeats. A piece is called a <span class=\"term\">token</span>. To guess well, the model learns grammar, code and reasoning patterns."],
       metrics: { ttft: 180, halluc: 'low', contextPct: 12, costPer1k: '$0.30' },
       scene: {
         entities: {
@@ -63,14 +60,11 @@ const llmFundamentals = lesson(
     {
       short: 'BPE tokens',
       chapter: 'problem',
-      title: 'Models never see characters — BPE creates hidden cost traps',
-      body: [
-        '<span class="term">Byte-Pair Encoding (BPE)</span> splits text into frequent subword chunks. Common English words take one token, while rare identifiers, JSON syntax, multi-digit numbers, and non-English scripts shatter into 2–5× more tokens.',
-        'That breaks naive math, slows letter counting, and quietly inflates both latency and API bills for global users.',
-      ],
+      title: "Text is cut into pieces, not letters",
+      body: ["The model does not see letters. A method called <span class=\"term\">Byte-Pair Encoding</span> cuts text into common pieces.", "A common English word is often one token. Rare names, JSON and non-English scripts need 2 to 5 times more. This makes counting letters and doing math harder, and costs more money."],
       callout: {
         kind: 'warn',
-        text: 'A Hindi or Arabic prompt can consume 3–4× as many tokens — and cost 3–4× more — than equivalent English.',
+        text: "A Hindi or Arabic prompt can cost 3–4 times as much as the same English text.",
       },
       metrics: { ttft: 310, halluc: 'medium', contextPct: 38, costPer1k: '$1.20' },
       scene: {
@@ -95,11 +89,8 @@ const llmFundamentals = lesson(
     {
       short: 'Embeddings',
       chapter: 'technique',
-      title: 'Token IDs map into geometry where meaning is direction',
-      body: [
-        'Each integer token ID indexes a learned lookup table, returning a dense vector of thousands of floats called an <span class="term">embedding</span>. Inside that space, semantic similarity becomes geometric proximity measured by <b>cosine similarity</b>.',
-        'Words used in similar contexts naturally cluster together, giving downstream layers a rich starting coordinate for every token.',
-      ],
+      title: "Each token becomes a list of numbers",
+      body: ["A computer cannot compare words by their spelling. So each token is swapped for a long list of numbers, thousands of them. This list is an <span class=\"term\">embedding</span>.", "Words used in similar ways get similar lists. The model measures how close two lists are. This gives it a first idea of meaning."],
       metrics: { ttft: 190, halluc: 'low', contextPct: 18, costPer1k: '$0.30' },
       scene: {
         entities: {
@@ -120,11 +111,8 @@ const llmFundamentals = lesson(
     {
       short: 'Attention',
       chapter: 'technique',
-      title: 'Self-attention lets each token pull context via Q, K, and V',
-      body: [
-        'In every layer, each token projects three vectors: a <b>Query</b> (what I need), a <b>Key</b> (what I contain), and a <b>Value</b> (what I share). Dot-products between Q and K score relevance across earlier tokens.',
-        'Softmax turns those scores into weights that blend the Value vectors — resolving pronouns like “it” across long sentences.',
-      ],
+      title: "Each word looks back at earlier words",
+      body: ["The agent writes, \"The dog did not cross the road because it was tired.\" What is \"it\"?", "Each token makes three lists: what it needs (<b>Query</b>), what it offers as a label (<b>Key</b>) and what it shares (<b>Value</b>). Queries are compared with the Keys of earlier tokens. Good matches pass on more of their Value. This is <span class=\"term\">self-attention</span>."],
       metrics: { ttft: 220, halluc: 'low', contextPct: 24, costPer1k: '$0.35' },
       scene: {
         entities: {
@@ -147,11 +135,8 @@ const llmFundamentals = lesson(
     {
       short: 'Causal mask',
       chapter: 'technique',
-      title: 'Causal masks block future peeks; positions tag order',
-      body: [
-        'During generation, token 7 cannot read token 8. A <span class="term">causal mask</span> sets upper-triangle attention scores to negative infinity so each position attends only to itself and earlier tokens.',
-        'Because attention is otherwise order-blind, rotary encodings (<b>RoPE</b>) rotate Q and K vectors by position, though accuracy degrades past trained lengths.',
-      ],
+      title: "No looking ahead, and order matters",
+      body: ["While writing word 7, the model must not see word 8. So a rule blocks each token from later ones. It is called a <span class=\"term\">causal mask</span>.", "Attention alone ignores word order. So a method called <b>RoPE</b> adds the position of each token. Texts longer than those seen in training work less well."],
       metrics: { ttft: 230, halluc: 'low', contextPct: 30, costPer1k: '$0.35' },
       scene: {
         entities: {
@@ -171,14 +156,11 @@ const llmFundamentals = lesson(
     {
       short: 'Context cliff',
       chapter: 'problem',
-      title: 'Advertised context window ≠ reliable effective memory',
-      body: [
-        'A model may accept 200k or 1M tokens without throwing an error, yet <span class="term">effective attention</span> weakens sharply as noise piles up. Facts buried in the middle of huge transcripts are missed far more often than lines near the start or end.',
-        'Treat the context window like expensive RAM, not a dumping ground for entire repositories.',
-      ],
+      title: "A big window is not a good memory",
+      body: ["The <b>context window</b> is how much text the model accepts at once, such as 200k or 1M tokens. The model may accept it all, yet miss facts.", "Facts in the middle of a huge text are missed far more often than facts near the start or end. So send only what matters."],
       callout: {
         kind: 'insight',
-        text: 'Doubling context size raises cost and latency while often lowering needle-in-a-haystack recall.',
+        text: "Twice the text costs more and takes longer, and often finds facts less well.",
       },
       metrics: { ttft: 1450, halluc: 'medium', contextPct: 92, costPer1k: '$6.40' },
       scene: {
@@ -200,11 +182,8 @@ const llmFundamentals = lesson(
     {
       short: 'Sampling',
       chapter: 'technique',
-      title: 'Temperature and top-p control randomness at decode time',
-      body: [
-        'Raw model outputs are logits. <b>Temperature</b> scales how sharp or flat those probabilities become: <code>0</code> picks the top token greedily, while higher values elevate surprising choices. Some newer hosted models do not let you set this.',
-        '<b>Top-p (nucleus)</b> sampling trims the long tail to the smallest set of tokens summing to probability <i>p</i>, preventing bizarre low-odds words.',
-      ],
+      title: "Two settings control how random answers are",
+      body: ["The model gives each next token a chance. <b>Temperature</b> changes how bold the choice is. At <code>0</code>, it takes the most likely token. Higher values allow surprising ones. Some newer hosted models do not let you set this.", "<b>Top-p</b> keeps only the most likely tokens, until their chances add up to <i>p</i>."],
       metrics: { ttft: 200, halluc: 'low', contextPct: 24, costPer1k: '$0.35' },
       scene: {
         entities: {
@@ -225,11 +204,8 @@ const llmFundamentals = lesson(
     {
       short: 'Hallucination',
       chapter: 'problem',
-      title: 'Hallucinations happen because plausibility beats truth',
-      body: [
-        'LLMs have no built-in truth table or “I don’t know” register. When an obscure question sits outside training density, next-token prediction still outputs the <b>most fluent-sounding continuation</b> — fake citations, invented flags, or confident math errors.',
-        'Training rewards helpful-looking answers, so models guess smoothly instead of stopping unless explicitly grounded and evaluated.',
-      ],
+      title: "A fluent answer can be false",
+      body: ["The agent asks about a rare product setting. The model has little data about it. It still writes the answer that sounds most natural, such as a setting that does not exist.", "Such a made-up answer is called a <span class=\"term\">hallucination</span>. The model has no list of true facts. Training rewards helpful answers, so it guesses. Give it sources, and test it."],
       metrics: { ttft: 220, halluc: 'high', contextPct: 25, costPer1k: '$0.40' },
       scene: {
         entities: {
@@ -250,11 +226,8 @@ const llmFundamentals = lesson(
     {
       short: 'Memory split',
       chapter: 'tradeoff',
-      title: 'Separate frozen parametric knowledge from live external memory',
-      body: [
-        'Weights freeze at the <span class="term">knowledge cutoff</span> — great for language, coding idioms, and reasoning, terrible for yesterday’s stock price or private tickets. Editing weights to absorb daily facts is slow and brittle.',
-        'Put stable skill in the weights and volatile, auditable truth in <b>external retrieval or tool calls</b> injected at inference time.',
-      ],
+      title: "Learned knowledge is frozen at a date",
+      body: ["The model learned from data up to a date, the <span class=\"term\">knowledge cutoff</span>. It knows language and coding well. It does not know yesterday's price or your private tickets.", "Changing the model for each new fact is slow and fragile. So keep changing facts outside. Search for them, or call a tool, and put the result into the prompt."],
       metrics: { ttft: 290, halluc: 'low', contextPct: 32, costPer1k: '$0.48' },
       scene: {
         entities: {
@@ -275,11 +248,8 @@ const llmFundamentals = lesson(
     {
       short: 'Test-time',
       chapter: 'technique',
-      title: 'Reasoning models trade extra output tokens for harder accuracy',
-      body: [
-        'Standard models answer in a single forward stream — great for summaries, fragile for multi-step debugging or proofs. <span class="term">Reasoning models</span> spend <b>test-time compute</b> generating hidden chain-of-thought drafts, backtracking, and self-checking before replying.',
-        'You trade higher TTFT and token spend for dramatic gains on hard logic, planning, and code synthesis.',
-      ],
+      title: "Some models think before they answer",
+      body: ["A normal model writes its answer straight away. That works for a summary, but not for a hard bug.", "A <span class=\"term\">reasoning model</span> first writes hidden draft thoughts and checks them. It answers later and uses more tokens. In return, it does much better on logic, planning and code."],
       metrics: { ttft: 1650, halluc: 'low', contextPct: 48, costPer1k: '$3.80' },
       scene: {
         entities: {
@@ -303,11 +273,8 @@ const llmFundamentals = lesson(
     {
       short: 'API contract',
       chapter: 'tradeoff',
-      title: 'Non-determinism changes how backend engineers write contracts',
-      body: [
-        'Traditional RPCs return identical bytes for identical inputs. Even with greedy decoding, GPU floating-point batching, MoE routing, and silent provider updates cause slight output drift.',
-        'Treat model calls like unreliable external dependencies: enforce <b>schema validation, retries, fallbacks, timeouts</b>, and continuous eval suites rather than brittle string assertions.',
-      ],
+      title: "The same question can give different answers",
+      body: ["A normal service returns the same result for the same input. A model may not, even at temperature 0. Hardware math and provider updates cause small changes.", "So treat the model like an outside service that can fail. Check the answer's format, retry, set a time limit and have a backup. Test answers regularly. Do not compare exact text."],
       metrics: { ttft: 240, halluc: 'low', contextPct: 28, costPer1k: '$0.42' },
       scene: {
         entities: {
@@ -328,11 +295,8 @@ const llmFundamentals = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'The LLM mental model in one picture',
-      body: [
-        'LLMs tokenize text via BPE, route meaning with Q/K/V causal attention, sample probabilistically, and hallucinate when guessing outside training data. Keep volatile facts external, spend thinking tokens selectively, and guard every non-deterministic call.',
-        'Next: what happens inside the GPU when those tokens stream in <b>KV Cache & Prefill/Decode Physics</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Pieces and chances.</b> The model splits text into tokens and guesses the next one.</li><li><b>Fluent is not true.</b> Give it current facts from outside, and check what it says.</li><li><b>Answers vary.</b> Check the format, retry and test, as with an unreliable service.</li></ul>", "Use this picture whenever you build with a model. For exact math or lookups, ordinary code is better."],
       metrics: { ttft: 240, halluc: 'low', contextPct: 28, costPer1k: '$0.42' },
       scene: {
         entities: {
@@ -363,9 +327,9 @@ const llmFundamentals = lesson(
 const llmInference = lesson(
   'llm-inference',
   'KV Cache & Prefill/Decode Physics',
-  'Why generating one token at a time flips GPU bottlenecks upside down — exact KV cache math, GQA/MQA, roofline physics, batching, and offload.',
+  "Know why a model reads prompts fast but writes slowly, and how much memory each chat needs.",
   6,
-  'intermediate',
+  "advanced",
   ['ttft', 'tps', 'gpuUtil', 'vram'],
   [
     ['req', 'prompt'],
@@ -375,21 +339,18 @@ const llmInference = lesson(
     ['mine', 'KV HBM read/write'],
   ],
   [
-    { text: 'TTFT vs ITL/TPOT and the naive O(n²) recompute trap', step: 2 },
-    { text: 'Exact KV cache VRAM formula and GQA/MQA savings', step: 4 },
-    { text: 'Prefill (compute-bound) vs decode (memory-bandwidth bound)', step: 6 },
-    { text: 'H100 roofline math and why batching multiplies throughput', step: 8 },
-    { text: 'Context-length latency cliffs and KV eviction/offload', step: 10 },
+    { text: "Waiting for the first word, the word speed, and repeated work", step: 2 },
+    { text: "How much memory saved attention data needs, and how to shrink it", step: 4 },
+    { text: "Reading the prompt is limited by math, writing by memory", step: 6 },
+    { text: "Speed limits of one chip, and serving many users together", step: 8 },
+    { text: "Slowdowns from long texts, and moving cold data out", step: 10 },
   ],
   [
     {
       short: 'One token',
       chapter: 'setup',
-      title: 'A prompt goes in — tokens trickle out sequentially',
-      body: [
-        'Unlike a REST API that computes one JSON payload and finishes, an autoregressive LLM emits <span class="term">one token at a time</span>. Token 42 cannot begin until token 41 finishes and feeds back into the model.',
-        'That sequential dependency forces every request through two distinct phases: reading the prompt once, then looping for each output token.',
-      ],
+      title: "A model writes one word piece at a time",
+      body: ["A user asks a chatbot a question. A normal web service computes the whole reply and finishes. A language model writes <span class=\"term\">one token at a time</span>.", "Token 42 cannot start until token 41 is done and fed back in. So each request has two parts: read the prompt once, then loop for each new token."],
       metrics: { ttft: 320, tps: 45, gpuUtil: 28, vram: '4 GB' },
       scene: {
         entities: {
@@ -567,11 +528,8 @@ const llmInference = lesson(
     {
       short: 'Two phases',
       chapter: 'insight',
-      title: 'Prefill is compute-bound; decode is memory-bandwidth bound',
-      body: [
-        'During <b>prefill</b>, the GPU multiplies all prompt tokens simultaneously as big matrix-matrix ops (GEMMs), saturating tensor cores quickly. During <b>decode</b>, each stream runs a single-token vector-matrix multiply (GEMV).',
-        'Every output token drags the entire model’s weights from HBM just to perform a handful of FLOPs per byte read.',
-      ],
+      title: "Reading is limited by math, writing by memory",
+      body: ["Reading the prompt handles all its tokens together. The chip's math units stay busy. This part is called <span class=\"term\">prefill</span>.", "Writing handles one new token for each chat. For it, the chip reads the whole model from memory, but does little math with each byte. This part is called <b>decode</b>. It is limited by memory speed."],
       metrics: { ttft: 320, tps: 24, gpuUtil: 34, vram: '140 GB wts' },
       scene: {
         entities: {
@@ -592,11 +550,8 @@ const llmInference = lesson(
     {
       short: 'Roofline',
       chapter: 'technique',
-      title: 'H100 roofline math explains the hard single-user speed cap',
-      body: [
-        'An H100 delivers ~989 TFLOPS FP16 and <b>3.35 TB/s</b> HBM bandwidth — a ridge point near 295 FLOPs/byte. Single-user decode sits far below that ridge at ~1–2 FLOPs/byte.',
-        'If one such chip could hold the 140 GB of FP16 70B weights, dividing <code>3,350 / 140</code> caps one stream around <b>~24 tokens/s</b> — pure memory physics.',
-      ],
+      title: "One chip has a hard speed limit",
+      body: ["An H100 chip does about 989 trillion calculations per second and reads <b>3.35 TB</b> per second. To use all its math, a task needs about 295 calculations for each byte. Writing for one user needs only about 1–2.", "Suppose one chip held a 70B model of 140 GB. Then <code>3,350 / 140</code> allows only about <b>24 tokens per second</b>."],
       metrics: { ttft: 280, tps: 24, gpuUtil: 12, vram: '140 GB' },
       scene: {
         entities: {
@@ -702,11 +657,8 @@ const llmInference = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Serving physics at a glance',
-      body: [
-        'KV caching kills O(n²) recompute, GQA shrinks memory 8×, prefill saturates FLOPs while decode saturates HBM bandwidth, batching amortizes weight reads, and tiered offloading prevents long-context stalls.',
-        'Next: scaling those physics across production fleets in <b>PagedAttention & Disaggregated GPU</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Save the past.</b> A cache of earlier tokens avoids repeated work, but uses much memory.</li><li><b>Memory speed limits writing.</b> Serving many users together shares each read of the model.</li><li><b>Long texts hurt.</b> Share memory between key heads, and move idle data out.</li></ul>", "Use this to size servers that run models yourself. If you call a provider's API, know the two delays."],
       metrics: { ttft: 340, tps: 1750, gpuUtil: 81, vram: '70 + 52 GB' },
       scene: {
         entities: {
@@ -736,9 +688,9 @@ const llmInference = lesson(
 const llmServingScale = lesson(
   'llm-serving-scale',
   'PagedAttention & Disaggregated GPU',
-  'Inside vLLM and SGLang: continuous batching, chunked prefill, PagedAttention, RadixAttention prefix trees, FP8/AWQ, speculative decoding, and P/D disaggregation.',
+  "Serve a language model to many users at once without wasting graphics memory.",
   7,
-  'advanced',
+  "advanced",
   ['ttft', 'tps', 'gpuUtil', 'vram'],
   [
     ['req', 'incoming prompt'],
@@ -748,21 +700,18 @@ const llmServingScale = lesson(
     ['slow', 'bubble / OOM'],
   ],
   [
-    { text: 'Continuous batching and chunked prefill protecting ITL', step: 2 },
-    { text: 'PagedAttention virtual-memory KV blocks (<4% waste)', step: 4 },
-    { text: 'Radix Tree / RadixAttention prefix caching for shared prompts', step: 5 },
-    { text: 'Quantization (FP8/AWQ/Marlin) and speculative decoding', step: 7 },
-    { text: 'Tensor vs pipeline parallelism and disaggregated P/D pools', step: 9 },
+    { text: "Swapping requests in a batch, and cutting long prompts into pieces", step: 2 },
+    { text: "Giving memory in small blocks to stop waste", step: 4 },
+    { text: "Sharing saved data for prompts that start the same", step: 5 },
+    { text: "Smaller numbers in the model, and guessing ahead", step: 7 },
+    { text: "Splitting a model across chips, and separating reading from writing", step: 9 },
   ],
   [
     {
       short: 'Static batch',
       chapter: 'problem',
-      title: 'Static batching wastes slots on idle finished replies',
-      body: [
-        'One user asks for a yes/no (2 tokens) while another requests an essay (900 tokens). Static batching locks the entire batch until the longest reply finishes — leaving fast slots emitting empty padding for 898 steps.',
-        'Throughput collapses and short questions queue behind massive essays.',
-      ],
+      title: "Short requests wait for long ones",
+      body: ["A chat service runs requests together in a group called a batch. One user asks yes or no, which needs 2 tokens. Another asks for an essay of 900 tokens.", "In a fixed batch, everyone stays until the longest reply ends. The short slot sits empty for 898 steps. New questions wait behind the essay."],
       metrics: { ttft: 1480, tps: 190, gpuUtil: 38, vram: 'VRAM full' },
       scene: {
         entities: {
@@ -783,12 +732,9 @@ const llmServingScale = lesson(
     {
       short: 'Continuous',
       chapter: 'solution',
-      title: 'Continuous batching swaps requests at every token step',
-      body: [
-        'Orca, vLLM, and SGLang schedule at the <b>iteration level</b>. The instant a chat emits its end-of-sequence token, the scheduler evicts its slot and injects a waiting prompt on the very next forward pass.',
-        'Idle bubbles vanish and GPU utilization climbs sharply under spiky chat loads.',
-      ],
-      changes: ['+ Iteration-level scheduler', '~ No waiting for longest answer'],
+      title: "Swap requests after every token",
+      body: ["So do not wait for the whole group. Tools such as Orca, vLLM and SGLang decide after <b>each token step</b>.", "When one answer ends, its place goes at once to a waiting request. This is <span class=\"term\">continuous batching</span>. The chip stays busy."],
+      changes: ["+ Iteration-level scheduler","~ No waiting for longest answer"],
       metrics: { ttft: 310, tps: 710, gpuUtil: 86, vram: '58 GB' },
       scene: {
         entities: {
@@ -808,11 +754,8 @@ const llmServingScale = lesson(
     {
       short: 'Chunk prefill',
       chapter: 'technique',
-      title: 'Chunked prefill slices huge prompts to protect ITL',
-      body: [
-        'When a 16k-token RAG prompt enters a continuous batch, running it all at once stalls active decoding streams for hundreds of milliseconds.',
-        '<span class="term">Chunked prefill</span> cuts long prompts into fixed 512–2,048-token pieces mixed with decode tokens each step — bounding ITL jitter while keeping tensor cores busy.',
-      ],
+      title: "Cut long prompts into pieces",
+      body: ["A prompt of 16k tokens joins the batch. Reading it in one step pauses all other answers for hundreds of milliseconds.", "So read it in pieces of 512 to 2,048 tokens. Each step mixes one piece with the next tokens of other answers. Other users see smooth text. This is <span class=\"term\">chunked prefill</span>."],
       metrics: { ttft: 340, tps: 760, gpuUtil: 89, vram: '58 GB' },
       scene: {
         entities: {
@@ -836,11 +779,8 @@ const llmServingScale = lesson(
     {
       short: 'Fragmentation',
       chapter: 'problem',
-      title: 'Contiguous KV pre-allocation wastes 60% of VRAM and OOMs',
-      body: [
-        'Because final reply length is unknown upfront, naive engines reserve one contiguous max-length buffer (say 8k tokens) per chat. Internal slack, external gaps, and over-reservation waste <b>over 60% of HBM</b>.',
-        'You hit OOM errors long before real tokens actually fill the GPU.',
-      ],
+      title: "Reserving space in advance wastes memory",
+      body: ["The server saves data about each earlier token, called the <b>KV cache</b>. Nobody knows how long an answer will be.", "A simple system reserves one large space for the longest answer, such as 8k tokens, for each chat. Much of it stays empty. Over <b>60% of the memory</b> is wasted, and the chip runs out early."],
       metrics: { ttft: 920, tps: 380, gpuUtil: 44, vram: 'OOM (60% slack)' },
       scene: {
         entities: {
@@ -860,12 +800,9 @@ const llmServingScale = lesson(
     {
       short: 'Paged KV',
       chapter: 'solution',
-      title: 'PagedAttention brings OS virtual memory to KV blocks',
-      body: [
-        'Just like OS paging maps virtual addresses to scattered RAM frames, <span class="term">PagedAttention</span> slices KV cache into fixed physical blocks (typically 16 tokens each) tracked by a per-request block table.',
-        'Blocks allocate on demand as tokens arrive — slashing KV memory waste from 60% down to <b>under 4%</b>.',
-      ],
-      changes: ['+ Logical→physical KV block table', '~ Waste drops 60% → <4%'],
+      title: "Give memory in small blocks",
+      body: ["Operating systems give programs memory in small pages, which may sit anywhere. Do the same here. Cut the cache into blocks, typically of 16 tokens.", "A table notes where each chat's blocks are. A chat gets a new block only when needed. This is <span class=\"term\">PagedAttention</span>. Waste falls from 60% to <b>under 4%</b>."],
+      changes: ["+ Logical→physical KV block table","~ Waste drops 60% → <4%"],
       metrics: { ttft: 240, tps: 890, gpuUtil: 90, vram: '54 GB (96% fit)' },
       scene: {
         entities: {
@@ -886,14 +823,11 @@ const llmServingScale = lesson(
     {
       short: 'Radix tree',
       chapter: 'technique',
-      title: 'RadixAttention shares KV prefixes across requests via a tree',
-      body: [
-        'Hundreds of chats and agent turns share identical system prompts, tool schemas, or RAG docs. SGLang’s <span class="term">RadixAttention</span> indexes cached KV blocks inside an <b>LRU radix tree</b> keyed by token sequences.',
-        'New queries walk the longest matching prefix, reuse those read-only KV blocks instantly, and evict cold leaves automatically.',
-      ],
+      title: "Share the common start of prompts",
+      body: ["Hundreds of chats start with the same instructions and documents. Why compute them again for each?", "Keep the finished blocks in a tree, arranged by their tokens. A new request follows the longest matching start and reuses those blocks. Old unused blocks are removed. SGLang calls this <span class=\"term\">RadixAttention</span>."],
       callout: {
         kind: 'insight',
-        text: 'Prefix caching turns turn 8 of an agent loop from a full re-prefill into just the newest delta.',
+        text: "In an agent loop, a later turn then computes only the new part.",
       },
       metrics: { ttft: 95, tps: 940, gpuUtil: 87, vram: '49 GB' },
       scene: {
@@ -924,11 +858,8 @@ const llmServingScale = lesson(
     {
       short: 'Quantization',
       chapter: 'technique',
-      title: 'FP8 and INT4 weights plus Marlin kernels speed up decode',
-      body: [
-        'Shrinking weights cuts HBM traffic proportionally. <b>FP8</b> runs natively on H100/B200 tensor cores with tiny quality loss; <b>AWQ / INT4</b> protects salient outlier channels to fit 70B models onto a single 48–80 GB GPU.',
-        'Fused dequantization kernels like <b>Marlin</b> unpack INT4 on the fly inside registers so compute never stalls.',
-      ],
+      title: "Store the model with smaller numbers",
+      body: ["A large model is slow partly because its numbers must be read from memory. Smaller numbers mean less to read. This is called <span class=\"term\">quantization</span>.", "<b>FP8</b> uses 8 bits and loses little quality on chips such as H100. <b>INT4</b> methods such as <b>AWQ</b> let a 70B model fit on one GPU of 48–80 GB. Special code, such as <b>Marlin</b>, unpacks the numbers fast."],
       metrics: { ttft: 110, tps: 1320, gpuUtil: 88, vram: '38 GB' },
       scene: {
         entities: {
@@ -949,11 +880,8 @@ const llmServingScale = lesson(
     {
       short: 'Speculative',
       chapter: 'technique',
-      title: 'Speculative decoding drafts fast and verifies in parallel',
-      body: [
-        'A tiny draft model (or EAGLE/MTP head) guesses 4–5 upcoming tokens quickly. The large target model checks all 5 in <b>one parallel forward pass</b> — reading its giant weights just once.',
-        'Exact rejection sampling guarantees an <b>identical output distribution</b> while delivering <b>1.5–3× speedups</b> on code, JSON, and grounded edits.',
-      ],
+      title: "Let a small model guess first",
+      body: ["A large model reads all its weights to write one token. Can it check several at once?", "A small draft model guesses 4 or 5 tokens. The large model checks them in <b>one pass</b>. A strict rule keeps the same range of answers as before. This is <span class=\"term\">speculative decoding</span>. On code and JSON it is 1.5 to 3 times faster."],
       metrics: { ttft: 115, tps: 1650, gpuUtil: 92, vram: '44 GB' },
       scene: {
         entities: {
@@ -974,11 +902,8 @@ const llmServingScale = lesson(
     {
       short: 'TP vs PP',
       chapter: 'tradeoff',
-      title: 'Choose tensor parallelism inside a node, replicas across nodes',
-      body: [
-        '<span class="term">Tensor parallelism (TP)</span> splits each layer’s matrices across NVLink-linked GPUs, firing two all-reduces per layer to shrink latency. <span class="term">Pipeline parallelism (PP)</span> splits whole layers across nodes — lower bandwidth, higher microbatch latency.',
-        'Rule of thumb: use TP only inside fast NVLink domains, and scale out horizontally with data-parallel replicas.',
-      ],
+      title: "Split a layer only over fast links",
+      body: ["A model may be too big or slow for one chip. You can split each layer across GPUs. This is <span class=\"term\">tensor parallelism</span>. The chips must talk twice per layer.", "Or give each machine some whole layers, which needs less network but adds delay. Split layers only over very fast links. Otherwise, add full copies."],
       metrics: { ttft: 130, tps: 2400, gpuUtil: 86, vram: '320 GB' },
       scene: {
         entities: {
@@ -1002,11 +927,8 @@ const llmServingScale = lesson(
     {
       short: 'Disaggregate',
       chapter: 'solution',
-      title: 'Disaggregate prefill and decode pools with fast KV transfer',
-      body: [
-        'Prefill wants massive FLOPs; decode wants smooth low-jitter HBM bandwidth. <span class="term">Disaggregated P/D serving</span> separates them into independent GPU pools.',
-        'After prefill finishes, engines stream finished KV pages over RDMA/NVLink using layers like <b>NIXL or Mooncake</b> directly into a decode pool — stopping long prompts from freezing live chat.',
-      ],
+      title: "Use separate chips for reading and writing",
+      body: ["Reading a long prompt needs much math. Writing needs steady memory speed. On one chip, a long prompt disturbs live chats.", "So use two groups of GPUs. One reads prompts, and sends the finished cache over a fast link to the other, which writes. This is <span class=\"term\">disaggregated serving</span>."],
       metrics: { ttft: 120, tps: 2850, gpuUtil: 90, vram: '320 GB' },
       scene: {
         entities: {
@@ -1032,11 +954,8 @@ const llmServingScale = lesson(
     {
       short: 'Autoscale',
       chapter: 'technique',
-      title: 'Tune gpu-memory-utilization and scale on KV pressure, not CPU',
-      body: [
-        'In vLLM, set <code>--gpu-memory-utilization</code> (typically <b>0.85–0.92</b>) to hand remaining HBM after weights and CUDA graphs straight to PagedAttention blocks.',
-        'Autoscale on <b>KV cache utilization, running queue depth, and TTFT/ITL SLOs</b> — Kubernetes host CPU stays flat even while GPUs melt.',
-      ],
+      title: "Add servers by cache pressure, not by CPU",
+      body: ["The team's automatic scaling watches the computer's main processor. It stays quiet while the GPUs are full.", "Watch the cache use, the waiting queue and the response times. In vLLM, <code>--gpu-memory-utilization</code>, typically <b>0.85–0.92</b>, sets how much memory it may use. What remains after the model goes to the cache blocks."],
       metrics: { ttft: 115, tps: 2900, gpuUtil: 88, vram: '90% target' },
       scene: {
         entities: {
@@ -1057,11 +976,8 @@ const llmServingScale = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Modern GPU serving stack end to end',
-      body: [
-        'Production inference pairs continuous batching and chunked prefill with PagedAttention blocks, RadixAttention prefix reuse, FP8/INT4 quantization, speculative decoding, and disaggregated prefill/decode pools scaled on KV pressure.',
-        'Next: keeping token bills under control in <b>Model Routing & Token FinOps</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Keep the batch full.</b> Swap finished requests out, and cut long prompts into pieces.</li><li><b>Save memory.</b> Use small cache blocks, share common starts and use smaller numbers.</li><li><b>Scale on the right signal.</b> Watch cache use and the queue, not the CPU.</li></ul>", "Use this when you run models yourself for many users. With a provider's API, the provider does this work."],
       metrics: { ttft: 115, tps: 2900, gpuUtil: 88, vram: '90% target' },
       scene: {
         entities: {
@@ -1092,9 +1008,9 @@ const llmServingScale = lesson(
 const aiRoutingEconomics = lesson(
   'ai-routing-economics',
   'Model Routing & Token FinOps',
-  'Stop burning margin on frontier models for trivial tickets — cascading, prompt-cache economics, batch APIs, budgets, quotas, and shadow evals.',
+  "Cut the bill for language models without making answers worse for users.",
   6,
-  'intermediate',
+  "intermediate",
   ['tokCost', 'costPer1k', 'ttft', 'cacheHit'],
   [
     ['req', 'cheap route'],
@@ -1104,21 +1020,18 @@ const aiRoutingEconomics = lesson(
     ['write', 'async batch'],
   ],
   [
-    { text: 'Input vs output cost asymmetry and cost-per-solved-task', step: 2 },
-    { text: 'Model cascading and routing small-first with frontier fallback', step: 3 },
-    { text: 'Prompt caching prefix stability and 50%-off batch APIs', step: 5 },
-    { text: 'Context trimming, reasoning budgets, and semantic cache traps', step: 8 },
-    { text: 'Per-tenant token quotas, circuit breakers, and shadow evals', step: 10 },
+    { text: "Why output costs more, and counting cost per solved task", step: 2 },
+    { text: "Trying a small model first, then a large one", step: 3 },
+    { text: "Reusing prompt starts and sending slow jobs in bulk", step: 5 },
+    { text: "Shorter context, thinking limits and risks of saved answers", step: 8 },
+    { text: "Limits per customer, spending stops and silent tests", step: 10 },
   ],
   [
     {
       short: 'Frontier burn',
       chapter: 'problem',
-      title: 'Sending 100% of traffic to frontier models destroys margin',
-      body: [
-        'In real apps, 70–80% of calls are simple classification, extraction, formatting, or FAQ lookups. Routing every request to your largest flagship model pays <b>10–40× too much</b> and adds needless latency.',
-        'At scale, unchecked LLM spend quietly flips SaaS gross margins negative.',
-      ],
+      title: "Every request goes to the biggest model",
+      body: ["A company's support app sends every request to its largest, most expensive model. The bill grows each month.", "Yet 70–80% of the calls are easy: sorting, pulling out fields, formatting or common questions. For them, the company pays <b>10–40 times too much</b> and waits longer. At scale, this can turn profit into loss."],
       metrics: { tokCost: '$0.55', costPer1k: '$28.00', ttft: 980, cacheHit: 0 },
       scene: {
         entities: {
@@ -1332,14 +1245,11 @@ const aiRoutingEconomics = lesson(
     {
       short: 'Cache caveats',
       chapter: 'tradeoff',
-      title: 'Semantic response caches save pennies — and leak wrong answers',
-      body: [
-        'Reusing answers when query embeddings score high cosine similarity looks clever until “refund for <b>2024</b>” matches “refund for <b>2025</b>” or “can I <b>delete</b> X?” hits “can I <b>view</b> X?”.',
-        'Reuse only when IDs, numbers, dates and “not” match exactly and similarity passes a tested threshold. Scope by <b>tenant and ACL group</b>, bypass mutable queries, and set short TTLs.',
-      ],
+      title: "A saved answer can be the wrong answer",
+      body: ["Someone saves answers and reuses them for similar questions. But \"refund for <b>2024</b>\" looks like \"refund for <b>2025</b>\". \"Can I <b>delete</b> X?\" looks like \"can I <b>view</b> X?\".", "Reuse only when ids, numbers, dates and \"not\" match exactly, and similarity passes a tested limit. Keep answers separate by customer and access group. Skip questions about changing data, and expire answers soon."],
       callout: {
         kind: 'warn',
-        text: 'Never cache personalized, time-sensitive, or negated answers solely on loose embedding similarity.',
+        text: "Never reuse personal or time-bound answers only because the wording is close.",
       },
       metrics: { tokCost: '$0.01', costPer1k: '$0.38', ttft: 110, cacheHit: 78 },
       scene: {
@@ -1419,11 +1329,8 @@ const aiRoutingEconomics = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'The token FinOps control plane',
-      body: [
-        'Measure cost-per-solved-task, watch 5–6× output pricing, route easy traffic to small models, pin cacheable prefixes, batch offline jobs, cap tool bloat and reasoning effort, enforce per-tenant token budgets, and validate upgrades in shadow mode.',
-        'Next: when prompting hits its ceiling, shape weights directly in <b>SFT, LoRA, DPO, GRPO & Data</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Count solved tasks.</b> Divide all spending, retries included, by the tasks that succeed.</li><li><b>Use less of the expensive.</b> Route easy work to small models, reuse prompt starts, and trim text.</li><li><b>Set limits.</b> Cap tokens per customer, and test a cheaper model silently first.</li></ul>", "Use this when model bills matter or grow fast. For a few hundred calls, keep it simple."],
       metrics: { tokCost: '$0.01', costPer1k: '$0.32', ttft: 110, cacheHit: 80 },
       scene: {
         entities: {
@@ -1452,9 +1359,9 @@ const aiRoutingEconomics = lesson(
 const postTrainingFinetuning = lesson(
   'post-training-finetuning',
   'SFT, LoRA, DPO, GRPO & Data',
-  'Modern post-training from first principles — when to fine-tune vs RAG, LoRA/QLoRA math, RLHF vs DPO vs GRPO, synthetic distillation, data hygiene, and multi-LoRA serving.',
+  "Decide when to train a model further, and do it at low cost without breaking it.",
   7,
-  'advanced',
+  "advanced",
   ['ftQuality', 'vram', 'costPer1k', 'halluc'],
   [
     ['write', 'training data'],
@@ -1464,21 +1371,18 @@ const postTrainingFinetuning = lesson(
     ['poison', 'forgetting / rot'],
   ],
   [
-    { text: 'Prompt vs RAG vs fine-tuning decision matrix', step: 0 },
-    { text: 'SFT catastrophic forgetting, LoRA math (<1%), and QLoRA', step: 2 },
-    { text: 'RLHF/PPO vs DPO vs GRPO for verifiable reasoning', step: 6 },
-    { text: 'Distillation, data quality hygiene, and deduplication', step: 8 },
-    { text: 'Serving multi-LoRA adapters and regression eval gates', step: 10 },
+    { text: "Choosing between a better prompt, search and more training", step: 0 },
+    { text: "Training on examples, and training only small add-on parts", step: 2 },
+    { text: "Three ways to teach the model which answer is better", step: 6 },
+    { text: "Copying a large model into a small one, and clean data", step: 8 },
+    { text: "Serving many add-ons and testing before release", step: 10 },
   ],
   [
     {
       short: 'When to tune',
       chapter: 'setup',
-      title: 'Prompt for speed, RAG for facts, fine-tune for behavior',
-      body: [
-        'Fine-tuning is terrible for injecting rapidly changing facts — it still hallucinates and lags behind updates. Use <b>RAG</b> for fresh private knowledge.',
-        'Reach for <span class="term">fine-tuning</span> when you need consistent tone, strict format, niche domain skill, or a distilled small model matching a frontier model at 10× lower cost.',
-      ],
+      title: "Pick the cheapest fix that works",
+      body: ["A company's support bot gives wrong policy facts and writes in an uneven style. Should the team train the model?", "First try a better prompt. For new or private facts, search documents and add them, called <b>RAG</b>. Use <span class=\"term\">fine-tuning</span> for steady tone, strict format or a special skill. It can also make a small model that costs 10 times less."],
       metrics: { ftQuality: 74, vram: '80 GB', costPer1k: '$8.00', halluc: 'medium' },
       scene: {
         entities: {
@@ -1508,11 +1412,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'SFT & forget',
       chapter: 'technique',
-      title: 'SFT teaches input→output pairs — but risks catastrophic forgetting',
-      body: [
-        '<span class="term">Supervised Fine-Tuning (SFT)</span> trains on curated <code>(prompt, ideal_response)</code> pairs with cross-entropy loss, shifting a raw base model into an instruction follower.',
-        'Updating 100% of weights aggressively overfits narrow datasets and causes <b>catastrophic forgetting</b> — wiping out general coding or reasoning skills learned during pretraining.',
-      ],
+      title: "Training on examples can erase old skills",
+      body: ["The team collects pairs of a question and an ideal answer. The model learns to copy them. This is <span class=\"term\">supervised fine-tuning</span>.", "If all weights change hard on a narrow set, the model may forget general skills, such as coding. This loss is called <b>catastrophic forgetting</b>."],
       metrics: { ftQuality: 81, vram: 'VRAM full', costPer1k: '$2.40', halluc: 'medium' },
       scene: {
         entities: {
@@ -1533,11 +1434,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'LoRA math',
       chapter: 'solution',
-      title: 'LoRA freezes the base and trains tiny low-rank A × B adapters',
-      body: [
-        'Fine-tuning updates turn out to be surprisingly low-rank. <span class="term">LoRA</span> freezes weight matrix <code>W</code> and attaches two tiny matrices <code>A (d×r)</code> and <code>B (r×d)</code> where rank <code>r = 8–64</code>.',
-        'At <code>d = 4096, r = 16</code>, LoRA trains <b>0.78%</b> of the matrix — shrinking optimizer states dramatically and merging cleanly at zero inference cost.',
-      ],
+      title: "Train only two small tables",
+      body: ["Changes from fine-tuning are simpler than they look. So keep the original weights frozen. Add two small tables of numbers, <code>A</code> and <code>B</code>, and train only them.", "This is <span class=\"term\">LoRA</span>. Their size is set by a number called the rank, often 8 to 64. With rank 16 on a table of size 4096, you train only <b>0.78%</b> as many numbers."],
       metrics: { ftQuality: 82, vram: '32 GB', costPer1k: '$1.80', halluc: 'low' },
       scene: {
         entities: {
@@ -1574,11 +1472,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'QLoRA',
       chapter: 'technique',
-      title: 'QLoRA stacks BF16 adapters atop a 4-bit NF4 base model',
-      body: [
-        '<span class="term">QLoRA</span> quantizes frozen base weights into 4-bit <b>NormalFloat (NF4)</b> with double quantization and paged optimizers, while running forward/backward math through BF16 LoRA adapters.',
-        'That lets teams fine-tune a 70B model on a single 48 GB GPU instead of a multi-node training cluster.',
-      ],
+      title: "Shrink the frozen model to save memory",
+      body: ["Even frozen weights must fit in memory. So store them with only 4 bits each, in a format called <b>NF4</b>. The small add-on tables stay more precise.", "This is <span class=\"term\">QLoRA</span>. A team can then fine-tune a 70B model on one GPU of 48 GB, not on a cluster."],
       metrics: { ftQuality: 81, vram: '46 GB', costPer1k: '$1.60', halluc: 'low' },
       scene: {
         entities: {
@@ -1599,11 +1494,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'RLHF & PPO',
       chapter: 'problem',
-      title: 'Classic RLHF aligns preferences — at high engineering complexity',
-      body: [
-        'SFT teaches imitation, not taste. <span class="term">RLHF</span> collects human comparisons, trains a separate <b>reward model</b>, then optimizes the policy with <b>PPO</b> constrained by a KL-divergence penalty to a frozen reference model.',
-        'Hosting four models simultaneously invites memory pain, hyperparameter fragility, and <b>reward hacking</b> (verbosity spam).',
-      ],
+      title: "Teach taste with human comparisons",
+      body: ["Examples teach imitation. They do not teach which of two answers is better. People compare answers, and a second model learns their taste. It scores new answers, and the main model improves against it.", "This is <span class=\"term\">RLHF</span>. It needs several models in memory and is fragile. The model may learn tricks, such as long answers, to get a high score."],
       metrics: { ftQuality: 86, vram: 'VRAM full', costPer1k: '$1.40', halluc: 'low' },
       scene: {
         entities: {
@@ -1625,11 +1517,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'DPO',
       chapter: 'solution',
-      title: 'DPO trains directly on preference pairs without a reward model',
-      body: [
-        '<span class="term">Direct Preference Optimization (DPO)</span> derives a closed-form loss from the RLHF objective. Given <code>(prompt, chosen, rejected)</code> triples, it boosts the log-odds of <i>chosen</i> relative to <i>rejected</i> against a frozen reference copy.',
-        'No reward model, no PPO rollouts — just stable offline optimization that teams actually ship.',
-      ],
+      title: "Learn from pairs without a scoring model",
+      body: ["Is the second model needed? Take a question, a chosen answer and a rejected answer. Train the model to prefer the chosen one, compared with a frozen copy of itself.", "This is <span class=\"term\">Direct Preference Optimization</span>, or DPO. It has no scoring model, so it is simpler and more stable."],
       metrics: { ftQuality: 87, vram: '48 GB', costPer1k: '$1.20', halluc: 'low' },
       scene: {
         entities: {
@@ -1650,14 +1539,11 @@ const postTrainingFinetuning = lesson(
     {
       short: 'GRPO',
       chapter: 'solution',
-      title: 'GRPO uses group-relative scoring for verifiable reasoning',
-      body: [
-        'For tasks with deterministic checks — unit tests, math answers, SQL execution — <span class="term">GRPO</span> (popularized by DeepSeek-R1-style training) samples a <b>group of G replies</b> per prompt and scores them relative to the group mean.',
-        'No separate value/critic network needed: above-average verified solutions get reinforced directly.',
-      ],
+      title: "Let tests score the answers",
+      body: ["For math, code or database queries, a program can check the answer. So the model writes several answers to one question. Each is scored against the group average. Better than average answers are strengthened.", "This is <span class=\"term\">GRPO</span>. No extra scoring model is needed."],
       callout: {
         kind: 'insight',
-        text: 'Whenever you can write a fast unit-test or math verifier, RL with verifiable rewards (RLVR) scales cleanly.',
+        text: "When you can write a fast test that checks the answer, this method works well.",
       },
       metrics: { ftQuality: 92, vram: '56 GB', costPer1k: '$0.95', halluc: 'low' },
       scene: {
@@ -1679,11 +1565,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'Distillation',
       chapter: 'technique',
-      title: 'Distill a frontier teacher into a fast small specialist',
-      body: [
-        'Generate high-quality traces and edge-case examples from a frontier teacher (checking terms of service), verify every output automatically, and SFT a 3B–8B student model.',
-        '<span class="term">Synthetic distillation</span> routinely captures 95%+ of teacher accuracy on narrow tasks at <b>10–20× lower latency and cost</b>.',
-      ],
+      title: "Copy a large model into a small one",
+      body: ["A large model solves the task well but costs much. Let it write examples, if its terms of use allow this. Check every answer automatically. Then train a small model on them.", "This is <span class=\"term\">distillation</span>. On narrow tasks, it often keeps 95% or more of the accuracy, at 10 to 20 times lower cost and delay."],
       metrics: { ftQuality: 91, vram: '16 GB', costPer1k: '$0.38', halluc: 'low' },
       scene: {
         entities: {
@@ -1704,11 +1587,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'Data hygiene',
       chapter: 'insight',
-      title: 'Data quality crushes raw example count every single time',
-      body: [
-        'A clean 2,000-example dataset beats 200,000 noisy scraped chats. Run <b>exact & MinHash deduplication</b>, strip broken tool JSON, normalize chat templates identically to inference, and check for <b>eval contamination</b>.',
-        'One formatting bug between train and serve ruins an entire run.',
-      ],
+      title: "Clean data beats more data",
+      body: ["2,000 clean examples beat 200,000 noisy chats. Remove copies and near copies, and broken tool output. Format chats exactly as they will be in use.", "Make sure no test question is in the training data. This fault is called <b>eval contamination</b>. It makes test results look better than they are."],
       metrics: { ftQuality: 93, vram: '16 GB', costPer1k: '$0.36', halluc: 'rare' },
       scene: {
         entities: {
@@ -1729,11 +1609,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'Multi-LoRA',
       chapter: 'technique',
-      title: 'Serve dozens of customer LoRA adapters atop one base model',
-      body: [
-        'Deploying 50 full fine-tuned copies wastes 50× VRAM. Engines like vLLM and LoRAX keep <b>one shared frozen base</b> in HBM and swap lightweight megabyte-scale <span class="term">LoRA adapters</span> per request inside the same continuous batch.',
-        'Per-tenant customization stays cheap and fast.',
-      ],
+      title: "One base model serves many add-ons",
+      body: ["50 customers each want their own style. 50 full models would use 50 times the memory.", "Keep <b>one frozen base model</b> in memory. Load each customer's small add-on, a few megabytes, for their requests. Tools such as vLLM and LoRAX can mix these requests in one batch."],
       metrics: { ftQuality: 93, vram: '22 GB (50 LoRAs)', costPer1k: '$0.34', halluc: 'rare' },
       scene: {
         entities: {
@@ -1757,11 +1634,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'Eval gates',
       chapter: 'tradeoff',
-      title: 'Gate every checkpoint against both target wins and base regressions',
-      body: [
-        'Fine-tuning that boosts invoice extraction from 72% to 94% can quietly break refusal safety or multi-turn coding. Compare every checkpoint side-by-side against the <b>untuned base</b> across target evals, general capability, and safety suites.',
-        'Promote weights only when net regressions stay inside budget.',
-      ],
+      title: "Test what got worse, not only what got better",
+      body: ["Training raises invoice reading from 72% to 94%. It can also quietly weaken safety or coding.", "Compare each new version with the <b>untrained base model</b> on the target tasks, general skills and safety. Release it only when the losses stay within a limit that you set."],
       metrics: { ftQuality: 93, vram: '22 GB', costPer1k: '$0.34', halluc: 'rare' },
       scene: {
         entities: {
@@ -1785,11 +1659,8 @@ const postTrainingFinetuning = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'The post-training lifecycle',
-      body: [
-        'Tune only after prompting and RAG plateau. Curate spotless, decontaminated data; adapt cheaply with LoRA/QLoRA; align preferences with DPO or verifiable reasoning with GRPO; distill small specialists; serve multi-LoRA batches; and gate every checkpoint against regressions.',
-        'Next module: putting models to work with <b>Context Engineering & JSON Schemas</b>.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Try cheap fixes first.</b> Improve the prompt, then add search for facts, then train.</li><li><b>Train small and clean.</b> Use small add-ons and carefully checked examples without copies.</li><li><b>Guard old skills.</b> Compare every new version with the base model before release.</li></ul>", "Use fine-tuning for style, format or a narrow skill. Do not use it to teach facts that change often."],
       metrics: { ftQuality: 93, vram: '22 GB', costPer1k: '$0.34', halluc: 'rare' },
       scene: {
         entities: {

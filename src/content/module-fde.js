@@ -35,28 +35,25 @@ export const FDE_LESSONS = {
   "fde-discovery": {
     id: "fde-discovery",
     title: "Scoping Ambiguous Problems",
-    summary: "Uncover the real bottleneck in 60 minutes, dodge the wishlist trap, catch Day-1 data traps, and lock a crisp 1-page Day-1 memo.",
+    summary: "How to find a customer's real problem, agree on one measure of success, and choose a small first piece to build.",
     minutes: 5,
     level: "beginner",
     metrics: ["timeToDemo","rework","quality","errors"],
     legend: [["req","workflow"],["res","high-leverage fix"],["slow","bottleneck"],["poison","scope creep"],["ping","validation"]],
     goals: [
-      {"text":"Spot why building the wishlist fails in the field","step":0},
-      {"text":"Shadow the actual workflow before writing code","step":1},
-      {"text":"Write a 1-page memo: one metric, inputs & non-goals","step":2},
-      {"text":"Catch hidden exception branches & silent data traps","step":6},
-      {"text":"Pick a high-leverage wedge and lock a Day-1 memo","step":10},
+      {"text":"Why building the requested list often fails","step":0},
+      {"text":"How to watch the real work before writing code","step":1},
+      {"text":"How to write one page with one measure, inputs and limits","step":2},
+      {"text":"How to find rare cases and bad data early","step":6},
+      {"text":"How to choose a small first piece and agree in writing","step":10},
     ],
     steps: [
       {
         short: "Wishlist trap",
         chapter: "problem",
-        title: "Building what they asked for — instead of what hurts",
-        body: [
-          "Buyers ask for <i>“an AI agent syncing 6 systems.”</i> Months later nobody opens it — the real pain was missing invoices stuck in one spreadsheet.",
-          "Executive requests arrive disguised as solutions. Translate them back into measurable pain first.",
-        ],
-        callout: {"kind":"warn","text":"Never sprint from kickoff straight to your IDE. Unverified assumptions multiply rework 10×."},
+        title: "The requested feature misses the real problem",
+        body: ["A manager at a supplier asks you for an AI assistant that connects 6 systems. You build it for months. Nobody opens it.", "The real trouble was missing invoices, stuck in one spreadsheet. The manager asked for a <b>solution</b> and never described the <b>problem</b>."],
+        callout: {"kind":"warn","text":"Do not start coding right after the first meeting. A wrong guess causes much extra work later."},
         metrics: {"timeToDemo":"3 months","rework":"massive","quality":"unused","errors":0},
         scene: {
           entities: {
@@ -76,11 +73,9 @@ export const FDE_LESSONS = {
       {
         short: "Shadow first",
         chapter: "solution",
-        title: "Watch the workflow end-to-end and circle the red box",
-        body: [
-          "Shadow an operator for 30 minutes before coding. Sketch every tab switch and handoff, circle the <b>one step</b> burning hours or revenue, and ignore the rest for v1.",
-        ],
-        callout: {"kind":"tip","text":"Ask: 1) What breaks if we do nothing? 2) Show me the last time. 3) What number proves v1 worked?"},
+        title: "Watch one worker do the whole job",
+        body: ["How do you find the real problem? Sit with the person who does the work, called an <b>operator</b>. Watch for 30 minutes.", "Draw each step and each change of screen. Circle the one step that costs the most time or money. This slow step is the <span class=\"term\">bottleneck</span>. Ignore the other steps in your first version."],
+        callout: {"kind":"tip","text":"Ask: what breaks if we do nothing? Show me the last time. Which number proves success?"},
         changes: ["+ Operator shadowing","+ Bottleneck heatmap"],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"focused","errors":0},
         scene: {
@@ -102,12 +97,9 @@ export const FDE_LESSONS = {
       {
         short: "1-page spec",
         chapter: "solution",
-        title: "Agree on ONE metric, data sources, and explicit non-goals",
-        body: [
-          "Before writing code, circulate a 1-page memo: <b>Problem</b>, <b>Success metric</b>, <b>Inputs</b>, <b>Architecture</b>, and <b>Explicit non-goals</b>.",
-          "Written alignment turns Week-2 scope arguments into quick checks against one shared page.",
-        ],
-        callout: {"kind":"insight","text":"45 minutes on a 1-page spec saves 4 weeks debating “I thought v1 included ERP writeback.”"},
+        title: "Agree on one page before you write code",
+        body: ["Two weeks later, the manager says, \"I thought you would update our main system too.\" Who is right?", "Write one page first: the problem, one success number, the input data and a simple design. Add what you will <b>not</b> build. These are the <span class=\"term\">non-goals</span>. Send the page to everyone."],
+        callout: {"kind":"insight","text":"45 minutes on this page can save 4 weeks of argument."},
         changes: ["+ 1-page contract","+ Explicit v1 non-goals"],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"verified","errors":0},
         scene: {
@@ -129,12 +121,8 @@ export const FDE_LESSONS = {
       {
         short: "Stakeholders",
         chapter: "technique",
-        title: "Map the four people who decide whether you survive",
-        body: [
-          "Enterprise pilots die on stakeholder blind spots: the <b>buyer</b> wants ROI, <b>operators</b> want fewer clicks, and <b>IT/InfoSec</b> wants zero risk.",
-          "Map each stakeholder’s win condition and veto power on Day 1.",
-          "Write down each stakeholder’s approval gate early — learning in Week 6 that InfoSec requires a separate review kills momentum.",
-        ],
+        title: "Learn who can stop your project",
+        body: ["The buyer wants money saved. The workers want fewer clicks. The security team wants no risk. You please two, and the third stops you in week 6.", "On the first day, list each person, what they want and what they can block. These people are your <span class=\"term\">stakeholders</span>. Note early which approvals you need."],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"focused","errors":0},
         scene: {
           entities: {
@@ -161,12 +149,9 @@ export const FDE_LESSONS = {
       {
         short: "Field interviews",
         chapter: "technique",
-        title: "Ban hypotheticals — replay real tickets instead",
-        body: [
-          "Hypotheticals always earn polite yeses. Ask operators to replay their <b>last 3 real tickets</b> live and count tabs, DMs, and spreadsheets.",
-          "Capture real examples of error states and manual escalations; those become your initial acceptance test cases automatically.",
-        ],
-        callout: {"kind":"tip","text":"When an operator opens <code>MASTER_V7_FINAL.xlsx</code>, you just found the real database."},
+        title: "Ask to see real cases, not opinions",
+        body: ["You ask, \"Would this help you?\" People politely say yes. That teaches you nothing.", "Instead, ask a worker to repeat their <b>last 3 real cases</b> while you watch. Count the screens, messages and spreadsheets. Save the errors and the cases that needed a manager. They become your first <span class=\"term\">test cases</span>."],
+        callout: {"kind":"tip","text":"A file named <code>MASTER_V7_FINAL.xlsx</code> is often the real database."},
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"focused","errors":0},
         scene: {
           entities: {
@@ -190,12 +175,9 @@ export const FDE_LESSONS = {
       {
         short: "Exception tree",
         chapter: "technique",
-        title: "The “3-step workflow” always hides 5 messy branches",
-        body: [
-          "Managers describe the happy path; operators live in exceptions: missing PO, duplicate SKU, skewed scan, split shipment, email override.",
-          "Automate the top 80% cleanly and route weird edge cases to a fast human queue.",
-        ],
-        callout: {"kind":"insight","text":"The top 2 exception branches usually drive 80% of operator toil — ignore rare 1% outliers until Phase 2."},
+        title: "The simple process hides many special cases",
+        body: ["The manager says the work has 3 steps. The worker then meets a missing order number, a crooked scan or a change sent by email.", "These are <span class=\"term\">exceptions</span>, the cases outside the normal path. Automate the common 80% well. Send the strange ones to a person."],
+        callout: {"kind":"insight","text":"The 2 most common exceptions cause most of the manual work. Leave the rare ones for later."},
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"focused","errors":1},
         scene: {
           entities: {
@@ -222,11 +204,9 @@ export const FDE_LESSONS = {
       {
         short: "Data traps",
         chapter: "technique",
-        title: "Inspect 50 real rows on Day 1 to catch silent data traps",
-        body: [
-          "Inspect 50–100 real rows before quoting dates. Demo killers hide in free-text IDs (<code>ACME-1</code> vs <code>Acme Inc.</code>), mixed timezones, nulls, and undocumented enums.",
-        ],
-        callout: {"kind":"warn","text":"Sample schemas lie; production rows tell the truth."},
+        title: "Read 50 real rows on the first day",
+        body: ["The plan says each customer has one ID. The data says <code>ACME-1</code> in one place and <code>Acme Inc.</code> in another. Your demo fails.", "Before you promise a date, read 50 to 100 real rows. Look for empty values, mixed time zones and unexplained codes. This study is <span class=\"term\">data profiling</span>."],
+        callout: {"kind":"warn","text":"A sample file can look clean when the real data is not."},
         changes: ["+ Day-1 data profiling"],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"validated","errors":2},
         scene: {
@@ -250,12 +230,8 @@ export const FDE_LESSONS = {
       {
         short: "Pick the wedge",
         chapter: "solution",
-        title: "Score candidates: Pain × Frequency ÷ Integration Friction",
-        body: [
-          "Rank candidate pains by <b>Pain × Frequency ÷ Integration Friction</b>.",
-          "Pick the narrowest high-value <span class=\"term\">wedge</span> provable in under 14 days on read-only data. Earned trust unlocks writebacks in Phase 2.",
-          "Favor read-only proof-of-value first; getting write permissions into an ERP adds months of approval before trust exists.",
-        ],
+        title: "Choose a small problem that hurts often",
+        body: ["You found five problems. Which one first? Score each: how much it hurts, times how often, divided by how hard the connections are.", "Pick a narrow one that you can prove in under 14 days. This first piece is your <span class=\"term\">wedge</span>. Start by only reading data. Permission to write into their systems takes months of approvals."],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"focused","errors":0},
         scene: {
           entities: {
@@ -276,12 +252,8 @@ export const FDE_LESSONS = {
       {
         short: "One metric",
         chapter: "solution",
-        title: "Replace “make it smarter” with a before/after number",
-        body: [
-          "Replace “make it smarter” with a stopwatch metric: <b>baseline</b>, <b>target</b>, and <b>guardrail</b>.",
-          "Example: <i>“Cut triage 45 m → 5 m while holding ≥ 98% extraction accuracy on 50 audited cases.”</i>",
-          "Baseline manually with a stopwatch on 10 real tickets if analytics don’t exist — rough honest numbers beat guesses.",
-        ],
+        title: "Replace vague wishes with a measured number",
+        body: ["\"Make it smarter\" cannot be tested. \"Cut the sorting time from 45 minutes to 5\" can.", "Write the value today, the target, and a limit that must hold. The limit is a <span class=\"term\">guardrail</span>, for example at least 98% correct on 50 checked cases."], callout: { kind: 'tip', text: "No data about today? Time 10 real cases with a stopwatch." },
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"verified","errors":0},
         scene: {
           entities: {
@@ -301,12 +273,9 @@ export const FDE_LESSONS = {
       {
         short: "Non-goals wall",
         chapter: "solution",
-        title: "Protect velocity by naming what v1 will NOT do",
-        body: [
-          "Write an explicit <b>Out of Scope</b> list (writebacks, multi-region, mobile, custom SSO theme).",
-          "Frame deferred items inside a <b>Phase 2 Parking Lot</b> with clear unlock triggers.",
-        ],
-        callout: {"kind":"tip","text":"Phrase non-goals positively: “Deferred to Phase 2 once v1 hits < 5 min review time.”"},
+        title: "Write down what the first version leaves out",
+        body: ["In week 2, someone asks for a mobile app. Then for a custom sign-in page. The first version never ships.", "Write a list called <b>Out of Scope</b>. Put each item in a list for later, the <span class=\"term\">Phase 2 list</span>. Say what must happen before you start it."],
+        callout: {"kind":"tip","text":"Say \"after review takes under 5 minutes\", not just \"no\"."},
         changes: ["+ Explicit v1 boundary","+ Phase 2 parking lot"],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"verified","errors":0},
         scene: {
@@ -330,12 +299,9 @@ export const FDE_LESSONS = {
       {
         short: "Day-1 memo",
         chapter: "solution",
-        title: "Send the 1-page Day-1 memo within 24 hours",
-        body: [
-          "Send your 1-page Day-1 memo within 24 h: problem, baseline, real inputs, risks, non-goals, and Day-3 demo slot.",
-          "End with two asks: confirm the workflow and grant read-only access to 50 sample rows.",
-        ],
-        callout: {"kind":"insight","text":"If a buyer won’t share 50 rows or review 1 page, they aren’t ready for engineering yet."},
+        title: "Send a short summary within one day",
+        body: ["Memory fades, and each person remembers the meeting differently. So send the one page within a day.", "It gives the problem, today's number, the data, the risks, the non-goals and a demo date on day 3. Then ask for two things: confirm the process, and give read access to 50 rows. This note is the <span class=\"term\">Day-1 memo</span>."],
+        callout: {"kind":"insight","text":"A buyer who shares no rows and reads no page is not ready yet."},
         metrics: {"timeToDemo":"2 days","rework":"low","quality":"verified","errors":0},
         scene: {
           entities: {
@@ -354,11 +320,8 @@ export const FDE_LESSONS = {
       {
         short: "Aligned kickoff",
         chapter: "recap",
-        title: "Discovery ends when everyone signs the same small box",
-        body: [
-          "Great discovery compresses months of risk into one afternoon: aligned operators, ROI metric, profiled real data, and a tiny wedge ready to build.",
-        ],
-        callout: {"kind":"next","text":"Next: <b>Fast Vertical-Slice Prototyping</b> — ship a clickable slice on real data by Day 3."},
+        title: "Remember this",
+        body: ["<ul><li><b>Watch before you build.</b> The real problem is in the daily work, not in the request.</li><li><b>Write one page.</b> One number, the data and the non-goals, agreed by everyone.</li><li><b>Start narrow.</b> Choose a small problem that hurts often, and only read data first.</li></ul>", "Use this before any custom project for a customer. A tiny, clear bug fix needs no full discovery."],
         metrics: {"timeToDemo":"3 days","rework":"low","quality":"verified","errors":0},
         scene: {
           entities: {
@@ -386,27 +349,25 @@ export const FDE_LESSONS = {
   "vertical-slice": {
     id: "vertical-slice",
     title: "Fast Vertical-Slice Prototyping",
-    summary: "Ship working software on real messy customer data by Day 3 — hardcode the edges, keep the core real, and drive tight feedback loops.",
+    summary: "How to build a small working version on real customer data in days, and then improve it with fast feedback.",
     minutes: 5,
-    level: "beginner",
+    level: "intermediate",
     metrics: ["timeToDemo","rework","quality","errors"],
     legend: [["res","working slice"],["req","real input"],["slow","horizontal stall"],["ping","eval check"]],
     goals: [
-      {"text":"Horizontal layers (all DB, then API, then UI) hide surprises","step":0},
-      {"text":"Build a Day-3 vertical slice on real messy data","step":1},
-      {"text":"Keep the core real while mocking edges behind interfaces","step":4},
-      {"text":"Anchor quality with a 30–50 case golden eval set","step":6},
-      {"text":"Shadow live work and tighten 2–3 day loops","step":8},
+      {"text":"Why building one layer at a time hides problems","step":0},
+      {"text":"How to build a working path on real data by day 3","step":1},
+      {"text":"How to keep the hard part real and simplify the rest","step":4},
+      {"text":"How checked examples protect quality","step":6},
+      {"text":"How to compare with daily work and learn every few days","step":8},
     ],
     steps: [
       {
         short: "Big bang",
         chapter: "problem",
-        title: "Six weeks of building with nothing clickable",
-        body: [
-          "Horizontal building polishes Terraform, migrations, and SSO for weeks before anyone sees one real output — hiding fatal data flaws until Week 5.",
-        ],
-        callout: {"kind":"warn","text":"Busy backend scaffolding feels safe, yet hides whether your solution actually works on customer reality."},
+        title: "Six weeks of work and nothing to click",
+        body: ["A team builds an invoice reader for a customer. First they finish the whole database, then the server code, then the screens. They also set up sign-in.", "After weeks, nobody has seen one real result. In week 5, they learn that the customer's scanned files are unreadable."],
+        callout: {"kind":"warn","text":"Busy background work feels safe. It does not show whether your idea works on the customer's data."},
         metrics: {"timeToDemo":"2 months","rework":"massive","quality":"untested","errors":0},
         scene: {
           entities: {
@@ -688,12 +649,8 @@ export const FDE_LESSONS = {
       {
         short: "Ready to harden",
         chapter: "recap",
-        title: "When users ask for it on Monday, earn production rails",
-        body: [
-          "When operators say <i>“don’t turn this off”</i> and golden evals hold steady, freeze scope and swap stubs for production reliability rails.",
-          "Freeze the acceptance metric before hardening begins so scope creep cannot sneak back in while building reliability rails.",
-        ],
-        callout: {"kind":"next","text":"Next: <b>Prototype → Production Checklist</b> — timeouts, auth, OTel, and backups."},
+        title: "Remember this",
+        body: ["<ul><li><b>One real path first.</b> Send real data through the core to a simple screen within days.</li><li><b>Fake only the edges.</b> Keep the hard part real, and check it on fixed examples.</li><li><b>Show it early.</b> Compare it with daily work and let the workers try it.</li></ul>", "Use this to test a risky idea quickly. When users trust it, add timeouts, sign-in and backups before real use."],
         metrics: {"timeToDemo":"2 days","rework":"low","quality":"verified","errors":0},
         scene: {
           entities: {
@@ -715,27 +672,25 @@ export const FDE_LESSONS = {
   "production-hardening": {
     id: "production-hardening",
     title: "Prototype → Production Checklist",
-    summary: "Turn a Friday demo into Monday-proof software with timeouts, jittered retries, idempotency, auth, DLQs, OTel traces, backups, flags, and 3× load tests.",
+    summary: "How to turn a working demo into software that survives slow services, repeated requests, failures and heavy traffic.",
     minutes: 6,
     level: "intermediate",
     metrics: ["avail","mttr","errors","secReview"],
     legend: [["req","live traffic"],["write","telemetry / backup"],["slow","retry / DLQ"],["poison","demo crash"],["res","protected flow"]],
     goals: [
-      {"text":"See why happy-path demos fail on Monday traffic","step":0},
-      {"text":"Apply all 6 core reliability & security rails","step":1},
-      {"text":"Add timeouts, jittered retries, idempotency & breakers","step":2},
-      {"text":"Instrument OTel traces, SLO burn alerts & backups","step":8},
-      {"text":"Pass a 3× peak load test before calling it ready","step":11},
+      {"text":"Why a good demo can fail with real traffic","step":0},
+      {"text":"The six basic protections to add before launch","step":1},
+      {"text":"How to limit waiting, retry safely and stop calling dead services","step":2},
+      {"text":"How to record requests, raise useful alerts and keep backups","step":8},
+      {"text":"How to test with three times the busiest traffic","step":11},
     ],
     steps: [
       {
         short: "Fragile demo",
         chapter: "problem",
-        title: "Why happy-path demos explode on Monday traffic",
-        body: [
-          "Demos thrive on 3 small files and office Wi-Fi. Production throws 50 MB PDFs, 60-second vendor hangs, duplicate webhooks, and zero logs.",
-        ],
-        callout: {"kind":"warn","text":"Treat “works on Friday demo” as step 50%, never done. Production reliability is what protects renewals."},
+        title: "A good demo fails on a busy Monday",
+        body: ["Your demo read 3 small files on office Wi-Fi, and the customer loved it.", "On Monday, workers upload 50 MB files. A supplier's service hangs for 60 seconds. Some messages arrive twice. The app stops, and you have no logs to show why."],
+        callout: {"kind":"warn","text":"A demo that works is about half of the job. Customers renew when it keeps working."},
         metrics: {"avail":92,"mttr":"4 hours","errors":11,"secReview":"blocked"},
         scene: {
           entities: {
@@ -753,10 +708,8 @@ export const FDE_LESSONS = {
       {
         short: "Six rails",
         chapter: "solution",
-        title: "Wrap the core with the 6 boring launch essentials",
-        body: [
-          "Tick six boring rails before launch: <b>1)</b> timeouts, jittered retries & idempotency; <b>2)</b> AuthN/AuthZ & rate limits; <b>3)</b> validation & DLQs; <b>4)</b> OTel & SLO alerts; <b>5)</b> tested backups; <b>6)</b> feature flags & rollback.",
-        ],
+        title: "Add six basic protections before launch",
+        body: ["The demo only handles the good case. Before launch, add the parts that handle the bad ones. Keep the main program and put these <b>around</b> it:", "timeouts and safe retries, sign-in and limits, input checks, records and alerts, tested backups, and switches to go back. This list is your <span class=\"term\">launch checklist</span>."],
         changes: ["+ Auth + rate limits","+ Timeouts + retries + idem","+ Traces + backup + flags"],
         metrics: {"avail":99.95,"mttr":"5 min","errors":0.05,"secReview":"approved"},
         scene: {
@@ -782,11 +735,8 @@ export const FDE_LESSONS = {
       {
         short: "Timeouts",
         chapter: "technique",
-        title: "Rail 1a: Every outbound call gets an explicit deadline",
-        body: [
-          "One hung dependency without a timeout pins every thread. Set explicit <b>connect</b> (2 s) and <b>read</b> (8 s) timeouts on HTTP, DB, and LLM clients, propagating remaining deadlines downstream.",
-          "Remember DB pool wait timeouts too — a saturated connection pool hangs requests even when SQL queries take 5 ms.",
-        ],
+        title: "Give every outside call a time limit",
+        body: ["A supplier's service never answers. Each request waits for it, and soon no worker is free.", "Set a <span class=\"term\">timeout</span> on every call: 2 seconds to connect and 8 seconds to read, for example. Do this for web, database and AI calls. Also limit the wait for a free database connection."], callout: { kind: 'tip', text: "A later step must get only the time that is left." },
         metrics: {"avail":99.1,"mttr":"30 min","errors":1.8,"secReview":"pending"},
         scene: {
           entities: {
@@ -807,12 +757,9 @@ export const FDE_LESSONS = {
       {
         short: "Jittered retry",
         chapter: "technique",
-        title: "Rail 1b: Exponential backoff + random jitter prevents storms",
-        body: [
-          "Retry only transient errors (<code>429/502/503</code>), cap at 2–3 attempts, and add <b>exponential backoff + random jitter</b> so 500 clients never stampede together.",
-          "Emit a retry counter metric; climbing retries warn you of upstream brownouts before hard 5xx alerts fire.",
-        ],
-        callout: {"kind":"warn","text":"3 retries × 3 nested layers = <b>4³ = 64× traffic</b> during outages. Budget retries at one layer."},
+        title: "Retry with longer and random waits",
+        body: ["A short error often goes away on a second try. But 500 clients that retry together can push a weak service down again.", "Retry only temporary errors such as <code>429</code> or <code>503</code>, at most 2–3 attempts. Wait longer each time, plus a random amount. This random part is <span class=\"term\">jitter</span>."],
+        callout: {"kind":"warn","text":"Retry in one layer only. 3 retries in 3 layers make <b>64×</b> the traffic."},
         metrics: {"avail":99.5,"mttr":"20 min","errors":0.9,"secReview":"pending"},
         scene: {
           entities: {
@@ -835,11 +782,8 @@ export const FDE_LESSONS = {
       {
         short: "Idempotency",
         chapter: "technique",
-        title: "Rail 1c: Make retries safe with Idempotency-Key",
-        body: [
-          "Webhooks duplicate and users double-tap Submit. Enforce a unique <span class=\"term\">Idempotency-Key</span> in Postgres or Redis so retries return the stored result with zero duplicate side effects.",
-          "Expire idempotency records safely (e.g., 24–72 h TTL) and claim the key with a unique insert before the side effect. Return, for example, <code>422</code> for a different payload and <code>409</code> while the first runs.",
-        ],
+        title: "Make sure a repeated request acts once",
+        body: ["A user clicks Submit twice, and two payments happen. Retries cause the same danger.", "The client sends a unique <span class=\"term\">Idempotency-Key</span>, one for each action. Save it <b>before</b> doing the work. A repeat gets the saved result. Keep keys for 24–72 hours, for example."], callout: { kind: 'tip', text: "Refuse a repeat with different content, and one that arrives while the first still runs." },
         changes: ["+ Unique Idempotency-Key"],
         metrics: {"avail":99.8,"mttr":"15 min","errors":0.2,"secReview":"pending"},
         scene: {
@@ -864,11 +808,8 @@ export const FDE_LESSONS = {
       {
         short: "Circuit breaker",
         chapter: "technique",
-        title: "Stop cascading failures with a circuit breaker",
-        body: [
-          "When a dependency fails >50% over 30 s, trip a <span class=\"term\">circuit breaker</span> OPEN to fail fast or queue async work — probing once after cool-down to recover automatically.",
-          "Expose breaker state (<code>CLOSED/OPEN/HALF-OPEN</code>) in dashboards so on-call immediately knows which vendor tripped.",
-        ],
+        title: "Stop calling a service that keeps failing",
+        body: ["More than half of the calls to a supplier fail for 30 seconds. More calls only waste time and workers.", "Stop calling for a while, and fail at once or queue the work. Then try one call to check. This switch is a <span class=\"term\">circuit breaker</span>. Show its state on a dashboard, so the on-duty engineer knows which service failed."],
         metrics: {"avail":99.85,"mttr":"12 min","errors":0.15,"secReview":"pending"},
         scene: {
           entities: {
@@ -891,11 +832,8 @@ export const FDE_LESSONS = {
       {
         short: "Auth + limits",
         chapter: "technique",
-        title: "Rail 2: Edge AuthN/AuthZ, RBAC & per-tenant rate limits",
-        body: [
-          "Swap static tokens for SSO, enforce <b>server-side RBAC</b> on every route, scope queries by <code>tenant_id</code>, and add token-bucket limits so one buggy script can’t starve neighbors.",
-          "Default deny on every new endpoint: require explicit role declarations rather than relying on forgotten middleware.",
-        ],
+        title: "Check who calls and limit how much",
+        body: ["The demo used one shared password. Anyone with it could read all data.", "Use company sign-in. On every route, the server checks the user's role and customer ID. New routes allow nobody until you name the roles. Also set a <span class=\"term\">rate limit</span>, a maximum number of requests, so one bad script cannot block others."],
         changes: ["+ SSO / RBAC middleware","+ Token-bucket limits"],
         metrics: {"avail":99.9,"mttr":"10 min","errors":0.1,"secReview":"ready"},
         scene: {
@@ -919,11 +857,8 @@ export const FDE_LESSONS = {
       {
         short: "Caps + DLQ",
         chapter: "technique",
-        title: "Rail 3: Validate inputs, cap payloads & isolate poison jobs",
-        body: [
-          "Check <code>Content-Length</code> and MIME before buffering, validate payloads with Zod/Pydantic, cap AI token/loop budgets, and route poison jobs past 3 retries into a <span class=\"term\">DLQ</span>.",
-          "Include raw input pointer, error code, and retry count on DLQ rows so ops can inspect and replay batches cleanly.",
-        ],
+        title: "Check inputs and set aside bad jobs",
+        body: ["A huge or broken file arrives. The server loads it all and crashes.", "Check the size and type before you load it. Check the fields. Set a budget for AI use. A job that still fails after 3 retries goes to a <span class=\"term\">dead-letter queue</span>, a list for later review. Save the error and a link to the input."],
         metrics: {"avail":99.92,"mttr":"8 min","errors":0.08,"secReview":"ready"},
         scene: {
           entities: {
@@ -946,12 +881,8 @@ export const FDE_LESSONS = {
       {
         short: "OTel traces",
         chapter: "technique",
-        title: "Rail 4a: Structured logs + distributed traces answer “why?” in 60s",
-        body: [
-          "Emit structured JSON logs with <code>trace_id</code>, <code>tenant_id</code>, and <code>request_id</code>, plus OTel spans across HTTP, DB, queue, and LLM hops.",
-          "Track <b>RED metrics</b>: Rate, Errors, Duration (p50/p95/p99).",
-        ],
-        callout: {"kind":"insight","text":"Propagate <code>trace_id</code> inside queue message headers too — async worker failures should stay linked to the originating HTTP request."},
+        title: "Record each request so you can explain failures",
+        body: ["A user says, \"It was slow at nine.\" Without records, you can only guess.", "Give each request an ID and write it in every log line and queue message. Record the time of each step: web, database, queue and AI. This path is a <span class=\"term\">trace</span>. Also watch request count, errors and duration."],
         changes: ["+ OpenTelemetry SDK","+ Structured JSON logs"],
         metrics: {"avail":99.95,"mttr":"5 min","errors":0.05,"secReview":"approved"},
         scene: {
@@ -977,11 +908,8 @@ export const FDE_LESSONS = {
       {
         short: "SLO alerts",
         chapter: "technique",
-        title: "Rail 4b: Page on SLO burn rate — not noisy CPU spikes",
-        body: [
-          "Skip noisy CPU pages. Set user-facing SLOs (e.g., <b>99.9%</b>, <b>p95 &lt; 1.5 s</b>), alert on burn rate, and embed a short runbook link inside every page.",
-          "Alert on symptom (users failing checkout) rather than cause (single pod CPU), preventing noisy false pages.",
-        ],
+        title: "Alert when users suffer, not when machines work",
+        body: ["A processor runs hot at night, and an engineer wakes up. No user noticed anything.", "Set a target that users feel, such as <b>99.9%</b> success. This is a <span class=\"term\">service level objective</span> (SLO). Alert when failures use up the allowed share too fast. Each alert links to short repair steps."],
         metrics: {"avail":99.95,"mttr":"5 min","errors":0.05,"secReview":"approved"},
         scene: {
           entities: {
@@ -1004,12 +932,8 @@ export const FDE_LESSONS = {
       {
         short: "Backups & flags",
         chapter: "technique",
-        title: "Rail 5 & 6: Tested backups + 2-minute feature-flag rollback",
-        body: [
-          "Untested backups are wishes — run monthly PITR restore drills into scratch DBs.",
-          "Wrap risky changes in <span class=\"term\">feature flags</span> so rollback takes 5 s instead of a 20-min rebuild.",
-          "Practice rolling back one flag during staging drills so nobody hesitates during a real incident.",
-        ],
+        title: "Test your backups and keep an off switch",
+        body: ["A backup that nobody has restored may not work. Once a month, restore one into a spare database.", "A new feature breaks in daytime. A rebuild takes 20 minutes. With a <span class=\"term\">feature flag</span>, a switch in the settings, you turn it off in 5 seconds. Practice this before you need it."],
         changes: ["+ Automated PITR backup","+ Kill-switch feature flag"],
         metrics: {"avail":99.95,"mttr":"2 min","errors":0.03,"secReview":"approved"},
         scene: {
@@ -1034,12 +958,8 @@ export const FDE_LESSONS = {
       {
         short: "3× load test",
         chapter: "recap",
-        title: "Hammer staging at 3× peak before saying “it’s ready”",
-        body: [
-          "Run a 15-min k6/Locust load test against prod-sized staging at <b>3× peak traffic</b>, plus one spike and one vendor timeout drill.",
-          "Record peak latency, DB CPU, and memory curve from the 3× test inside your launch readiness doc.",
-        ],
-        callout: {"kind":"next","text":"Next: <b>Passing Security &amp; SOC 2 Reviews</b> to clear procurement fast."},
+        title: "Remember this",
+        body: ["<ul><li><b>Never wait forever.</b> Use timeouts, limited retries, unique keys and circuit breakers.</li><li><b>See and undo.</b> Keep traces, user-based alerts, tested backups and feature flags.</li><li><b>Test before launch.</b> Load a copy with <b>3×</b> peak traffic, a spike and a supplier outage.</li></ul>", "Use this before real users depend on your app. A short private experiment does not need every item."],
         metrics: {"avail":99.95,"mttr":"5 min","errors":0.02,"secReview":"approved"},
         scene: {
           entities: {
@@ -1060,27 +980,25 @@ export const FDE_LESSONS = {
   "enterprise-security-review": {
     id: "enterprise-security-review",
     title: "Passing Security & SOC 2 Reviews",
-    summary: "Turn multi-month InfoSec blockers into 1-week approvals with a Day-1 Trust Pack, STRIDE, KMS, RLS proof, ZDR AI terms, SBOMs, and WORM audit logs.",
+    summary: "How to answer a large customer's security team with clear proof, so your sale does not wait for months.",
     minutes: 6,
     level: "intermediate",
     metrics: ["secReview","piiRisk","isolation","errors"],
     legend: [["res","encrypted / verified"],["ping","audit proof"],["slow","review stall"],["poison","threat / leak"]],
     goals: [
-      {"text":"Understand why vague answers stall InfoSec reviews","step":0},
-      {"text":"Deliver a Day-1 Trust Pack (DFD, TLS/KMS, SOC 2, SBOM)","step":1},
-      {"text":"Write append-only WORM audit logs (who/what/when)","step":2},
-      {"text":"Run STRIDE threat modeling & prove tenant isolation","step":7},
-      {"text":"Tokenize PII & honor GDPR/HIPAA retention rules","step":8},
+      {"text":"Why unclear answers stop a security review","step":0},
+      {"text":"What to hand the security team on day 1","step":1},
+      {"text":"How to keep a record of actions that nobody can change","step":2},
+      {"text":"How to find threats and prove customers stay separated","step":7},
+      {"text":"How to hide personal data and follow deletion rules","step":8},
     ],
     steps: [
       {
         short: "InfoSec wall",
         chapter: "problem",
-        title: "Great product — stalled 5 months in security review",
-        body: [
-          "CISOs reject <i>“we’re on AWS so we’re secure.”</i> Without exact proof of data flows, encryption, access, and detection, deals freeze for months.",
-        ],
-        callout: {"kind":"warn","text":"Every surprise vendor or logging SaaS discovered late restarts the entire CISO review clock."},
+        title: "A good product waits five months for approval",
+        body: ["A bank wants your product. Its security team asks where data goes, who reads it and how you notice attacks.", "You answer, \"We run on a big cloud provider, so we are secure.\" They reject that. The sale waits for months while you collect proof."],
+        callout: {"kind":"warn","text":"A tool or supplier that they discover late can start the whole review again."},
         metrics: {"secReview":"blocked","piiRisk":"unclear","isolation":"unclear","errors":0},
         scene: {
           entities: {
@@ -1098,11 +1016,8 @@ export const FDE_LESSONS = {
       {
         short: "Trust pack",
         chapter: "solution",
-        title: "Hand InfoSec a complete Trust Pack on Day 1",
-        body: [
-          "Deliver a Day-1 <b>Trust Pack</b>: Data-Flow Diagram (DFD), TLS 1.3 + AES-256 KMS specs, SOC 2 / HIPAA / GDPR matrix, pen-test summary, and SBOM.",
-          "Keep the Trust Pack versioned in one shared link updated quarterly so Sales never sends stale compliance PDFs.",
-        ],
+        title: "Give them a ready package on day 1",
+        body: ["Do not wait for each question. Send the answers first, in one place. This is your <span class=\"term\">Trust Pack</span>.", "It shows a drawing of where data flows, how you encrypt, which rules you follow and a list of software parts. Add a summary of an attack test by outside experts. Keep one link and update it every 3 months."],
         changes: ["+ Data-flow diagram (DFD)","+ SOC 2 + pen-test proof"],
         metrics: {"secReview":"approved","piiRisk":"tokenized","isolation":"strict","errors":0},
         scene: {
@@ -1123,12 +1038,9 @@ export const FDE_LESSONS = {
       {
         short: "WORM audit log",
         chapter: "solution",
-        title: "Every read, export & role change logged immutably",
-        body: [
-          "Stream <code>who, action, resource, IP, timestamp, request_id</code> to append-only <b>S3 Object Lock in compliance mode (WORM)</b> so no admin can rewrite history.",
-          "Export audit streams straight into the customer’s SIEM (Splunk, Sentinel, Datadog) when requested during procurement.",
-        ],
-        callout: {"kind":"insight","text":"Log both sensitive <b>reads</b> and admin mutations — never log passwords or raw tokens."},
+        title: "Keep records that nobody can change",
+        body: ["The customer asks, \"Who exported this file in March?\" An admin who can edit the log could hide it.", "Save who did what, to which item, from where and when. Write it to storage that only adds and never changes records. This is called <span class=\"term\">WORM</span> storage: write once, read many."],
+        callout: {"kind":"insight","text":"Record sensitive reads and admin changes. Never record passwords or tokens."},
         changes: ["+ WORM audit store"],
         metrics: {"secReview":"approved","piiRisk":"none","isolation":"strict","errors":0},
         scene: {
@@ -1150,11 +1062,8 @@ export const FDE_LESSONS = {
       {
         short: "Threat model",
         chapter: "technique",
-        title: "Run a 45-minute STRIDE review before writing IaC",
-        body: [
-          "Run a 45-min <b>STRIDE</b> review across trust boundaries: Spoofing, Tampering, Repudiation, Info Disclosure, DoS, Elevation of Privilege.",
-          "Document concrete mitigations and accepted residual risks in a 1-page sheet reviewed alongside engineering leads.",
-        ],
+        title: "Look for threats before you build",
+        body: ["Fixing a design flaw after launch is costly. So spend 45 minutes on it first.", "Check six dangers: a false identity, changed data, denied actions, leaked data, a stopped service and extra rights. This list is called <span class=\"term\">STRIDE</span>. Write one page with each defense and each risk that you accept."],
         metrics: {"secReview":"ready","piiRisk":"tokenized","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1176,12 +1085,8 @@ export const FDE_LESSONS = {
       {
         short: "Data-flow map",
         chapter: "technique",
-        title: "Draw every hop sensitive data takes — including third parties",
-        body: [
-          "Label every DFD arrow with <b>protocol</b> (TLS 1.3), <b>data class</b> (PII/PHI), <b>subprocessor</b> (LLM, email), and <b>retention</b>. Hidden vendors destroy auditor trust.",
-          "Separate production, staging, and dev diagrams clearly; proving test environments hold zero real PII closes common findings.",
-          "Include data-flow direction arrows showing whether customer sites pull from you or push inbound over TLS 1.3.",
-        ],
+        title: "Draw every place that sensitive data visits",
+        body: ["An auditor finds that your app sends text to an email service that your drawing omits. Now they doubt everything.", "Label each arrow with the protocol, the data type, the receiver and how long it keeps the data. Outside companies that handle data are <span class=\"term\">subprocessors</span>. Draw test systems separately and show that they hold no real personal data."],
         metrics: {"secReview":"ready","piiRisk":"tokenized","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1204,11 +1109,8 @@ export const FDE_LESSONS = {
       {
         short: "Encryption + KMS",
         chapter: "technique",
-        title: "TLS 1.3 in transit, AES-256 envelope encryption + CMK at rest",
-        body: [
-          "Mandate TLS 1.3 + mTLS in transit and <b>KMS envelope encryption</b> at rest, supporting <b>CMK</b> for regulated banks. Store secrets in a vault with short-lived IAM roles.",
-          "Document exact key-rotation cadence (90 d secrets, annual CMKs) and verify TLS 1.2/1.3 cipher suites with automated scans.",
-        ],
+        title: "Encrypt data while it moves and rests",
+        body: ["Data can be read on the network or from a stolen disk. So encrypt it in both places, with TLS 1.3 on the network and AES-256 in storage.", "A key service protects your data keys. Some banks want to control the main key. This is a <span class=\"term\">customer-managed key</span>. Keep secrets in a vault and change them on a schedule."],
         metrics: {"secReview":"ready","piiRisk":"masked","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1229,11 +1131,8 @@ export const FDE_LESSONS = {
       {
         short: "SSO + SCIM",
         chapter: "technique",
-        title: "Zero shared passwords — SSO + instant SCIM offboarding",
-        body: [
-          "Eliminate shared passwords with <b>SAML/OIDC SSO + MFA</b>, instant <b>SCIM</b> offboarding, least-privilege RBAC, and time-boxed break-glass access.",
-        ],
-        callout: {"kind":"insight","text":"Just-in-time break-glass access with ticket IDs and auto-expiry satisfies auditors far better than standing admin accounts."},
+        title: "Remove shared passwords and close accounts fast",
+        body: ["Five people share one admin password. One leaves, and you cannot tell who did what.", "Each person signs in through the company system with a second proof. Removed workers lose access at once. Give only needed rights. For emergencies, grant admin access that ends by itself, with a ticket number. This is <span class=\"term\">break-glass access</span>."],
         metrics: {"secReview":"approved","piiRisk":"masked","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1254,11 +1153,8 @@ export const FDE_LESSONS = {
       {
         short: "Tenant isolation",
         chapter: "technique",
-        title: "Prove mathematically that Tenant A can never read Tenant B",
-        body: [
-          "Prove cross-tenant safety at the storage layer (Postgres <b>RLS</b>, tenant-prefixed S3, or dedicated silos) backed by a CI negative test asserting <code>403 / 0 rows</code>.",
-          "Confirm backup snapshots, vector indexes, Redis keys, and LLM prompt caches obey the identical tenant boundary.",
-        ],
+        title: "Prove that one customer cannot read another",
+        body: ["The team asks, \"Can another company see our data?\" A promise is not enough.", "Enforce the separation in storage: database row rules, separate file paths or separate databases. Then add an automatic test where A asks for B's data. It must get <code>403</code> or 0 rows. Apply the same rule to backups, search and AI caches."],
         changes: ["+ Postgres RLS","+ Cross-tenant CI test"],
         metrics: {"secReview":"approved","piiRisk":"masked","isolation":"strict","errors":0},
         scene: {
@@ -1284,12 +1180,8 @@ export const FDE_LESSONS = {
       {
         short: "PII & ZDR",
         chapter: "technique",
-        title: "Tokenize PII, pin regions & enforce zero LLM retention",
-        body: [
-          "Tokenize SSNs, emails, and MRNs before logs or LLM calls. Require contractual <b>Zero Data Retention (ZDR)</b> and no-training clauses from AI subprocessors, plus regional pinning.",
-          "Record data-deletion SLAs (e.g., 30 days live + crypto-shredding backups) inside your DPA template upfront.",
-          "Map every subprocessor’s DPA, region, and retention window in a single annex table.",
-        ],
+        title: "Hide personal data before it leaves",
+        body: ["A support log holds a national ID number. An AI supplier might keep it too.", "Replace such values with stand-in codes before logging or AI calls. This is <span class=\"term\">tokenization</span>. Require by contract that AI suppliers keep nothing and do not train on your data. Write down regions and deletion times, such as 30 days."],
         metrics: {"secReview":"approved","piiRisk":"tokenized","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1313,11 +1205,8 @@ export const FDE_LESSONS = {
       {
         short: "Control matrix",
         chapter: "technique",
-        title: "Map real engineering controls to SOC 2, HIPAA & GDPR",
-        body: [
-          "Map every SOC 2, HIPAA, or GDPR control straight to verifiable artifacts (Terraform, IAM policies, WORM bucket, restore logs, BAA). Reuse the matrix across deals.",
-          "Maintain fresh evidence links (Terraform IAM, restore drill screenshots, annual access review) to cut audit prep time 80%.",
-        ],
+        title: "Link each rule to real proof",
+        body: ["An auditor asks, \"How do you know that only admins can delete?\" \"We are careful\" is not proof.", "Make a table. Each rule of SOC 2 or a privacy law points to a real item: a settings file, a restore log or a signed contract. This is a <span class=\"term\">control matrix</span>. Keep the links current and use it for every customer."],
         metrics: {"secReview":"approved","piiRisk":"tokenized","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1336,12 +1225,8 @@ export const FDE_LESSONS = {
       {
         short: "SBOM & pen test",
         chapter: "technique",
-        title: "Publish your SBOM, CI scans & annual pen-test summary",
-        body: [
-          "Automate SAST, CVE scans, image signing, and release <b>CycloneDX/SPDX SBOMs</b>. Pair with an annual third-party pen-test summary showing remediated highs/criticals.",
-          "Publish clear vulnerability disclosure timelines (e.g., Critical 48 h, High 7 d, Medium 30 d) inside the Trust Pack.",
-          "Attach clean CI badge outputs demonstrating automated secret scanning and zero committed API keys.",
-        ],
+        title: "Show your software parts and test results",
+        body: ["A new flaw appears in a common library. The customer asks, \"Do you use it?\"", "Keep a list of all parts, an <span class=\"term\">SBOM</span>, for each release. Scan code and images automatically, and sign the images. Share a yearly outside attack test with serious findings fixed. State how fast you fix flaws, such as critical ones in 48 hours."],
         metrics: {"secReview":"approved","piiRisk":"none","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1365,12 +1250,8 @@ export const FDE_LESSONS = {
       {
         short: "Fast approval",
         chapter: "recap",
-        title: "Security becomes a deal accelerator — not a bottleneck",
-        body: [
-          "Pre-answered CAIQ/SIG docs, clean DFDs, provable KMS + RLS, ZDR AI terms, SBOMs, and 7-year WORM audit logs turn security into a deal accelerator.",
-          "<b>Interview takeaway:</b> proactive security architecture eliminates sales friction and protects customer trust permanently.",
-        ],
-        callout: {"kind":"next","text":"Next: <b>Turning Custom Work into Platform</b> — escape the 12-fork graveyard."},
+        title: "Remember this",
+        body: ["<ul><li><b>Send proof early.</b> A ready Trust Pack answers most questions before they are asked.</li><li><b>Show real controls.</b> Encryption, sign-in, records and separation tests beat promises.</li><li><b>Know your data.</b> Draw every place it goes, and keep personal data hidden.</li></ul>", "Use this when you sell to companies with a security team. A small hobby app needs far less."],
         metrics: {"secReview":"approved","piiRisk":"none","isolation":"strict","errors":0},
         scene: {
           entities: {
@@ -1393,27 +1274,24 @@ export const FDE_LESSONS = {
   "platformization": {
     id: "platformization",
     title: "Turning Custom Work into Platform",
-    summary: "Escape diverging customer forks using the Rule of Three, declarative config, narrow Adapter SDKs, deployment rings, and self-service handoffs.",
+    summary: "How to turn custom work for single customers into one shared product, so each new customer is faster to add.",
     minutes: 6,
     level: "advanced",
     metrics: ["forkCount","deployTime","rework","cost"],
     legend: [["res","shared upgrade"],["write","config / contract"],["ping","health / canary"],["poison","fork bug"]],
     goals: [
-      {"text":"Avoid the bespoke customer-fork graveyard","step":0},
-      {"text":"Rule of Three: abstract on customer #3, not #1","step":1},
-      {"text":"Use declarative configs, adapter SDKs & hooks","step":3},
-      {"text":"Protect upgrades with versioning, canaries & fleet OTel","step":6},
-      {"text":"Leave clean runbooks & self-service handoff","step":10},
+      {"text":"Why a separate code copy for each customer fails","step":0},
+      {"text":"When to build a shared solution: on the third customer","step":1},
+      {"text":"How settings, adapters and hooks handle differences","step":3},
+      {"text":"How versions, stages and monitoring keep upgrades safe","step":6},
+      {"text":"How to hand over clear instructions and self-service","step":10},
     ],
     steps: [
       {
         short: "Fork hell",
         chapter: "problem",
-        title: "12 customers, 12 diverging codebases",
-        body: [
-          "Forking the repo per customer ships fast on Day 1 — and dies by Day 180. Every CVE patch gets cherry-picked 12 times while margins collapse.",
-        ],
-        callout: {"kind":"warn","text":"Forking turns software margins into consulting margins — every engineer gets trapped maintaining one-off branches."},
+        title: "Twelve customers mean twelve copies to fix",
+        body: ["Your team gives each customer its own copy of the code. Acme, Globex and a bank now differ. Such a copy is a <span class=\"term\">fork</span>.", "It was fast at first. Then a security flaw appears, and you must fix it 12 times. Engineers only maintain copies, and profit shrinks."],
         metrics: {"forkCount":"12 forks","deployTime":"days","rework":"massive","cost":48000},
         scene: {
           entities: {
@@ -1437,12 +1315,9 @@ export const FDE_LESSONS = {
       {
         short: "Rule of Three",
         chapter: "solution",
-        title: "One core engine, thin customer plugins — abstract on #3",
-        body: [
-          "Apply the <b>Rule of Three</b>: bespoke on #1, spot overlap on #2, extract a clean <span class=\"term\">extension point</span> (config, adapter, hook) on #3.",
-          "When customer #2 asks for something similar to #1, record the overlap as notes instead of rushing a bloated abstraction.",
-        ],
-        callout: {"kind":"insight","text":"No premature frameworks on Deal #1; no copy-paste fork debt by Deal #4."},
+        title: "Keep one core and generalize on customer three",
+        body: ["One program must serve all, with small parts for each customer. But when do you make something general? Use the <span class=\"term\">Rule of Three</span>.", "For customer 1, build just what they need. For customer 2, note what repeats. For customer 3, create one shared place where customers can differ."],
+        callout: {"kind":"insight","text":"Do not design a large framework from one customer."},
         changes: ["+ Single core platform","+ Thin customer adapters"],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":14000},
         scene: {
@@ -1466,11 +1341,8 @@ export const FDE_LESSONS = {
       {
         short: "Find the seams",
         chapter: "technique",
-        title: "Split invariant core mechanics from customer variance",
-        body: [
-          "Compare tenants side-by-side. Auth, queues, retries, audit logs, and state machines stay <b>invariant</b>; only field maps, endpoints, thresholds, and branding vary.",
-          "Enforce lint rules or package boundaries so tenant-specific adapters can import core interfaces, never vice versa.",
-        ],
+        title: "Separate what stays the same from what differs",
+        body: ["Put your customers side by side. All of them need sign-in, queues, retries and activity records. These form the <span class=\"term\">core</span>.", "Only field names, addresses, limits and colors differ. Keep those outside the core. Customer parts may use the core, but the core never uses them. Let an automatic check enforce this."],
         metrics: {"forkCount":"1 core","deployTime":"15 min","rework":"low","cost":18000},
         scene: {
           entities: {
@@ -1493,11 +1365,8 @@ export const FDE_LESSONS = {
       {
         short: "Config over code",
         chapter: "technique",
-        title: "Turn 80% of “custom features” into validated YAML/JSON",
-        body: [
-          "Move 80% of “custom tweaks” into schema-validated <b>YAML/JSON config</b> with dry-run diffs — never <code>if (tenant === \"acme\")</code> branches.",
-          "Store config changes inside Git with JSON Schema checks so bad typos fail CI before touching any live tenant.",
-        ],
+        title: "Put customer differences in checked settings files",
+        body: ["The code fills with <code>if (tenant === \"acme\")</code>. Nobody knows what a change will break.", "Move most differences, about 80%, into settings files. This is <span class=\"term\">configuration</span>. Check each file against rules for allowed fields and values. Keep the files in Git, and show what will change before it goes live."],
         changes: ["+ Zero tenant if-branches","+ Validated config store"],
         metrics: {"forkCount":"1 core","deployTime":"3 min","rework":"low","cost":13000},
         scene: {
@@ -1518,11 +1387,8 @@ export const FDE_LESSONS = {
       {
         short: "Adapter SDK",
         chapter: "technique",
-        title: "Wrap external systems behind a narrow versioned contract",
-        body: [
-          "Wrap ERPs and CRMs behind one narrow <span class=\"term\">Adapter SDK</span>: <code>fetchRecords()</code>, <code>upsertResult()</code>, <code>healthCheck()</code>, and <code>normalizeError()</code>.",
-        ],
-        callout: {"kind":"insight","text":"Narrow interfaces age best: keep auth, cursor paging, retries, and DLQ handling in shared runtime code — never duplicated inside adapters."},
+        title: "Give every outside system the same small interface",
+        body: ["One customer uses SAP, another Salesforce. Your core must not care.", "Each adapter offers the same four actions: <code>fetchRecords()</code>, <code>upsertResult()</code>, <code>healthCheck()</code> and <code>normalizeError()</code>. This shared shape is an <span class=\"term\">Adapter SDK</span>. Sign-in, paging, retries and failed jobs stay in the core, never in adapters."],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":14000},
         scene: {
           entities: {
@@ -1547,12 +1413,8 @@ export const FDE_LESSONS = {
       {
         short: "Hooks & webhooks",
         chapter: "technique",
-        title: "Push the weird last 10% outside your core via signed webhooks",
-        body: [
-          "Keep quirky one-off rules (proprietary tax math) outside core via <b>signed outbound webhooks</b> or sandboxed hooks with strict timeouts.",
-          "Include HMAC signing, request timeouts, and automatic retries on outbound hooks just like customer-facing webhooks.",
-          "Document hook payloads with JSON Schema and ship one runnable example receiver repo for customer engineers.",
-        ],
+        title: "Let customers run their strange rules outside",
+        body: ["A bank has its own tax calculation. Nobody else will ever need it.", "Do not put it in your core. Your app sends a signed web request, a <span class=\"term\">webhook</span>, to the bank's code and waits a limited time. Retry on failure. Describe the message format and give the customer a working example."],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":13500},
         scene: {
           entities: {
@@ -1572,11 +1434,8 @@ export const FDE_LESSONS = {
       {
         short: "Version contracts",
         chapter: "technique",
-        title: "Upgrade safely with semver & expand-and-contract migrations",
-        body: [
-          "Version schemas with semver + <b>expand → migrate → contract</b>. Run CI contract tests against every live tenant’s config before merging.",
-          "Keep old schema fields deprecated for at least one full release cycle so customer ops teams migrate smoothly.",
-        ],
+        title: "Change data structures in three safe steps",
+        body: ["You rename a field, and one customer's import breaks at night.", "First add the new field. Then move data and users. Remove the old one last. This is <span class=\"term\">expand and contract</span>. Keep old fields for at least one full release. Test every live customer's settings before you merge a change."],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":13000},
         scene: {
           entities: {
@@ -1596,11 +1455,8 @@ export const FDE_LESSONS = {
       {
         short: "Canary rings",
         chapter: "technique",
-        title: "Roll core upgrades in progressive tenant rings",
-        body: [
-          "Roll core upgrades through <span class=\"term\">deployment rings</span>: staging → 1 friendly canary → 25% → 100%, auto-halting on any SLO drop.",
-          "Always pick one internal tenant and one friendly design partner for Ring 0/1 before touching strategic enterprise accounts.",
-        ],
+        title: "Release upgrades to a few customers first",
+        body: ["A bad release reaches all customers at once. Instead, release in <span class=\"term\">rings</span>: a test system, one friendly customer, 25%, then all.", "If errors or delays break your targets, the release stops automatically. Start with your own team's account and a friendly partner, not your most important customer."],
         changes: ["+ Tenant deployment rings","+ Auto-halt on SLO drop"],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":12500},
         scene: {
@@ -1623,11 +1479,8 @@ export const FDE_LESSONS = {
       {
         short: "Fleet telemetry",
         chapter: "technique",
-        title: "One golden dashboard pinpoints core bug vs tenant quirk",
-        body: [
-          "Stamp every trace and metric with <code>tenant_id</code> and <code>adapter_version</code> so one dashboard separates core bugs from expired tenant certs.",
-          "Compare error rate across adapter versions in one panel to spot regressions inside seconds of rollout.",
-        ],
+        title: "See whether the core or one customer fails",
+        body: ["Errors rise. Is your code broken, or did one customer's certificate expire?", "Add the customer ID and adapter version to every log and measurement. These labels are <span class=\"term\">tags</span>. Then one dashboard can group errors by customer or version, and you see the cause quickly."],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":12500},
         scene: {
           entities: {
@@ -1650,12 +1503,8 @@ export const FDE_LESSONS = {
       {
         short: "Platform KPIs",
         chapter: "technique",
-        title: "Measure whether FDE work is compounding into product",
-        body: [
-          "Track quarterly leverage: config-only onboarding %, days to tenant N, patch fan-out time, and % of field code upstreamed.",
-          "Celebrate engineers who delete custom code by folding field wins cleanly into reusable platform modules.",
-          "Review the top 3 recurring custom requests every quarter — they are your next high-ROI platform features.",
-        ],
+        title: "Measure whether custom work becomes product",
+        body: ["Is your custom work making the next customer easier? Count it every 3 months.", "How many new customers need only settings? How many days does setup take? How long does one fix take to reach all? These numbers show <span class=\"term\">leverage</span>, the gain that repeats. Turn the top 3 repeated requests into product features."],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":12000},
         scene: {
           entities: {
@@ -1674,11 +1523,9 @@ export const FDE_LESSONS = {
       {
         short: "Clean handoff",
         chapter: "solution",
-        title: "Leave behind runbooks, dashboards & ownership — not dependency",
-        body: [
-          "Exit cleanly with IaC repo, CI/CD, SLO dashboards, rotation docs, a 2-page Day-2 runbook, and one rehearsed rollback walkthrough.",
-        ],
-        callout: {"kind":"tip","text":"If you cannot explain how to rotate a secret or replay a DLQ in two pages, simplify the operational surface."},
+        title: "Hand over instructions so they can run it",
+        body: ["You leave, and the customer phones you for every small problem.", "Give them the setup code, dashboards, clear owners and a 2-page <span class=\"term\">runbook</span> with daily tasks and repairs. Practice one rollback together."],
+        callout: {"kind":"tip","text":"If two pages cannot explain how to change a password or rerun failed jobs, make the system simpler."},
         changes: ["+ 2-page Day-2 runbook","+ Rehearsed rollback"],
         metrics: {"forkCount":"1 core","deployTime":"5 min","rework":"low","cost":12000},
         scene: {
@@ -1699,13 +1546,8 @@ export const FDE_LESSONS = {
       {
         short: "Self-service",
         chapter: "recap",
-        title: "Every deployment makes the core product faster for the next",
-        body: [
-          "Add self-service onboarding (validated config editor, dry-run sandbox, clear docs) so new divisions launch in afternoons — turning field work into compounding platform leverage.",
-          "<b>Interview takeaway:</b> great FDEs turn every customer engagement into lasting leverage for the next ten.",
-          "Include a sandbox dry-run mode where customer admins validate new mappings against sample rows safely before flipping live.",
-        ],
-        callout: {"kind":"tip","text":"Best compliment: <i>“We onboarded our newest division ourselves without emailing you.”</i>"},
+        title: "Remember this",
+        body: ["<ul><li><b>One core.</b> Never fork; put differences in settings, adapters and webhooks.</li><li><b>Wait for three.</b> Generalize when the third customer shows what really repeats.</li><li><b>Upgrade and hand over safely.</b> Use release rings, clear runbooks and self-service setup.</li></ul>", "Use this when you deploy similar solutions to several customers. A one-time project does not need a platform."],
         metrics: {"forkCount":"1 core","deployTime":"2 min","rework":"low","cost":10000},
         scene: {
           entities: {

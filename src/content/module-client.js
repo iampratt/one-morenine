@@ -6,9 +6,9 @@ import { block, db, crowd, device, zone, queue, ghost, panel, link, lesson } fro
 const browserRendering = lesson(
   'browser-rendering',
   'Browser Pipeline & Core Web Vitals',
-  'Trace bytes to 60 fps pixels — master the critical rendering path, main-thread contention, LCP, INP, CLS, and real-user metrics.',
+  "Follow a web page from the server to the screen, and find what makes it slow or jumpy.",
   6,
-  'beginner',
+  "beginner",
   ['lcp', 'inp', 'cls', 'bundleKb'],
   [
     ['req', 'bytes / parse'],
@@ -18,22 +18,19 @@ const browserRendering = lesson(
     ['res', '60 fps frame'],
   ],
   [
-    { text: 'Critical rendering path: bytes to pixels', step: 0 },
-    { text: 'Layout vs Paint vs GPU Composite', step: 2 },
-    { text: 'Main-thread contention & >50 ms long tasks', step: 3 },
-    { text: 'Optimizing LCP, INP & CLS', step: 4 },
-    { text: 'Layout thrashing & responsive images', step: 7 },
-    { text: 'Lab tests vs CrUX field RUM & 60 fps rules', step: 9 },
+    { text: "How bytes from the server become pixels", step: 0 },
+    { text: "The difference between sizing, drawing and moving things", step: 2 },
+    { text: "Why long JavaScript tasks freeze clicks and scrolling", step: 3 },
+    { text: "How to improve load speed, click response and page jumps", step: 4 },
+    { text: "How to stop repeated sizing and send smaller images", step: 7 },
+    { text: "How to measure real users and keep motion smooth", step: 9 },
   ],
   [
     {
       short: 'Bytes to pixels',
       chapter: 'setup',
-      title: 'Every millisecond on the critical path delays first paint',
-      body: [
-        'In Ilya Grigorik’s <em>High Performance Browser Networking</em>, rendering starts the moment the first TCP packet lands. The browser parses HTML incrementally, fetches render-blocking CSS and sync scripts, and turns bytes into objects.',
-        'Trimming blocking resources in <code>&lt;head&gt;</code> unlocks visual progress rounds earlier.',
-      ],
+      title: "The page stays blank while files load",
+      body: ["Alice opens an online shop on her phone. For a long moment, she sees a white screen.", "The server sends HTML, and the browser reads it piece by piece. Some style files and scripts in the <code>&lt;head&gt;</code> make the browser wait. Fewer of these blocking files means that Alice sees content sooner."], callout: { kind: 'tip', text: "Ilya Grigorik's book High Performance Browser Networking explains this path in detail." },
       metrics: { lcp: 3600, inp: 280, cls: '0.18', bundleKb: 420 },
       scene: {
         entities: {
@@ -57,11 +54,8 @@ const browserRendering = lesson(
     {
       short: 'Render Tree',
       chapter: 'technique',
-      title: 'DOM + CSSOM merge into the Render Tree',
-      body: [
-        'HTML builds the <b>DOM</b> tree; CSS builds the <b>CSSOM</b> tree. The browser merges both—dropping invisible nodes like <code>display: none</code> and <code>&lt;head&gt;</code>—to produce the <span class="term">Render Tree</span>.',
-        'Defer non-critical CSS and avoid monstrous unused stylesheets so style recalculation stays under a few milliseconds.',
-      ],
+      title: "The browser builds two trees and joins them",
+      body: ["The browser needs to know what to show and how it looks. From HTML it builds a tree of elements, the <b>DOM</b>. From CSS it builds a tree of styles, the <b>CSSOM</b>.", "It joins them into the <span class=\"term\">Render Tree</span>, which holds only visible things. Load unimportant styles later, and remove unused ones."],
       metrics: { lcp: 3100, inp: 250, cls: '0.18', bundleKb: 380 },
       scene: {
         entities: {
@@ -85,11 +79,8 @@ const browserRendering = lesson(
     {
       short: '3 paint stages',
       chapter: 'insight',
-      title: 'Layout, Paint, and GPU Composite cost wildly differently',
-      body: [
-        '<b>Layout (reflow)</b> computes exact box coordinates across the page—expensive. <b>Paint</b> rasterizes pixels, borders, and shadows—moderate. <b>Composite</b> asks the GPU to slide, fade, or scale already-painted layers—nearly free.',
-        'Staying higher up the pipeline is the core secret to reliably smooth motion.',
-      ],
+      title: "Moving a layer is much cheaper than resizing",
+      body: ["The shop slides a menu onto the screen. Some ways of doing this stutter. Why?", "<b>Layout</b> calculates the size and place of each box, which is expensive. <b>Paint</b> fills in the pixels, which costs less. <b>Composite</b> moves or fades layers that are already painted, on the graphics chip. It is nearly free."],
       metrics: { lcp: 2800, inp: 220, cls: '0.14', bundleKb: 320 },
       scene: {
         entities: {
@@ -110,14 +101,11 @@ const browserRendering = lesson(
     {
       short: 'Main thread',
       chapter: 'problem',
-      title: 'Long tasks (>50 ms) freeze clicks and scrolling',
-      body: [
-        'JavaScript, style calculation, layout, and paint share <b>one main thread</b>. Any task running past <b>50 ms</b> blocks user input from being handled, making buttons feel dead and animations stutter.',
-        'A 16.6 ms budget gives 60 fps—every extra millisecond inside heavy loops compounds visibly.',
-      ],
+      title: "A long task freezes the page",
+      body: ["Alice taps \"Add to cart\" and nothing happens. A script is busy. JavaScript, styles, layout and paint all share <b>one main thread</b>.", "A task longer than <b>50 ms</b> makes input wait. For 60 frames per second, each frame has only 16.6 ms. A task over 50 ms is called a <span class=\"term\">long task</span>."],
       callout: {
         kind: 'warn',
-        text: 'One 400 ms synchronous hydration or JSON parse freezes the entire tab—clicks queue silently until the call stack empties.',
+        text: "One task of 400 ms freezes the whole tab. Clicks wait until it ends.",
       },
       metrics: { lcp: 2900, inp: 480, cls: '0.14', bundleKb: 460 },
       scene: {
@@ -151,12 +139,9 @@ const browserRendering = lesson(
     {
       short: 'LCP',
       chapter: 'solution',
-      title: 'LCP: ship the hero image or heading first',
-      body: [
-        '<span class="term">Largest Contentful Paint (LCP)</span> measures when the main visible content renders—good is <b>≤ 2.5 s</b> at p75. Classic killers: client-only waterfall fetching, un-preloaded hero images, and slow server TTFB.',
-        'Server-render hero HTML, set <code>fetchpriority="high"</code>, preload it, and never lazy-load above-the-fold media.',
-      ],
-      changes: ['+ SSR hero HTML', '+ Preload + fetchpriority=high'],
+      title: "Show the main content early",
+      body: ["The big product photo appears late, so the page feels slow. The time until the largest content shows is called <span class=\"term\">Largest Contentful Paint</span>, or LCP. Good is <b>2.5 s or less</b> for 75% of visits.", "Put the main content into the HTML on the server. Ask the browser to load the main image first, with <code>fetchpriority=\"high\"</code>. Do not load it lazily."],
+      changes: ["+ SSR hero HTML","+ Preload + fetchpriority=high"],
       metrics: { lcp: 1700, inp: 220, cls: '0.12', bundleKb: 240 },
       scene: {
         entities: {
@@ -190,12 +175,9 @@ const browserRendering = lesson(
     {
       short: 'INP',
       chapter: 'solution',
-      title: 'INP: keep interactions responsive by yielding work',
-      body: [
-        '<span class="term">Interaction to Next Paint (INP)</span> replaced FID to measure every click, tap, and keystroke end to end—good is <b>≤ 200 ms</b>.',
-        'Update visual feedback immediately, defer non-urgent filtering into transitions or micro-slices, and yield between heavy steps with <code>scheduler.yield()</code> so the browser paints.',
-      ],
-      changes: ['+ Yield long tasks via scheduler.yield', '+ Defer non-urgent updates'],
+      title: "Answer each tap quickly",
+      body: ["Alice taps a filter, and the screen changes much later. The time from an action to the next screen update is called <span class=\"term\">Interaction to Next Paint</span>, or INP. Good is <b>200 ms or less</b>.", "Show a response first. Do less urgent work later, in small pieces. Between heavy steps, give control back to the browser with <code>scheduler.yield()</code>."],
+      changes: ["+ Yield long tasks via scheduler.yield","+ Defer non-urgent updates"],
       metrics: { lcp: 1700, inp: 110, cls: '0.12', bundleKb: 210 },
       scene: {
         entities: {
@@ -219,12 +201,9 @@ const browserRendering = lesson(
     {
       short: 'CLS',
       chapter: 'solution',
-      title: 'CLS: reserve exact geometry before assets arrive',
-      body: [
-        '<span class="term">Cumulative Layout Shift (CLS)</span> penalizes content jumping under a reader’s finger—good is <b>≤ 0.1</b>. Unsized images, late-injected cookie banners, and mismatched web-font fallbacks cause accidental misclicks.',
-        'Always set <code>width</code>/<code>height</code> or <code>aspect-ratio</code>, reserve ad slots early, and match fallback font metrics.',
-      ],
-      changes: ['+ Explicit aspect-ratio slots', '+ Metric-matched font fallback'],
+      title: "Keep space free so nothing jumps",
+      body: ["Alice is about to tap \"Buy\". An image loads above it, the button moves, and she taps the wrong thing. This movement is scored as <span class=\"term\">Cumulative Layout Shift</span>, or CLS. Good is <b>0.1 or less</b>.", "Give each image a <code>width</code> and <code>height</code>, or an <code>aspect-ratio</code>. Reserve space for ads and banners. Pick a backup font with a similar size."],
+      changes: ["+ Explicit aspect-ratio slots","+ Metric-matched font fallback"],
       metrics: { lcp: 1700, inp: 110, cls: '0.03', bundleKb: 180 },
       scene: {
         entities: {
@@ -247,11 +226,8 @@ const browserRendering = lesson(
     {
       short: 'Thrashing',
       chapter: 'tradeoff',
-      title: 'Avoid forced synchronous layout thrashing in loops',
-      body: [
-        'Interleaving DOM style writes with layout reads (<code>el.style.top = ...; h = el.offsetHeight;</code>) inside a loop forces the browser to pause JavaScript and recalculate layout <em>every single iteration</em>.',
-        'Batch all reads first, then batch all writes—or trigger updates inside <code>requestAnimationFrame</code>.',
-      ],
+      title: "Do not mix reads and writes in loops",
+      body: ["A loop moves a list of cards. In each turn it changes a style, then asks for a height: <code>el.style.top = ...; h = el.offsetHeight;</code>.", "To answer, the browser must calculate the layout at once, every time. This is called <b>layout thrashing</b>. Read all values first, then write all changes, or write inside <code>requestAnimationFrame</code>."],
       metrics: { lcp: 1650, inp: 95, cls: '0.03', bundleKb: 170 },
       scene: {
         entities: {
@@ -274,11 +250,8 @@ const browserRendering = lesson(
     {
       short: 'Images',
       chapter: 'technique',
-      title: 'Serve AVIF/WebP, right sizes via srcset, and lazy below-fold',
-      body: [
-        'Images dominate page bytes. Shipping a 4000 px JPEG to a 390 px phone wastes bandwidth, memory, and decode time.',
-        'Transcode to <b>AVIF/WebP</b>, declare responsive <code>srcset</code>/<code>sizes</code>, apply <code>loading="lazy"</code> strictly below the fold, and serve resized copies from an edge CDN.',
-      ],
+      title: "Send each screen an image that fits",
+      body: ["The shop sends a photo 4000 pixels wide to a phone that is 390 pixels wide. This wastes data, memory and time.", "Use a newer image format, <b>AVIF</b> or <b>WebP</b>. Offer several sizes with <code>srcset</code>, so the browser picks one. Load images further down only when needed. Serve them from a server close to the user."],
       metrics: { lcp: 1450, inp: 95, cls: '0.02', bundleKb: 165 },
       scene: {
         entities: {
@@ -302,14 +275,11 @@ const browserRendering = lesson(
     {
       short: 'Lab vs field',
       chapter: 'insight',
-      title: 'Trust field RUM (CrUX p75) over a fast laptop Lighthouse run',
-      body: [
-        'A synthetic <b>Lighthouse</b> run on your M-series laptop catches obvious regressions in CI, but real customers ride crowded trains on mid-tier Android phones.',
-        'Instrument <b>Real User Monitoring (RUM)</b> using <code>web-vitals</code> beacons and grade progress by the <b>p75</b> field slice in CrUX.',
-      ],
+      title: "Measure real users, not only your laptop",
+      body: ["A speed test on your fast laptop gives a great score. Customers use average phones on crowded trains.", "A lab tool such as <b>Lighthouse</b> catches clear problems early. Also collect numbers from real visits, which is called <span class=\"term\">Real User Monitoring</span>. Judge by the value that 75% of visits reach or beat."],
       callout: {
         kind: 'insight',
-        text: 'A 100 Lighthouse score does not prove real users are happy. Only field INP and LCP capture actual devices and caches.',
+        text: "A Lighthouse score of 100 does not prove that real users are happy.",
       },
       metrics: { lcp: 1450, inp: 95, cls: '0.02', bundleKb: 165 },
       scene: {
@@ -334,11 +304,8 @@ const browserRendering = lesson(
     {
       short: '60 fps rule',
       chapter: 'technique',
-      title: 'Animate only transform and opacity for smooth 60 fps',
-      body: [
-        'Animating <code>top</code>, <code>left</code>, <code>width</code>, or <code>box-shadow</code> drags the CPU through Layout and Paint on every frame. Sticking exclusively to <code>transform</code> and <code>opacity</code> runs directly on the GPU compositor thread.',
-        'Promote layers sparingly with <code>will-change</code>—too many promoted layers quickly exhaust mobile VRAM.',
-      ],
+      title: "Animate only position, scale and fade",
+      body: ["An animation that changes <code>top</code>, <code>left</code>, <code>width</code> or <code>box-shadow</code> makes the browser redo layout or paint in each frame.", "Animate only <code>transform</code> and <code>opacity</code>. The graphics chip can do these without the main thread. The hint <code>will-change</code> puts an element on its own layer. Use it rarely, because layers use memory."],
       metrics: { lcp: 1450, inp: 85, cls: '0.02', bundleKb: 165 },
       scene: {
         entities: {
@@ -361,11 +328,8 @@ const browserRendering = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Browser pipeline & Core Web Vitals cheat card',
-      body: [
-        'Great web speed respects physics: clear the critical path for fast LCP, break up >50 ms tasks for snappy INP, reserve dimensions for near-zero CLS, optimize images, animate on the GPU compositor, and verify every win with real-user p75 telemetry.',
-        'Fast feels trustworthy.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Show content early.</b> Remove blocking files, and give the main image priority.</li><li><b>Keep the main thread free.</b> Split long tasks and do not mix reads with writes.</li><li><b>Keep the page still and smooth.</b> Reserve space, and animate only transform and opacity.</li></ul>", "Use these for every public web page. Measure real users first, so that you fix what they really feel."],
       metrics: { lcp: 1450, inp: 85, cls: '0.02', bundleKb: 165 },
       scene: {
         entities: {
@@ -395,9 +359,9 @@ const browserRendering = lesson(
 const frontendArchitecture = lesson(
   'frontend-architecture',
   'State, Caching, RSC & Bundles',
-  'Untangle frontend sprawl with clear state ownership, SWR caching, streaming SSR/RSC, lean bundles, resilience, accessibility, and RUM traces.',
+  "Decide where each piece of data lives in a web app, and keep it fast when things fail.",
   6,
-  'intermediate',
+  "intermediate",
   ['bundleKb', 'lcp', 'inp', 'errors'],
   [
     ['req', 'fetch / route'],
@@ -407,22 +371,19 @@ const frontendArchitecture = lesson(
     ['res', 'interactive UI'],
   ],
   [
-    { text: 'Server state vs UI state vs URL state', step: 1 },
-    { text: 'Normalized cache & stale-while-revalidate', step: 2 },
-    { text: 'CSR, SSR, streaming & RSC tradeoffs', step: 3 },
-    { text: 'Hydration cost, code splitting & tree-shaking', step: 4 },
-    { text: 'Optimistic UI, error boundaries & skeletons', step: 7 },
-    { text: 'WCAG 2.2 semantics & frontend observability', step: 9 },
+    { text: "Server data, screen data and address data", step: 1 },
+    { text: "A cache that shows old data while it updates", step: 2 },
+    { text: "Where to build the page: browser or server", step: 3 },
+    { text: "Why scripts cost time, and how to send less", step: 4 },
+    { text: "Instant updates, contained crashes and loading shapes", step: 7 },
+    { text: "Access for all users and watching real errors", step: 9 },
   ],
   [
     {
       short: 'Spaghetti',
       chapter: 'problem',
-      title: 'Apps rot when one global store owns every concern',
-      body: [
-        'Frontend codebases turn fragile when fetched API data, modal toggles, form drafts, and search filters all collide inside one giant client store—forcing manual invalidation, duplicate fetches, and lost deep links.',
-        'Separating state by <em>where the truth lives</em> removes half your bugs immediately.',
-      ],
+      title: "One big store holds everything",
+      body: ["A team builds a web app for work. All data sits in one large store in the browser: server data, open menus, half-written forms and search filters.", "Now the same data is fetched twice. Old values stay on screen. A user shares a link, and the filters are lost. The fix starts with one question: where does the true value live?"],
       metrics: { bundleKb: 680, lcp: 3800, inp: 340, errors: 3.2 },
       scene: {
         entities: {
@@ -499,11 +460,8 @@ const frontendArchitecture = lesson(
     {
       short: 'Rendering modes',
       chapter: 'tradeoff',
-      title: 'CSR vs SSR vs Streaming SSR vs React Server Components',
-      body: [
-        '<b>CSR</b> shifts blank-screen cost to phones. <b>SSR</b> sends immediate HTML but waits on the slowest query. <b>Streaming SSR</b> flushes shell first and streams slow sections as ready.',
-        '<span class="term">RSC</span> keeps data-fetching and heavy Markdown/SDK dependencies strictly on the server—zero KB shipped to browsers.',
-      ],
+      title: "Choose where the page is built",
+      body: ["In <b>client-side rendering</b>, the phone builds the page, so the user waits at a blank screen. In <b>server-side rendering</b>, the server sends ready HTML, but waits for the slowest query.", "<b>Streaming</b> sends the page frame first and slow parts when ready. <span class=\"term\">React Server Components</span> run only on the server, so their code and libraries never reach the browser."],
       metrics: { bundleKb: 220, lcp: 1550, inp: 150, errors: 0.6 },
       scene: {
         entities: {
@@ -727,11 +685,8 @@ const frontendArchitecture = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Frontend architecture cheat card',
-      body: [
-        'Modern frontend engineering is distributed systems inside hostile devices. Put server, UI, and URL state in distinct homes, serve stale-while-revalidate caches, minimize shipped JS via RSC and route splitting, degrade gracefully with boundaries, build WCAG-first, and trace clicks end to end.',
-        'Keep the client lean and resilient.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Give each value one home.</b> Server data goes in a cache, screen data stays local, filters go in the URL.</li><li><b>Send less JavaScript.</b> Build on the server where you can, and split the bundle by page.</li><li><b>Fail in small parts.</b> Contain crashes, make pages usable by all, and watch real errors.</li></ul>", "Use these for apps with many screens and much data. A simple page with little data needs far less."],
       metrics: { bundleKb: 118, lcp: 1300, inp: 72, errors: 0.1 },
       scene: {
         entities: {
@@ -761,9 +716,9 @@ const frontendArchitecture = lesson(
 const mobileSystems = lesson(
   'mobile-systems',
   'Mobile Constraints: Battery, Net & Releases',
-  'Design mobile apps and APIs for radio tail power, flaky handoffs, OS memory kills, multi-version clients, and safe staged store rollouts.',
+  "Design phone apps and their APIs for weak batteries, poor networks and old versions.",
   6,
-  'intermediate',
+  "intermediate",
   ['batteryDrain', 'payload', 'screenMs', 'errors'],
   [
     ['req', 'API call'],
@@ -773,22 +728,19 @@ const mobileSystems = lesson(
     ['res', 'smooth release'],
   ],
   [
-    { text: 'Cellular radio tail power & wake batching', step: 1 },
-    { text: 'Network handoffs & request cancellation', step: 2 },
-    { text: 'Memory kills, cold start & binary size', step: 3 },
-    { text: 'Push vs background fetch & mobile BFF APIs', step: 5 },
-    { text: 'Multi-version backward compatibility', step: 7 },
-    { text: 'Feature flags, kill switches & staged rollouts', step: 8 },
+    { text: "Why the radio drains the battery, and how to group requests", step: 1 },
+    { text: "Network changes and cancelling requests", step: 2 },
+    { text: "Apps closed by the phone, start time and size", step: 3 },
+    { text: "Push messages and one server layer for the app", step: 5 },
+    { text: "Supporting old app versions", step: 7 },
+    { text: "Switches that turn features off, and gradual releases", step: 8 },
   ],
   [
     {
       short: 'Hostile hardware',
       chapter: 'setup',
-      title: 'Desktop assumptions break immediately on phones',
-      body: [
-        'Phones run on batteries, overheat in pockets, juggle 200 ms cellular RTTs, get killed by the OS without warning, and hold five-year-old builds users refuse to update.',
-        'Backend APIs designed for fiber-wired laptops drain batteries and crash mid-tier handsets fast.',
-      ],
+      title: "Phones are not small laptops",
+      body: ["A company moves its service from the website to a phone app. The app uses the same API as the website. Soon users complain: the battery empties fast and cheap phones crash.", "A phone runs on a battery and gets hot. Its network is slow, such as 200 ms for one round trip. Its system can close your app. Some users keep a five-year-old version."],
       metrics: { batteryDrain: 'constant', payload: '2.4 MB', screenMs: 1400, errors: 4.1 },
       scene: {
         entities: {
@@ -811,12 +763,9 @@ const mobileSystems = lesson(
     {
       short: 'Radio tail',
       chapter: 'problem',
-      title: 'Batch requests so the cellular radio can actually sleep',
-      body: [
-        'Sending a 1 KB analytics ping wakes the cellular modem to full power, where it stays lit for a 5–15 second <b>tail energy</b> window waiting for more packets. Polling every 30 seconds melts batteries all afternoon.',
-        'Batch non-urgent logs, prefetch related data together, and coalesce wakes.',
-      ],
-      changes: ['+ Batched telemetry queue', '+ Coalesced background wakes'],
+      title: "Send requests in groups",
+      body: ["The app sends a tiny 1 KB usage report. To send it, the radio switches to full power. It then stays on for 5 to 15 seconds, waiting for more. This cost is called <span class=\"term\">tail energy</span>.", "An app that checks every 30 seconds drains the battery all day. So collect reports that can wait, and send them together. Fetch related data at once."],
+      changes: ["+ Batched telemetry queue","+ Coalesced background wakes"],
       metrics: { batteryDrain: 'batched', payload: '1.9 MB', screenMs: 920, errors: 3.2 },
       scene: {
         entities: {
@@ -839,11 +788,8 @@ const mobileSystems = lesson(
     {
       short: 'Handoffs',
       chapter: 'technique',
-      title: 'Survive Wi-Fi ↔ 5G ↔ tunnel drops with cancellation',
-      body: [
-        'Walking out of a building drops sockets mid-flight during Wi-Fi-to-cellular handoffs. Blindly retrying stacks zombie requests when users swipe back.',
-        'Bind requests to screen lifecycles for <b>cancellation</b>, queue writes with an idempotency key each (the server applies it once), use HTTP/3 QUIC migration where available, and apply jittered backoff.',
-      ],
+      title: "Expect the network to change mid-request",
+      body: ["A user walks out of a building. The phone moves from Wi-Fi to 5G, and open requests break. If the app just retries, old requests pile up.", "When the user leaves a screen, <b>cancel</b> its requests. Give each write a unique key, so the server applies it only once. Retry after random, growing waits. HTTP/3 can keep a connection across networks where it is available."],
       metrics: { batteryDrain: 'batched', payload: '1.6 MB', screenMs: 740, errors: 1.4 },
       scene: {
         entities: {
@@ -866,11 +812,8 @@ const mobileSystems = lesson(
     {
       short: 'Memory & boot',
       chapter: 'problem',
-      title: 'Respect cold-start budgets and silent OS memory kills',
-      body: [
-        'iOS and Android terminate background apps ruthlessly whenever RAM runs tight—no shutdown hook, no graceful flush. Save critical UI state continuously to disk.',
-        'Keep <b>cold start under 400–800 ms</b> by deferring SDK initializations, lazy-loading screens, and avoiding heavy synchronous disk reads before frame 1.',
-      ],
+      title: "The phone can close your app at any time",
+      body: ["The user switches to the camera. The phone needs memory and closes your app without any warning.", "So save important screen data to storage all the time. When the user returns, the app starts again. The time of a start from nothing is called <span class=\"term\">cold start</span>. Keep it under <b>400–800 ms</b>: do less before the first screen."],
       metrics: { batteryDrain: 'batched', payload: '1.4 MB', screenMs: 420, errors: 1.1 },
       scene: {
         entities: {
@@ -893,11 +836,8 @@ const mobileSystems = lesson(
     {
       short: 'Size & decode',
       chapter: 'technique',
-      title: 'Shrink app binaries and downsample images before decode',
-      body: [
-        'Every 10 MB of binary bloat cuts emerging-market installs measurably. Use app bundles, strip unused resources/architectures, and guard PRs with binary-size checks.',
-        'Remember <b>decoded memory</b>: a 1 MB compressed 4000×3000 JPEG explodes into <b>48 MB of RAM</b> (RGBA). Downsample to target pixel bounds off the UI thread.',
-      ],
+      title: "Keep the app and its images small",
+      body: ["Some users have little storage and slow networks. Every 10 MB added to the app loses installs. Remove unused files, and check the size in each code change.", "Images hide a trap. A photo of 1 MB with 4000×3000 pixels needs <b>48 MB of memory</b> when opened. Shrink it to the screen size before you show it, away from the main thread."],
       metrics: { batteryDrain: 'batched', payload: '480 KB', screenMs: 320, errors: 0.9 },
       scene: {
         entities: {
@@ -918,11 +858,8 @@ const mobileSystems = lesson(
     {
       short: 'Push vs fetch',
       chapter: 'technique',
-      title: 'Use push hints instead of aggressive background polling',
-      body: [
-        'Both OS platforms throttle background timers aggressively to protect users’ batteries. Replace frequent polling with silent <b>APNs / FCM push notifications</b>. Push is only a best-effort hint: also sync when the app opens.',
-        'Send only IDs in push payloads—let the app fetch fresh, encrypted content when opened or inside OS-scheduled maintenance windows.',
-      ],
+      title: "Let the server tell the app",
+      body: ["The app asks the server again and again for news. The phone limits such background work to save the battery.", "Instead, the server sends a <span class=\"term\">push notification</span>, a short message through Apple or Google. It can get lost, so also sync when the app opens. Put only an id in it. The app then fetches the data safely."],
       metrics: { batteryDrain: '1/min', payload: '260 KB', screenMs: 280, errors: 0.7 },
       scene: {
         entities: {
@@ -945,12 +882,9 @@ const mobileSystems = lesson(
     {
       short: 'Mobile BFF',
       chapter: 'solution',
-      title: 'Shape compact payloads with a mobile BFF and cursor paging',
-      body: [
-        'Forcing a phone to stitch six microservice REST calls over cellular triples latency and drains battery. A <span class="term">Backend for Frontend (BFF)</span> aggregates exactly what one screen needs.',
-        'Add Brotli/gzip compression, sparse fieldsets, ETag caching, and <b>cursor pagination</b> so infinite lists stay tiny and deterministic.',
-      ],
-      changes: ['+ Aggregated mobile BFF', '+ Brotli + cursor pagination'],
+      title: "Give the app one call for each screen",
+      body: ["One screen needs data from six services. Over a mobile network, six calls take much longer and use more battery.", "Add a small server layer made for the app. It calls the six services and returns only what the screen needs. This is a <span class=\"term\">Backend for Frontend</span>. Compress the data, and send long lists in pages with a position marker."],
+      changes: ["+ Aggregated mobile BFF","+ Brotli + cursor pagination"],
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 185, errors: 0.4 },
       scene: {
         entities: {
@@ -975,14 +909,11 @@ const mobileSystems = lesson(
     {
       short: 'Multi-version API',
       chapter: 'tradeoff',
-      title: 'Design APIs for years of old clients you cannot force-upgrade',
-      body: [
-        'On the web, one deploy updates everyone. On mobile, <b>v2.1, v2.9, and v3.4</b> hit your API simultaneously for months because app stores cache reviews and users turn off auto-update.',
-        'Treat APIs as additive-only: never rename or delete fields, tolerate unknown enums, and track client version headers to sunset safely.',
-      ],
+      title: "Old app versions stay alive for months",
+      body: ["A website changes for everyone at once. Apps do not: versions <b>v2.1, v2.9 and v3.4</b> call your API at the same time.", "So only add to your API. Never rename or delete a field, and let the app accept unknown values. Ask each app to send its version. Then you know when an old form is safe to remove."],
       callout: {
         kind: 'warn',
-        text: 'One “harmless” JSON field rename breaks checkout on 14% of active phones—and a fix inside the app waits for store review.',
+        text: "One small field rename can break checkout on 14% of active phones.",
       },
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 185, errors: 0.4 },
       scene: {
@@ -1009,12 +940,9 @@ const mobileSystems = lesson(
     {
       short: 'Flags & kills',
       chapter: 'solution',
-      title: 'Decouple deploys from releases with flags and kill switches',
-      body: [
-        'Because you cannot roll back installed phone binaries in one minute, wrap risky flows in <b>remote feature flags</b> and server-driven <b>kill switches</b> backed by cached safe defaults.',
-        'When a new SDK spikes crashes at 2 AM, flip one config off remotely in seconds—bypassing store review.',
-      ],
-      changes: ['+ Cached remote flag defaults', '+ Instant kill switch per risky flow'],
+      title: "Build a switch to turn features off",
+      body: ["You cannot pull back an installed app in one minute. A store review also takes time.", "So put each risky feature behind a <b>feature flag</b>, a setting that the server controls. Keep a safe default on the phone. If a new part causes crashes at 2 AM, switch it off remotely. This is a <span class=\"term\">kill switch</span>."],
+      changes: ["+ Cached remote flag defaults","+ Instant kill switch per risky flow"],
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 185, errors: 0.2 },
       scene: {
         entities: {
@@ -1037,11 +965,8 @@ const mobileSystems = lesson(
     {
       short: 'Staged rollout',
       chapter: 'technique',
-      title: 'Roll out 1% → 10% → 50% → 100% gated on crash-free rate',
-      body: [
-        'Never push 100% of users onto a fresh binary on Monday morning. Advance phased store releases only while <b>crash-free sessions stay ≥ 99.8%</b>, ANRs hold flat, and cold-start latency passes guardrails.',
-        'Keep a minimum-supported-version prompt solely for critical security advisories.',
-      ],
+      title: "Release to a few users first",
+      body: ["Do not give a new version to everyone on Monday morning. Release to 1% of users, then 10%, then 50%, then all.", "Move to the next step only when at least <b>99.8%</b> of sessions end without a crash. Freezes and start time must also stay good. Force users to update only for serious security fixes."],
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 185, errors: 0.2 },
       scene: {
         entities: {
@@ -1074,11 +999,8 @@ const mobileSystems = lesson(
     {
       short: 'Low-end QA',
       chapter: 'insight',
-      title: 'Profile on cheap three-year-old Android hardware',
-      body: [
-        'Flagship phones hide frame drops, slow SQLite scans, and excessive GC pauses completely. Keep one budget Android device on every desk running with throttled 3G/4G profiles.',
-        'Fixing jank on a $180 phone guarantees an effortless experience on every flagship in the field.',
-      ],
+      title: "Test on a cheap, old phone",
+      body: ["The team tests on new, expensive phones. These hide stutter, slow database reads and memory pauses.", "Keep a cheap Android phone, about three years old, on each desk. Test it with a slow 3G or 4G network. When the app runs well on a $180 phone, it runs well on better ones."],
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 180, errors: 0.1 },
       scene: {
         entities: {
@@ -1101,11 +1023,8 @@ const mobileSystems = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Mobile systems cheat card',
-      body: [
-        'Build for the worst phone on the weakest tower: batch wakes past radio tail power, cancel stale handoffs, budget cold start and decoded bitmap RAM, use push hints over polling, aggregate via a BFF, keep APIs additive for old builds, and ship through kill switches and staged rollouts.',
-        'Mobile releases are slow—design escape hatches upfront.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Save battery and data.</b> Group requests, use push as a hint, and give one call per screen.</li><li><b>Expect interruptions.</b> Save state often, cancel old requests, and make writes safe to repeat.</li><li><b>Plan for slow releases.</b> Only add to the API, keep kill switches, and release in steps.</li></ul>", "Use these for any app on a phone. Design the switches and version rules before the first release."],
       metrics: { batteryDrain: 'low', payload: '48 KB', screenMs: 180, errors: 0.1 },
       scene: {
         entities: {
@@ -1135,9 +1054,9 @@ const mobileSystems = lesson(
 const localFirstSync = lesson(
   'local-first-sync',
   'Offline-First & Local-First Sync',
-  'Replace spinner-driven apps with instant on-device reads, durable write outboxes, CRDT convergence, HLC ordering, and encrypted sync.',
+  "Build apps that work without a network and join edits from many devices without loss.",
   6,
-  'intermediate',
+  "advanced",
   ['offlineSync', 'mergeConflicts', 'syncMs', 'p95'],
   [
     ['req', 'local read/write'],
@@ -1147,22 +1066,19 @@ const localFirstSync = lesson(
     ['res', 'converged'],
   ],
   [
-    { text: 'Seven principles of local-first software', step: 1 },
-    { text: 'On-device SQLite/OPFS & mutation outbox', step: 2 },
-    { text: 'Cursor delta pull & idempotent push', step: 4 },
-    { text: 'Why LWW clocks silently destroy edits', step: 5 },
-    { text: 'CRDTs: LWW-Set, Counters & RGA', step: 6 },
-    { text: 'HLC, compaction, migrations & E2EE', step: 7 },
+    { text: "The idea of keeping your data on your own device", step: 1 },
+    { text: "Local storage and a queue of changes to send", step: 2 },
+    { text: "Fetching only new changes and sending them safely", step: 4 },
+    { text: "Why \"newest wins\" loses edits", step: 5 },
+    { text: "Data types that merge by themselves", step: 6 },
+    { text: "Ordering clocks, clean-up, upgrades and private sync", step: 7 },
   ],
   [
     {
       short: 'Spinner trap',
       chapter: 'problem',
-      title: 'Cloud-only apps turn every click into a network wait',
-      body: [
-        'Traditional SaaS apps treat the server database as the sole copy: edit a title, show a spinner, pray the tunnel doesn’t drop your Wi-Fi. One hiccup wipes work mid-sentence.',
-        'Users expect <b>instant local feedback</b> and seamless continuity—online, flaky, or completely airborne.',
-      ],
+      title: "Every click waits for the server",
+      body: ["Alice edits a task list on a train. The only copy is on the server. Each change shows a spinner and waits for an answer.", "The train enters a tunnel. The request fails, and Alice loses a half-written note. Alice wants the app to react at once, with or without a network."],
       metrics: { offlineSync: 'broken', mergeConflicts: '14 edits', syncMs: 480, p95: 890 },
       scene: {
         entities: {
@@ -1182,14 +1098,11 @@ const localFirstSync = lesson(
     {
       short: '7 principles',
       chapter: 'insight',
-      title: 'The seven ideals of local-first software',
-      body: [
-        'Ink & Switch’s landmark essay flips the architecture: primary data lives <b>on your device</b>, while the cloud acts as a sync relay and backup. Result: fast, multi-device, works offline, collaborative, long-lived, private, and user-owned.',
-        'Zero spinners for ordinary reads and edits.',
-      ],
+      title: "Keep the main copy on the device",
+      body: ["Turn the design around. Alice's device holds the <b>main copy</b>. The server only passes changes between devices and keeps a backup. This is called <span class=\"term\">local-first software</span>.", "The goals: fast, on many devices, works offline, supports teamwork, lasts long, private and owned by the user. An essay by Ink &amp; Switch describes them."],
       callout: {
         kind: 'insight',
-        text: 'Even with blazing fiber internet, reading a local database (~1 ms) beats a cross-region round trip (~80–200 ms) by two orders of magnitude.',
+        text: "A local read takes about 1 ms. A round trip to a far region takes about 80–200 ms.",
       },
       metrics: { offlineSync: 'local', mergeConflicts: '0', syncMs: 120, p95: 12 },
       scene: {
@@ -1211,11 +1124,8 @@ const localFirstSync = lesson(
     {
       short: 'Local DB',
       chapter: 'technique',
-      title: 'Choose durable on-device storage: SQLite, OPFS, or IndexedDB',
-      body: [
-        'On mobile and desktop, embedded <b>SQLite</b> gives full ACID transactions, indexes, and reactive queries. On the web, WASM SQLite backed by <span class="term">OPFS</span> (Origin Private File System) outpaces legacy IndexedDB dramatically for large structured datasets.',
-        'Treat the client DB as a real engine with indexes and journaling.',
-      ],
+      title: "Use a real database on the device",
+      body: ["Alice's data must survive when the app closes. On phones and computers, use <b>SQLite</b>, a small database inside the app. It has transactions and indexes.", "In a browser, SQLite can store its file in <span class=\"term\">OPFS</span>, a private file area for one site. For large structured data, this is much faster than the older browser storage, IndexedDB."],
       metrics: { offlineSync: 'local', mergeConflicts: '0', syncMs: 120, p95: 8 },
       scene: {
         entities: {
@@ -1240,12 +1150,9 @@ const localFirstSync = lesson(
     {
       short: 'Write outbox',
       chapter: 'technique',
-      title: 'Record every local mutation in a durable outbox queue',
-      body: [
-        'When the user edits a task offline, update the local table <em>and</em> append a typed mutation with a unique <code>client_op_id</code> inside the <b>same SQLite transaction</b>.',
-        'That durable outbox survives crashes, restarts, and week-long flights—draining strictly in order once connectivity returns.',
-      ],
-      changes: ['+ Atomic local write + outbox row', '+ Durable client_op_id UUIDs'],
+      title: "Write down each change in a queue",
+      body: ["Alice marks a task done while offline. How does the server learn of it later?", "In <b>one transaction</b>, update the task and add a record of the change with a unique <code>client_op_id</code>. The list of waiting records is called an <span class=\"term\">outbox</span>. It survives crashes and restarts. When the network returns, send the records in order."],
+      changes: ["+ Atomic local write + outbox row","+ Durable client_op_id UUIDs"],
       metrics: { offlineSync: 'queued', mergeConflicts: '0', syncMs: 110, p95: 8 },
       scene: {
         entities: {
@@ -1268,11 +1175,8 @@ const localFirstSync = lesson(
     {
       short: 'Delta sync',
       chapter: 'solution',
-      title: 'Sync cleanly with cursor delta pulls and idempotent pushes',
-      body: [
-        'On reconnect, push queued outbox mutations with their <code>op_id</code> so the server deduplicates retries safely (<b>idempotent push</b>). Then request <code>GET /changes?since=cursor</code> to pull only newer deltas from peers.',
-        'Persist the returned cursor atomically alongside applied changes so interrupted pulls resume cleanly.',
-      ],
+      title: "Send your changes, then fetch new ones",
+      body: ["Alice is online again. First send the outbox. Each change has an id, so a repeated send is applied only once.", "Then ask only for newer changes: <code>GET /changes?since=cursor</code>. The <span class=\"term\">cursor</span> marks how far this device has read. Save the new cursor together with the changes, so a broken download can continue."],
       metrics: { offlineSync: 'instant', mergeConflicts: '0', syncMs: 65, p95: 8 },
       scene: {
         entities: {
@@ -1308,14 +1212,11 @@ const localFirstSync = lesson(
     {
       short: 'LWW trap',
       chapter: 'problem',
-      title: 'Last-Write-Wins silently erases offline edits and skews on clocks',
-      body: [
-        'The simplest conflict rule—keep whichever timestamp is newer—breaks twice. First, a phone clock set ten minutes fast overwrites everyone forever. Second, editing offline notes on two devices discards one entire document silently.',
-        'Naive LWW feels simple until a customer loses a week of field edits.',
-      ],
+      title: "Newest wins can silently lose work",
+      body: ["Alice and Bob both edit one note offline. A simple rule keeps the version with the newer time. This rule is called <span class=\"term\">last write wins</span>.", "It fails twice. One person's whole edit disappears without a message. And if Alice's clock is ten minutes fast, Alice's version wins against later edits."],
       callout: {
         kind: 'warn',
-        text: 'Never trust raw client wall clocks (Date.now) to order distributed writes. Users change time zones, NTP jumps, and laptops drift.',
+        text: "Do not use device clocks to order changes. Clocks drift and users change them.",
       },
       metrics: { offlineSync: 'lost', mergeConflicts: '14 edits', syncMs: 75, p95: 8 },
       scene: {
@@ -1339,12 +1240,9 @@ const localFirstSync = lesson(
     {
       short: 'CRDTs',
       chapter: 'solution',
-      title: 'Subtopic: CRDTs (LWW-Element-Set, Counters & RGA)',
-      body: [
-        'In Martin Kleppmann’s talks, <span class="term">CRDTs</span> guarantee peers converge identically with zero central lock whenever merges are <b>commutative, associative, and idempotent</b>.',
-        'Pick per structure: <b>PN-Counters</b> sum per-actor increments; <b>LWW-Element-Set</b> keeps the latest add or remove by time; <b>RGA</b> orders concurrent characters in collaborative text without clobbering.',
-      ],
-      changes: ['+ Lock-free mathematical convergence', '+ Structure-matched CRDT types'],
+      title: "Use data types that merge by themselves",
+      body: ["We want both devices to end with the same result, without a central judge. Some data types are built for this, called <span class=\"term\">CRDTs</span>. Changes can arrive in any order, or twice.", "Choose by need. A <b>PN-Counter</b> adds up each person's increases and decreases. An <b>LWW-Element-Set</b> keeps the latest add or remove. An <b>RGA</b> merges text typed at the same time."],
+      changes: ["+ Lock-free mathematical convergence","+ Structure-matched CRDT types"],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 65, p95: 8 },
       scene: {
         entities: {
@@ -1386,11 +1284,8 @@ const localFirstSync = lesson(
     {
       short: 'HLC clocks',
       chapter: 'technique',
-      title: 'Keep cause before effect with Hybrid Logical Clocks',
-      body: [
-        '<span class="term">Hybrid Logical Clocks (HLC)</span> pack three fields: <code>(physical_ms, logical_counter, node_id)</code>. They stay close to real wall time for human readability and keep cause before effect. They do not judge which concurrent edit is right: the server must reject clocks far in the future.',
-        'The node ID breaks exact ties deterministically across every device worldwide.',
-      ],
+      title: "Keep cause before effect with better clocks",
+      body: ["Bob replies to Alice's change. The reply must never sort before that change, even if Bob's clock is slow.", "A <span class=\"term\">Hybrid Logical Clock</span> holds the time, a counter and a device id. It stays near real time and keeps cause before effect. The device id breaks ties. It cannot say which of two separate edits is right."], callout: { kind: 'tip', text: "The server must reject clocks that are far in the future." },
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 60, p95: 8 },
       scene: {
         entities: {
@@ -1414,11 +1309,8 @@ const localFirstSync = lesson(
     {
       short: 'Compaction',
       chapter: 'tradeoff',
-      title: 'Tame tombstone bloat with snapshot compaction',
-      body: [
-        'In CRDTs, deleted items cannot simply vanish immediately—otherwise a sleeping device reconnects and resurrects them. Deletes leave behind tiny <b>tombstones</b>, and operation histories grow forever.',
-        'Periodically compact old ops into immutable snapshots, garbage-collecting tombstones once all peers pass the checkpoint.',
-      ],
+      title: "Remove old delete markers safely",
+      body: ["Alice deletes a task. Bob's tablet was asleep and still has it. If Alice's device keeps no trace, the task comes back.", "So a delete leaves a small marker, a <b>tombstone</b>. These and the change history grow forever. Sometimes, join old changes into one saved state. Remove markers only after every device has passed that point."],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 55, p95: 7 },
       scene: {
         entities: {
@@ -1439,11 +1331,8 @@ const localFirstSync = lesson(
     {
       short: 'Migrations & E2EE',
       chapter: 'technique',
-      title: 'Plan local schema migrations and optional E2EE sync',
-      body: [
-        'Old laptops may open your app after missing five releases—keep client SQLite migrations linear, additive, and thoroughly tested across stale versions.',
-        'Bonus of local-first: since servers never need to query plaintext, clients can encrypt deltas with <b>user-held keys (E2EE)</b> so the relay sees opaque blobs only.',
-      ],
+      title: "Old apps need upgrades and can hide data",
+      body: ["A laptop opens the app after missing five releases. Its local database must still upgrade. So make changes to the database in a simple chain, mostly adding, and test from old versions.", "The server only passes data along. So devices can encrypt changes with keys that only users hold. This is <b>end-to-end encryption</b>."],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 55, p95: 7 },
       scene: {
         entities: {
@@ -1467,11 +1356,8 @@ const localFirstSync = lesson(
     {
       short: 'Test partitions',
       chapter: 'technique',
-      title: 'Fuzz network partitions and multi-device edits in CI',
-      body: [
-        'Manual airplane-mode toggling misses subtle reordering bugs. Spin up two virtual clients against a chaos proxy that delays, duplicates, drops, and reorders sync messages—then assert byte-identical convergence after reconnecting.',
-        'Property-based tests catch CRDT and outbox bugs long before users hit them.',
-      ],
+      title: "Test with a broken network on purpose",
+      body: ["Switching airplane mode by hand misses rare order problems. In automated tests, run two clients through a fake network. It delays, repeats, drops and reorders messages.", "After reconnecting, both clients must hold exactly the same data. Also generate many random cases. These tests find merge and queue bugs before users do."],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 55, p95: 7 },
       scene: {
         entities: {
@@ -1495,11 +1381,8 @@ const localFirstSync = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Offline-first & local-first sync cheat card',
-      body: [
-        'Put truth closest to the user: read/write local SQLite/OPFS instantly, queue mutations atomically in an outbox, sync with idempotent pushes and cursor deltas, merge offline concurrency via CRDTs and HLCs, compact tombstones, plan additive migrations with E2EE, and fuzz partitions in CI.',
-        'Zero spinners. Zero lost edits.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Read and write locally.</b> Save each change and its outbox record in one transaction.</li><li><b>Sync safely.</b> Send with ids, fetch with a cursor, and merge without trusting device clocks.</li><li><b>Plan for years.</b> Remove old markers carefully, upgrade old databases, and test a broken network.</li></ul>", "Use this for notes, tasks and field work that must work offline. Do not use it where one server must decide at once."],
       metrics: { offlineSync: 'merged', mergeConflicts: '0', syncMs: 55, p95: 7 },
       scene: {
         entities: {

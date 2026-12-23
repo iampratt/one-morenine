@@ -39,28 +39,25 @@ export const FAANG_LESSONS = {
   "design-dropbox": {
     id: "design-dropbox",
     title: "Design Dropbox / Google Drive",
-    summary: "Sync 500M users’ files without re-uploading videos — 4 MB Content-Defined Chunking (rolling hash), dedupe, delta sync, conflict forks, and multi-region durability.",
+    summary: "How to keep files the same on many devices and upload only the parts that changed.",
     minutes: 6,
     level: "advanced",
     metrics: ["uploadMs","storage","syncLag","p95"],
     legend: [["heavy","changed chunk"],["req","metadata / manifest"],["ping","sync notify"],["write","replica / archive"]],
     goals: [
-      {"text":"4 MB Content-Defined Chunking (rolling hash) + SHA-256 delta sync","step":0},
-      {"text":"Size storage, dedupe ratio, and metadata QPS","step":1},
-      {"text":"Split Control Plane (Metadata DB) from Data Plane (S3 blocks)","step":4},
-      {"text":"Offline conflicts, tombstones, and dedupe side-channel safety","step":7},
-      {"text":"Push sync updates globally via long-poll/WebSocket fleet","step":8},
+      {"text":"How files split into pieces so that only changes move","step":0},
+      {"text":"How much storage and database traffic the system needs","step":1},
+      {"text":"Why file information and file content are stored apart","step":4},
+      {"text":"How offline edits and deleted files are handled safely","step":7},
+      {"text":"How other devices learn about changes quickly","step":8},
     ],
     steps: [
       {
         short: "Scope & chunks",
         chapter: "problem",
-        title: "Scope: 500M users, huge files, and the 4 MB chunk invariant",
-        body: [
-          "Pin requirements first: upload/download any file size, multi-device sync, offline edits, version history, and sharing. Targets: <b>99.99% avail</b>, <b>11 nines durability</b>, strong folder metadata consistency, and <b>&lt; 2 s sync</b>.",
-          "Never treat a file as one blob. Split into <b>~4 MB content-addressed chunks</b> hashed by SHA-256 so editing 1 line in a 1 GB file uploads only the changed chunk — giving instant <span class=\"term\">delta sync</span> and deduplication.",
-        ],
-        callout: {"kind":"insight","text":"Prepending 1 byte shifts every fixed boundary. Use <b>Content-Defined Chunking (CDC)</b> with a rolling hash so insertions dirty just 1–2 chunks. (Dropbox itself uses fixed 4 MB blocks.)"},
+        title: "Upload only the part that changed",
+        body: ["You change one line in a 1 GB file. Sending the whole file again wastes time and data.", "The service serves 500M users on many devices, with offline edits and old versions. Cut each file into pieces of about <b>4 MB</b>. Give each a fingerprint, and upload only new pieces. This is <span class=\"term\">delta sync</span>."],
+        callout: {"kind":"insight","text":"Fixed cuts all move when you add one byte at the start. Cutting by content avoids this. Dropbox itself uses fixed blocks."},
         metrics: {"uploadMs":"bypass 0%","storage":"40% smaller","syncLag":"< 2 s","p95":90},
         scene: {
           entities: {
@@ -371,12 +368,8 @@ export const FAANG_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Recap: Dropbox / Google Drive end-to-end",
-        body: [
-          "<b>Control vs Data plane:</b> direct S3 uploads of encrypted 4 MB <b>CDC rolling-hash</b> chunks. <b>Metadata:</b> sharded by <code>namespace_id</code> with monotonic <code>journal_seq</code>.",
-          "<b>Safety & scale:</b> optimistic conflict forks, tombstones + refcount GC, EC 10+4 durability, and EdgeSync WebSocket pings (&lt; 1 s lag).",
-        ],
-        callout: {"kind":"next","text":"Next: scale read-heavy photo feeds and 24-hour expiring Stories."},
+        title: "Remember this",
+        body: ["<ul><li><b>Split the work.</b> File pieces go straight to storage, and file information goes to a database.</li><li><b>Move only changes.</b> Fingerprints show which pieces are new or already stored.</li><li><b>Never lose an edit.</b> Keep both copies on a conflict, and mark deletions before cleanup.</li></ul>", "Use this to sync large files across devices. For small files that rarely change, upload the whole file."],
         metrics: {"uploadMs":"bypass 0%","storage":"−65% cold tier","syncLag":"1 s","p95":75},
         scene: {
           entities: {
@@ -405,28 +398,25 @@ export const FAANG_LESSONS = {
   "design-instagram": {
     id: "design-instagram",
     title: "Design Instagram & Stories",
-    summary: "Serve 500M DAU photos, reels, and 24-hour Stories — hybrid fan-out, async WebP/HLS photo pipeline, global CDN, and TTL-partitioned Stories.",
+    summary: "How to build a photo app with a fast home feed, image processing, worldwide delivery and Stories that disappear after a day.",
     minutes: 6,
     level: "advanced",
     metrics: ["p95","cdnHit","dbLoad","errors"],
     legend: [["res","feed / image"],["write","fan-out"],["req","post / upload"],["ping","cache / sync"]],
     goals: [
-      {"text":"Hybrid fan-out tames 300M-follower celebrity storms","step":0},
-      {"text":"Napkin math: 100:1 read-heavy QPS & storage","step":1},
-      {"text":"Visual photo pipeline: S3 → EXIF strip → WebP/HLS → CDN","step":5},
-      {"text":"Stories on 24-hour TTL partitions + seen bitsets","step":6},
-      {"text":"Feed pages, sharded likes & ranking fallback","step":7},
+      {"text":"How two ways of building feeds handle very famous users","step":0},
+      {"text":"How much traffic and storage the app needs","step":1},
+      {"text":"How a photo goes from upload to users","step":5},
+      {"text":"How Stories expire and show what you have seen","step":6},
+      {"text":"How feed pages, like counts and ranking stay fast","step":7},
     ],
     steps: [
       {
         short: "Hybrid fanout",
         chapter: "problem",
-        title: "Scope: 500M DAU social feed & the hybrid fan-out rule",
-        body: [
-          "Support photo/video uploads, follows, home feed, likes/comments, and <b>24-hour Stories</b> at <b>100:1 read-to-write</b>, <b>p95 &lt; 200 ms</b>, and <b>99.99% availability</b>.",
-          "Use <span class=\"term\">hybrid fan-out</span>: push normal users on write to active followers’ Redis feeds; pull mega-celebrities dynamically on read and merge.",
-        ],
-        callout: {"kind":"insight","text":"Split push/pull around 10K–100K followers and push only to followers active in the last 7 days."},
+        title: "A photo app for 500M daily users",
+        body: ["People upload photos and videos, follow each other, scroll a home feed and post <b>24-hour Stories</b>. There are 100 reads for each write. Pages must load fast.", "Copying each new post into every follower's list makes reading fast. But one famous person would need millions of copies. So copy normal users' posts, and fetch famous users' posts when someone reads. This is <span class=\"term\">hybrid fan-out</span>."],
+        callout: {"kind":"insight","text":"Set the border around 10K–100K followers, and copy only to active followers."},
         metrics: {"p95":85,"cdnHit":96,"dbLoad":24,"errors":0},
         scene: {
           entities: {
@@ -728,12 +718,8 @@ export const FAANG_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Recap: Instagram & Stories blueprint",
-        body: [
-          "<b>Hybrid fan-out</b> bounds celebrity storms; the <b>visual photo pipeline + CDN</b> hits 97%+ edge offload; <b>24 h TTL Story partitions</b> expire cleanly; saved ranked pages and sharded counters keep scrolling smooth.",
-          "<b>Trade-off:</b> favor availability and speed over strict consistency (2 s feed lag and approximate likes are fine).",
-        ],
-        callout: {"kind":"next","text":"Next: protect every API with an atomic distributed rate limiter."},
+        title: "Remember this",
+        body: ["<ul><li><b>Two feed methods.</b> Copy posts for normal users, and fetch posts of famous users on read.</li><li><b>Process, then deliver.</b> Store the upload, make smaller versions and serve them from a CDN.</li><li><b>Choose speed.</b> A feed may lag 2 seconds, and like counts may be approximate.</li></ul>", "Use this design for very large social feeds. A small app can build each feed with one database query."],
         metrics: {"p95":38,"cdnHit":97,"dbLoad":18,"errors":0},
         scene: {
           entities: {
@@ -761,27 +747,24 @@ export const FAANG_LESSONS = {
   "design-rate-limiter": {
     id: "design-rate-limiter",
     title: "Design Distributed Rate Limiter",
-    summary: "Throttle 200K req/s across 50 gateways in < 2 ms using atomic Redis Lua Token Buckets, local L1 deny-caches, and fail-open vs fail-closed rules.",
+    summary: "How to limit requests across many servers, keep the check fast, and choose what happens when the counter store fails.",
     minutes: 6,
     level: "intermediate",
     metrics: ["p95","blocked","avail","errors"],
     legend: [["req","allowed"],["poison","429 blocked"],["ping","Redis check"],["write","rule sync"]],
     goals: [
-      {"text":"Atomic Redis Lua Token Bucket across 50 gateways","step":0},
-      {"text":"Token Bucket vs Leaky Bucket vs Sliding Window Counter","step":5},
-      {"text":"L1 local deny-cache + token leases for hot keys","step":6},
-      {"text":"Explicit fail-open vs fail-closed on Redis outage","step":9},
+      {"text":"How one counting script stays correct across 50 gateways","step":0},
+      {"text":"How the three main counting methods differ","step":5},
+      {"text":"How to protect the store from very busy callers","step":6},
+      {"text":"What to do when the counter store stops working","step":9},
     ],
     steps: [
       {
         short: "Redis Lua",
         chapter: "problem",
-        title: "Scope: atomic Token Bucket across 50 gateways (&lt; 2 ms overhead)",
-        body: [
-          "Throttle by <code>user_id</code>, <code>API_key</code>, or <code>IP</code> across stateless gateways, returning <code>429</code> + <code>Retry-After</code> in <b>&lt; 2 ms p99</b>.",
-          "Run refill + check + decrement inside one atomic <span class=\"term\">Redis Lua script</span> (~1 ms) to kill burst race conditions.",
-        ],
-        callout: {"kind":"insight","text":"State failure mode per route upfront — checkout and search usually fail open; login and OTP SMS fail closed."},
+        title: "Limit each caller across 50 servers",
+        body: ["A company offers a public service. One customer's broken script sends thousands of requests, and everyone else slows down.", "You must limit each user, key or address across 50 front servers, called <b>gateways</b>. Too many requests get <code>429</code> and a wait time. The check may add less than <b>2 ms</b> for almost every request."],
+        callout: {"kind":"insight","text":"Decide early what happens if the check fails: allow or refuse."},
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -804,11 +787,8 @@ export const FAANG_LESSONS = {
       {
         short: "Napkin math",
         chapter: "technique",
-        title: "Back-of-the-envelope: QPS, Redis RAM per counter, and shard count",
-        body: [
-          "<b>100M active keys</b> × ~150 B (<code>{tokens, last_refill_ms}</code> + overhead) = <b>~15 GB RAM</b> — comfortably inside a 6-shard Redis Cluster at 200K peak req/s.",
-          "At 200K req/s across 6 Redis shards, each shard processes ~33K simple Lua ops/s — well below a single node’s ~100K/s ceiling.",
-        ],
+        title: "Estimate memory and the number of stores",
+        body: ["Can the counts fit in memory? With <b>100M</b> active callers at about 150 B each, you need about <b>15 GB</b>.", "The counts go in Redis, split into 6 parts called <span class=\"term\">shards</span>. At the peak of 200K requests per second, each gets about 33K. One server can do about 100K simple operations per second, so there is room."],
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -827,11 +807,8 @@ export const FAANG_LESSONS = {
       {
         short: "Naive V1",
         chapter: "problem",
-        title: "Naive V1: local in-memory map inside every gateway node",
-        body: [
-          "Local gateway maps give 0.01 ms speed — but across 50 gateways a 10 req/min limit becomes <b>500 req/min</b>, shifting wildly whenever pods autoscale.",
-          "Even sticky sessions fail to fix local maps because mobile users hop cell towers and attackers rotate proxy connections.",
-        ],
+        title: "Counting inside each server does not work",
+        body: ["The simplest idea: each gateway counts in its own memory. It is very fast, at 0.01 ms.", "But each of 50 gateways allows 10 requests a minute. The caller gets <b>500</b> a minute. The number also changes when servers are added or removed. Keeping a caller on one server does not help, because phones and attackers change their route."],
         metrics: {"p95":1,"blocked":"50× bypass","avail":"99.9%","errors":0},
         scene: {
           entities: {
@@ -859,11 +836,8 @@ export const FAANG_LESSONS = {
       {
         short: "Race condition",
         chapter: "problem",
-        title: "The bottleneck: read-modify-write race across shared Redis",
-        body: [
-          "Separate <code>GET</code> then <code>DECR</code> on shared Redis creates a <span class=\"term\">TOCTOU race</span>: 20 concurrent hits read <code>tokens = 1</code>, all pass, and counter drops to <code>-19</code>.",
-          "Distributed locks serialize hot keys and add extra round trips, making atomic single-threaded Lua scripts far faster and simpler.",
-        ],
+        title: "Read then write lets requests slip through",
+        body: ["So share one count. Twenty requests arrive together. Each reads \"1 request left\", and all pass. The count falls to <code>-19</code>.", "The read and the write were separate. This is a <span class=\"term\">race condition</span>. A lock would fix it, but it is slow. Instead, send one small script that Redis runs without interruption. It is called a Lua script."],
         metrics: {"p95":18,"blocked":"20× lock race","avail":"99.5%","errors":3},
         scene: {
           entities: {
@@ -887,11 +861,8 @@ export const FAANG_LESSONS = {
       {
         short: "Core arch",
         chapter: "solution",
-        title: "Core architecture: Gateway middleware + Rules Store + Redis Cluster",
-        body: [
-          "Run rate limiting in Envoy/gateway middleware before app threads or auth DBs. Push declarative YAML policies from a Config Service and shard Redis by <code>{user_id}</code>.",
-          "Hash-tag cluster keys (e.g., <code>rl:{user_42}:api</code>) when evaluating multi-tier rules atomically on one shard.",
-        ],
+        title: "Put the check at the front",
+        body: ["Refuse extra requests before they reach your servers or login database. So the gateway does the check.", "The limit rules come from a small service, and changes need no restart. Redis splits the counts by user ID. If one request needs several counts, give them a shared <span class=\"term\">hash tag</span>, so they stay on one shard."],
         changes: ["+ Edge GW middleware","+ Rules Config Service","+ Sharded Redis Cluster"],
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
@@ -922,12 +893,9 @@ export const FAANG_LESSONS = {
       {
         short: "Algorithms",
         chapter: "technique",
-        title: "Deep Dive #1: Choosing the right rate-limiting algorithm",
-        body: [
-          "<b>Token Bucket</b> (2 numbers/key) allows bursts up to capacity while capping average rate. <b>Leaky Bucket</b> smooths egress into a steady drip.",
-          "<b>Fixed Window</b> allows 2× boundary spikes; <b>Sliding Window Counter</b> blends previous + current counts in O(1) RAM to reduce edge bursts (an estimate, not exact).",
-        ],
-        callout: {"kind":"tip","text":"Token Bucket fits 90% of SaaS APIs; add Leaky Bucket when smoothing writes into fragile legacy backends."},
+        title: "Choose how to count requests",
+        body: ["A <b>token bucket</b> fills at a steady rate, and each request takes one token. It allows short bursts. A <b>leaky bucket</b> lets requests out at a steady pace.", "Counting per fixed minute allows twice the limit around the boundary. A <span class=\"term\">sliding window</span> mixes this count with the previous one. It uses little memory and gives an estimate."],
+        callout: {"kind":"tip","text":"The token bucket fits most services."},
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -951,11 +919,8 @@ export const FAANG_LESSONS = {
       {
         short: "Hot keys & L1",
         chapter: "technique",
-        title: "Deep Dive #2: Local deny cache and token leases",
-        body: [
-          "One abusive key at 100K req/s can saturate a Redis shard. Each gateway caches “empty” keys for 1–2 s and rejects them locally.",
-          "Batching trades accuracy for load: give each gateway a small <b>token lease</b> (tokens taken in advance). Worst overshoot = gateways × lease, e.g. 50 × 10 = 500.",
-        ],
+        title: "Stop one abuser before it reaches Redis",
+        body: ["One caller sends 100K requests per second and overloads one shard.", "Each gateway remembers for 1–2 seconds that this caller has no tokens, and refuses it at once. A gateway can also take several tokens in advance. This is a <span class=\"term\">token lease</span>. Fewer trips follow, but up to gateways times lease can pass: 50 × 10 = 500."],
         metrics: {"p95":0.4,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -978,12 +943,8 @@ export const FAANG_LESSONS = {
       {
         short: "Edge cases",
         chapter: "technique",
-        title: "Edge cases: clock skew, NAT office IPs, and hierarchical limits",
-        body: [
-          "Compute refill time with <b><code>redis.call(\"TIME\")</code></b> so pod clock skew never leaks quota.",
-          "Layer rules hierarchically: prefer authenticated <code>user_id</code> over IP so shared office/university NATs aren’t collateral damage.",
-          "Return crisp <code>429</code> bodies naming which rule fired so partner engineers fix loops without filing support tickets.",
-        ],
+        title: "Handle clocks, shared addresses and layered limits",
+        body: ["Servers' clocks differ, so a caller could gain extra requests. Use the time from Redis itself.", "A whole office can share one internet address. So count by signed-in user first, and by address only otherwise. Apply several limits in order. This is <span class=\"term\">hierarchical limiting</span>. In the refusal, name the rule that was broken."],
         metrics: {"p95":1.8,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -1004,11 +965,8 @@ export const FAANG_LESSONS = {
       {
         short: "Multi-region",
         chapter: "solution",
-        title: "Multi-region: local Redis + async CRDT/gossip quota sync",
-        body: [
-          "Avoid 120 ms WAN hops with <b>regional Redis Clusters</b> synced asynchronously every few seconds via Kafka/gossip additive deltas (a user can pass the limit until the next sync).",
-          "For strict prepaid credit billing (not abuse throttling), route quota decrements to a single authoritative region or ledger.",
-        ],
+        title: "Count in each region and share later",
+        body: ["A check that crosses the world adds 120 ms. That is too slow.", "So each region has its own Redis, and the regions share used counts every few seconds. A caller can pass the limit until the next share. This is <span class=\"term\">asynchronous sync</span>. For prepaid credit, use one single authority instead."],
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -1028,11 +986,8 @@ export const FAANG_LESSONS = {
       {
         short: "Fail open/closed",
         chapter: "technique",
-        title: "Reliability: fail-open vs fail-closed when Redis crashes",
-        body: [
-          "Wrap Redis with a 5 ms timeout and per-route policy: <b>fail-open</b> (+ conservative L1 cap) for feeds/search; <b>fail-closed</b> for login, password reset, and costly OTP SMS.",
-        ],
-        callout: {"kind":"warn","text":"An attacker can send costly SMS within minutes, so fail closed on OTP endpoints."},
+        title: "Decide what happens when Redis stops",
+        body: ["Redis hangs. Should requests pass or stop? Wait only 5 ms, then follow the rule for that address.", "News and search <b>fail open</b>: they allow requests, with a careful local limit. Login, password reset and paid text messages <b>fail closed</b>: they refuse. An attacker can otherwise send costly messages within minutes."],
         metrics: {"p95":3,"blocked":"none","avail":"99.99%","errors":0.1},
         scene: {
           entities: {
@@ -1055,11 +1010,8 @@ export const FAANG_LESSONS = {
       {
         short: "Ops & headers",
         chapter: "technique",
-        title: "Observability, shadow mode, and client-friendly headers",
-        body: [
-          "Roll new limits in <b>shadow mode</b> for 48 h before blocking paying customers. Emit <code>X-RateLimit-*</code> and jittered <code>Retry-After</code> headers; alert on Lua p99 &gt; 3 ms and evictions.",
-          "Tag metrics by rule ID and tier to catch misconfigured enterprise quotas before renewal calls.",
-        ],
+        title: "Test new limits before you enforce them",
+        body: ["A wrong limit can block a paying customer. So first run it for 48 hours and only record what it would block. This is <span class=\"term\">shadow mode</span>.", "Tell callers their limit and when to retry. Watch for slow scripts and dropped counts. Label the measurements with the rule name."],
         metrics: {"p95":2,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -1082,12 +1034,8 @@ export const FAANG_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Recap: Distributed Rate Limiter blueprint",
-        body: [
-          "Atomic <b>Redis Lua Token Bucket</b> (using Redis clock), <b>L1 deny-cache + token leases</b> for hot keys, regional Redis + async gossip, shadow rollouts, and per-route fail-open/closed.",
-          "<b>Trade-off:</b> when latency matters most, accept a bounded overshoot (gateways × lease) over global locking.",
-        ],
-        callout: {"kind":"next","text":"Next: render the planet and route NYC → LA in milliseconds."},
+        title: "Remember this",
+        body: ["<ul><li><b>One atomic count.</b> A token bucket script in Redis stops requests from slipping through.</li><li><b>Protect the store.</b> Refuse known abusers locally and accept a small, known overshoot.</li><li><b>Choose the failure rule.</b> Fail open for reading, and fail closed for login and costly messages.</li></ul>", "Use this when many servers must share a limit. A single server can count in its own memory."],
         metrics: {"p95":1.5,"blocked":"none","avail":"99.99%","errors":0},
         scene: {
           entities: {
@@ -1112,27 +1060,25 @@ export const FAANG_LESSONS = {
   "design-google-maps": {
     id: "design-google-maps",
     title: "Design Google Maps & Routing",
-    summary: "Serve global vector map tiles via CDN, index POI/spatial cells with Quadtrees, route NYC → LA in 18 ms using Contraction Hierarchies / CRP, and fuse live GPS traffic.",
+    summary: "How to show a world map, find the fastest route in milliseconds and use live traffic from phones.",
     minutes: 6,
     level: "advanced",
     metrics: ["p95","cdnHit","complexity","errors"],
     legend: [["res","map tile"],["req","route query"],["telemetry","GPS probe"],["ping","ETA / traffic"]],
     goals: [
-      {"text":"Vector tiles (4^z) on CDN + Quadtree spatial lookup","step":1},
-      {"text":"Why plain Dijkstra fails across 100M+ road nodes","step":2},
-      {"text":"Weighted road graph, Contraction Hierarchies & CRP","step":5},
-      {"text":"Kafka/Flink GPS probes, HMM map matching & ETA ML","step":6},
-      {"text":"Offline packs, historical fallback & spoofing defense","step":9},
+      {"text":"How map squares and a map tree are stored and found","step":1},
+      {"text":"Why a simple route search fails on 100M+ road points","step":2},
+      {"text":"How shortcuts make long routes fast","step":5},
+      {"text":"How phone positions become live traffic and arrival times","step":6},
+      {"text":"How offline maps, old speeds and false data are handled","step":9},
     ],
     steps: [
       {
         short: "Scope",
         chapter: "problem",
-        title: "Scope: map viewing, live GPS navigation, and millisecond routing",
-        body: [
-          "Three core subsystems: <b>Map Rendering</b> (smooth pan/zoom), <b>Routing & ETA</b> (fastest path with traffic), and <b>GPS Ingestion</b>. Targets: tile p95 <b>&lt; 50 ms</b>, route <b>&lt; 200 ms</b>, <b>99.99% avail</b>.",
-        ],
-        callout: {"kind":"insight","text":"Keep Street View, reviews, and transit schedules out of scope until the core tile + routing loop is airtight."},
+        title: "Show maps, guide drivers and find routes fast",
+        body: ["A driver in New York wants to go to Los Angeles. The map must move smoothly, give a route and warn about traffic.", "You build three parts: drawing the map, finding routes with arrival times, and collecting phone positions. Map squares load in under 50 ms and routes in under 200 ms, for almost all requests."],
+        callout: {"kind":"insight","text":"Leave reviews, street photos and train times out of the first design."},
         metrics: {"p95":42,"cdnHit":98,"complexity":"O(1) tile","errors":0},
         scene: {
           entities: {
@@ -1156,12 +1102,8 @@ export const FAANG_LESSONS = {
       {
         short: "Tiles & CH math",
         chapter: "technique",
-        title: "Tiles (4^z), Quadtree spatial index & CH math",
-        body: [
-          "Web Mercator splits earth into <b><code>4^z</code> square tiles</b>; a <span class=\"term\">Quadtree</span> subdivides dense cities recursively while leaving oceans coarse — keeping ~30 KB vector tiles hot on <b>CDN PoPs</b>.",
-          "Across <b>100M+ road edges</b>, <span class=\"term\">Contraction Hierarchies (CH)</span> precompute highway shortcuts so NYC → LA finishes in ~15 ms.",
-          "Over 70% of earth tiles are empty ocean or desert — Quadtree pruning and CDN caching cut storage and egress dramatically.",
-        ],
+        title: "Cut the map into squares and add shortcuts",
+        body: ["Sending the whole world is impossible. So cut it into squares called <b>tiles</b>. At zoom level z there are <code>4^z</code>. Cities get more detail than oceans. A tree of squares within squares, a <span class=\"term\">quadtree</span>, finds them.", "Copies sit on servers near users. Routes use prepared highway shortcuts, so New York to Los Angeles takes about 15 ms."],
         metrics: {"p95":28,"cdnHit":98,"complexity":"CH graph","errors":0},
         scene: {
           entities: {
@@ -1180,11 +1122,8 @@ export const FAANG_LESSONS = {
       {
         short: "Naive V1",
         chapter: "problem",
-        title: "Naive V1: render PNGs live and run plain Dijkstra on one graph DB",
-        body: [
-          "Live PNG rasterization burns CPU, and plain <b>Dijkstra</b> on a weighted SQL road graph expands millions of residential alleys before hitting a freeway — taking <b>15+ seconds</b>.",
-          "A* heuristics shrink Dijkstra’s search cone roughly 5×, yet still touch far too many local streets on coast-to-coast routes.",
-        ],
+        title: "Drawing and searching on request is too slow",
+        body: ["First try: draw each map picture when asked. Search the road database from the start, one junction at a time, in order of distance.", "This method is <span class=\"term\">Dijkstra's algorithm</span>. It visits millions of small streets before a highway, and takes over 15 seconds. A smarter search that leans toward the goal visits about 5 times fewer. That is still too slow."],
         metrics: {"p95":14500,"cdnHit":0,"complexity":"O(V log V)","errors":9},
         scene: {
           entities: {
@@ -1205,11 +1144,8 @@ export const FAANG_LESSONS = {
       {
         short: "Bottlenecks",
         chapter: "problem",
-        title: "Bottlenecks: graph memory footprint & 1.3M GPS writes/sec",
-        body: [
-          "Planet graphs with turn rules don’t fit comfortably in naive single-node DBs, and mutating edge weights per GPS ping thrashes caches. 20M phones pinging every second = 20M writes/s unless batched.",
-          "Batching GPS probes cuts cellular radio wake-ups too — saving mobile battery while shrinking ingestion QPS 15×.",
-        ],
+        title: "Big road data and many position updates",
+        body: ["The world's road data does not fit well in one simple database. Changing road speeds for each phone report also breaks the fast memory copies.", "20M phones reporting each second means 20M writes per second. So each phone sends its points in groups. This is <span class=\"term\">batching</span>. It lowers requests 15 times and saves battery."],
         metrics: {"p95":8200,"cdnHit":40,"complexity":"O(V log V)","errors":5},
         scene: {
           entities: {
@@ -1230,12 +1166,8 @@ export const FAANG_LESSONS = {
       {
         short: "Core arch",
         chapter: "solution",
-        title: "Core architecture: Tile CDN, Routing Tiles, and Traffic Stream",
-        body: [
-          "Precompute offline Protobuf <b>vector tiles (<code>z/x/y</code>)</b> onto S3 + CDN and compile <b>partitioned routing tiles</b> with highway shortcuts.",
-          "Online Route Planners read RAM tiles + Live Traffic speeds to return top-3 ETAs in milliseconds.",
-          "Keep tile rendering and routing services decoupled so map-label refreshes never require reloading routing graphs.",
-        ],
+        title: "Prepare map data ahead and add traffic live",
+        body: ["Do the slow work before anyone asks. Build the map squares and road data with shortcuts, and put them in storage.", "When a driver asks, the <span class=\"term\">route planner</span> reads road data from memory, adds live speeds and returns the best 3 routes. Map drawing and routing are separate, so a new label does not reload the roads."],
         changes: ["+ CDN vector tiles","+ Hierarchical routing tiles","+ Batched GPS → Kafka"],
         metrics: {"p95":45,"cdnHit":98,"complexity":"CH graph","errors":0},
         scene: {
@@ -1267,12 +1199,8 @@ export const FAANG_LESSONS = {
       {
         short: "Deep dive: CH",
         chapter: "technique",
-        title: "Weighted Graph + Contraction Hierarchies (NYC → LA)",
-        body: [
-          "Model intersections as nodes and roads as <b>weighted directed edges</b> (travel time + turn penalties). Partition into <b>Local → Arterial → Highway</b> tiles with precomputed border-node shortcuts.",
-          "Bidirectional search climbs from Brooklyn to I-80 and LA to I-10 — touching <b>~1,000 nodes instead of 100M</b> (~18 ms).",
-        ],
-        callout: {"kind":"insight","text":"Precomputed shortcuts turn O(V log V) continental scans into fast highway hops."},
+        title: "Use shortcuts to search only a few roads",
+        body: ["Each junction is a point, and each road is a line with a travel time. A long route mostly uses highways.", "So compute shortcuts between important points in advance. This method is <span class=\"term\">Contraction Hierarchies</span>. The search climbs from both ends to the highways. It visits about 1,000 points, not 100M, and takes about 18 ms."],
         metrics: {"p95":18,"cdnHit":98,"complexity":"CH graph","errors":0},
         scene: {
           entities: {
@@ -1298,12 +1226,8 @@ export const FAANG_LESSONS = {
       {
         short: "Deep dive: ETA",
         chapter: "technique",
-        title: "Deep Dive #2: Live Traffic ingestion, map matching, and ETA ML",
-        body: [
-          "Phones batch GPS every <b>15 s</b> (15× fewer writes, lower battery). Kafka → Flink runs HMM <span class=\"term\">map matching</span> to snap noisy dots onto true road segments.",
-          "Blend live 2–5 min speeds with historical rush-hour baselines and an ML ETA model (lights, turns, rain).",
-          "Blend HMM map matching with confidence filters so cars parked under overpasses never drag freeway speed estimates down.",
-        ],
+        title: "Turn phone positions into road speeds",
+        body: ["Phones send positions every 15 seconds. A position can be wrong by some meters and seem to lie on another road.", "First match the points to the real road. This is <span class=\"term\">map matching</span>. Then mix speeds of the last 2–5 minutes with normal rush-hour speeds. A learned model estimates arrival time. Ignore doubtful points, such as parked cars."],
         metrics: {"p95":22,"cdnHit":98,"complexity":"CH graph","errors":0},
         scene: {
           entities: {
@@ -1328,12 +1252,8 @@ export const FAANG_LESSONS = {
       {
         short: "Edge cases",
         chapter: "technique",
-        title: "Edge cases: GPS tunnels, road closures, and dynamic rerouting",
-        body: [
-          "Static CH breaks when an accident closes a bridge. <span class=\"term\">Customizable Route Planning (CRP)</span> keeps the topology fixed and updates only affected cell shortcut weights in milliseconds.",
-          "Dead-reckon through tunnels using gyroscope/accelerometer until GPS returns.",
-          "Notify active navigators over push/WebSocket only when a detour saves meaningful time (e.g., > 3 minutes) to prevent route flapping.",
-        ],
+        title: "Handle closed bridges and lost signal",
+        body: ["An accident closes a bridge. The prepared shortcuts are now wrong, and building all of them again is slow.", "A second method keeps the road layout fixed and updates only the affected area's shortcuts, in milliseconds. It is called <span class=\"term\">Customizable Route Planning</span>. In tunnels, the phone estimates its position from motion sensors."], callout: { kind: 'tip', text: "Suggest a new route only when it saves real time, for example over 3 minutes." },
         metrics: {"p95":25,"cdnHit":98,"complexity":"CRP graph","errors":0},
         scene: {
           entities: {
@@ -1356,11 +1276,8 @@ export const FAANG_LESSONS = {
       {
         short: "Vector & offline",
         chapter: "solution",
-        title: "Vector tiles, WebGL rendering, and offline map packs",
-        body: [
-          "Protobuf vector tiles rendered via WebGL/Metal cut bandwidth ~85%, stay razor-sharp when rotated, and restyle dark/traffic layers without re-fetching. Bundle regional offline packs (~150 MB) for dead zones.",
-          "Delta-patch offline packs monthly so travelers download tiny diffs instead of re-fetching full regional graphs.",
-        ],
+        title: "Send shapes, not pictures, and allow offline maps",
+        body: ["A picture of each square uses much data and blurs when turned.", "Instead, send the roads and labels as shapes, and let the phone draw them. These are <span class=\"term\">vector tiles</span>. They use about 85% less data and can switch to dark colors locally. Users can also save a region of about 150 MB for places without signal."],
         metrics: {"p95":24,"cdnHit":98,"complexity":"O(1) tile","errors":0},
         scene: {
           entities: {
@@ -1381,10 +1298,8 @@ export const FAANG_LESSONS = {
       {
         short: "Reliability",
         chapter: "technique",
-        title: "Reliability: traffic-free fallback & atomic tile version cutover",
-        body: [
-          "If Flink/Traffic stalls, fall back transparently to historical speed profiles. Version tiles immutably (<code>/tiles/v2026.12/{z}/{x}/{y}</code>) for instant rollback on bad map edits.",
-        ],
+        title: "Keep working when traffic data stops",
+        body: ["The live traffic system fails. Should navigation stop? No.", "Use the usual speeds for that hour and day. This is a <span class=\"term\">fallback</span>. Also give each map release its own address, such as <code>/tiles/v2026.12/</code>. If a map change is wrong, point back to the old release at once."],
         metrics: {"p95":28,"cdnHit":98,"complexity":"CRP graph","errors":0},
         scene: {
           entities: {
@@ -1406,11 +1321,8 @@ export const FAANG_LESSONS = {
       {
         short: "Ops & abuse",
         chapter: "technique",
-        title: "Monitoring, GPS spoofing defense, and geocoding cost control",
-        body: [
-          "Monitor ETA calibration error, route p99, CDN hit %, and traffic staleness (&gt; 5 min). Filter spoofed speeds (250 km/h city teleports) via median/MAD reputation checks.",
-          "Alert if any metro area lacks fresh GPS probes past 5 minutes so stale traffic speeds never mislead commuters.",
-        ],
+        title: "Watch accuracy and reject false positions",
+        body: ["Are arrival times still right? Compare them with real trips. Watch slow routes, cache hits and old traffic data.", "Some phones send false positions, such as a jump across a city at 250 km/h. Compare each with nearby reports and ignore strange ones. This is <span class=\"term\">spoofing</span> defense. Alert when an area has no fresh data for 5 minutes."],
         metrics: {"p95":20,"cdnHit":98,"complexity":"CRP graph","errors":0},
         scene: {
           entities: {
@@ -1433,12 +1345,8 @@ export const FAANG_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Recap: Google Maps & Routing blueprint",
-        body: [
-          "<b>Quadtree + CDN vector tiles</b> (98%+ hit rate), <b>weighted road graph + CH / CRP</b> (~18 ms continental routing), and <b>15 s GPS → Kafka/Flink HMM → ML ETA</b>.",
-          "<b>Trade-off:</b> pure CH is fastest (~15 ms) but slow to rebuild; CRP (~20 ms) updates live traffic cells in milliseconds.",
-        ],
-        callout: {"kind":"next","text":"Next: crawl billions of web pages politely with Bloom Filters and SimHash."},
+        title: "Remember this",
+        body: ["<ul><li><b>Prepare ahead.</b> Map squares and road shortcuts are built before users ask.</li><li><b>Add live traffic.</b> Grouped phone positions update speeds and arrival times.</li><li><b>Trade speed for freshness.</b> Fixed shortcuts are fastest, and adjustable ones accept new traffic quickly.</li></ul>", "Use this design for large road networks with live traffic. For one small town, a simple route search is enough."],
         metrics: {"p95":18,"cdnHit":98,"complexity":"CRP graph","errors":0},
         scene: {
           entities: {
@@ -1466,28 +1374,25 @@ export const FAANG_LESSONS = {
   "design-web-crawler": {
     id: "design-web-crawler",
     title: "Design a Web Crawler",
-    summary: "Crawl billions of pages politely — Mercator priority vs politeness queues, Bloom Filter URL dedupe, SimHash near-duplicates, async DNS, and spider-trap guards.",
+    summary: "How to fetch billions of web pages without overloading any site, and without reading the same page twice.",
     minutes: 6,
     level: "advanced",
     metrics: ["throughput","dedupe","p95","errors"],
     legend: [["write","URL queue"],["req","polite fetch"],["ping","DNS / Bloom"],["res","stored page"]],
     goals: [
-      {"text":"Politeness priority queues & robots.txt compliance","step":0},
-      {"text":"Capacity math: 1B pages/mo & 12 GB Bloom Filter RAM","step":1},
-      {"text":"Two-tier Mercator URL Frontier (priority + min-heap host)","step":5},
-      {"text":"Bloom Filter + SimHash near-duplicate detection","step":6},
-      {"text":"Spider traps, async DNS, JS pool & consistent-hash shards","step":7},
+      {"text":"How to be polite to sites and follow their robots.txt","step":0},
+      {"text":"How much speed and memory the crawler needs","step":1},
+      {"text":"How two levels of queues choose what to fetch and when","step":5},
+      {"text":"How to find repeated and nearly repeated pages","step":6},
+      {"text":"How to avoid endless pages and split the work","step":7},
     ],
     steps: [
       {
         short: "Frontier",
         chapter: "problem",
-        title: "Scope: crawl billions of pages politely & skip duplicates",
-        body: [
-          "Fetch billions of pages for indexing: prioritize fresh/high-value URLs, respect <code>robots.txt</code>, stay polite per host, and skip duplicates.",
-          "Four pillars: <b>URL Frontier</b>, local <b>DNS cache</b>, <b>Bloom Filter</b> seen-set, and <b>SimHash</b> content dedupe.",
-        ],
-        callout: {"kind":"insight","text":"Canonicalize URLs early (lowercase host, strip fragments & <code>utm_*</code> params) so duplicates never enter the Frontier."},
+        title: "Fetch billions of pages without harming sites",
+        body: ["A search company must download billions of pages. It wants important and fresh pages first. It must not flood a small site or read a page twice.", "A waiting list of addresses decides what comes next. This is the <span class=\"term\">URL frontier</span>. Each site also publishes <code>robots.txt</code>, its rules for crawlers, and you follow them."],
+        callout: {"kind":"insight","text":"Write each address in one standard form first. Then the same page does not enter the list twice."},
         metrics: {"throughput":24000,"dedupe":"0","p95":180,"errors":0.4},
         scene: {
           entities: {
@@ -1790,12 +1695,8 @@ export const FAANG_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Recap: Production Web Crawler blueprint",
-        body: [
-          "<b>Mercator Frontier</b> (priority + per-host min-heap), <b>12 GB Bloom Filter</b> + <b>SimHash</b> dedupe, async HTTP + local DNS + 304 ETags, spider-trap caps, and consistent-hash hostname sharding.",
-          "<b>Trade-off:</b> 12 GB Bloom (1% FP) vs 1 TB RocksDB (exact); raw HTTP (24K/s) vs Chromium (100× CPU).",
-        ],
-        callout: {"kind":"next","text":"Next: Design Search Autocomplete — sub-100 ms typeahead with Weighted Tries."},
+        title: "Remember this",
+        body: ["<ul><li><b>Priority and politeness.</b> One set of queues picks important pages, and another spaces out requests per site.</li><li><b>Skip repeats.</b> A Bloom filter finds seen addresses, and SimHash finds near-copies.</li><li><b>Set limits.</b> Caps and time limits stop endless pages and slow servers.</li></ul>", "Use this design for very large crawls. For a few hundred pages, one simple program with a delay is enough."],
         metrics: {"throughput":28000,"dedupe":"0","p95":120,"errors":0.1},
         scene: {
           entities: {

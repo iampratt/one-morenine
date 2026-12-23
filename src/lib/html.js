@@ -165,6 +165,8 @@ const noteHtml = ({ callout }) => callout ? `<div class="callout callout--${call
          <div><div class="callout__title">${tr(calloutKinds[callout.kind].title)}</div><p>${callout.text}</p></div>
        </div>` : ``;
 const textHtml = (step) => `<div class="guide__body">${step.body.map((e3) => qm.test(e3) ? e3 : `<p>${e3}</p>`).join(``)}</div>`;
+// Earlier lessons and new words, before the first step.
+export const startHtml = ({ start }) => start ? `<div class="changes before"><div class="eyebrow">Before you start</div>${start.after.length ? `<p>This is easier after ${start.after.map(([id, title]) => `<a href="/${id}/1">${title}</a>`).join(` and `)}.</p>` : ``}<dl>${start.words.map(([name, text]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(text)}</dd></div>`).join(``)}</dl></div>` : ``;
 export const bodyHtml = (step) => textHtml(step) + Km(step) + noteHtml(step);
 export const chipHtml = (lesson, step) => {
   const ask = lesson.coach?.tips?.[step]?.ask || lesson.coach?.lens?.ask || ``;
@@ -186,6 +188,7 @@ export const guideHtml = (e2, t2) => {
     <div class="guide__content">
       <h2 class="guide__title">${n2.title}</h2>
       ${bodyHtml(n2)}
+      ${t2 ? `` : startHtml(e2)}
       ${s2 ? checkHtml(e2) + (e2.build ? `<a class="btn-ghost build-link" href="/build/${e2.id}">${icon(`layers`, { size: 15, stroke: 2.2 })}Build this design yourself</a>` : ``) + sourcesHtml(e2) : ``}
       ${m2}
       <button type="button" class="guide__coach-chip" id="coach-chip"${e2.coach?.tips?.[t2] || e2.coach?.lens ? `` : ` hidden`}>${chipHtml(e2, t2)}</button>

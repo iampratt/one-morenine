@@ -22,24 +22,21 @@ export const OS_MODULE = {
 const osProcessesThreads = makeLesson(
   'os-processes-threads',
   'Processes, Threads & Context',
-  'Virtual address layout, ring 3 ↔ ring 0 syscalls, context-switch cache costs, and picking processes, OS threads, or M:N green threads.',
-  6, 'beginner', ['p95', 'isolation', 'throughput', 'errors'],
+  "Learn how processes and threads differ, what each one costs, and which model fits your program.",
+  6, "beginner", ['p95', 'isolation', 'throughput', 'errors'],
   [['req', 'work / syscall'], ['res', 'ready / reply'], ['ping', 'context switch'], ['slow', 'thrashing']],
   [
-    { text: 'Processes isolate virtual memory; threads share the heap', step: 0 },
-    { text: 'Goroutines and virtual threads use ~2 KB stacks for massive scale', step: 2 },
-    { text: 'User space vs kernel space traps cost 100–500 ns per syscall', step: 4 },
-    { text: 'Context switching pollutes L1/L2/TLB caches and stalls CPUs', step: 7 },
-    { text: 'Match multi-process, thread pools, or M:N schedulers to workload', step: 10 },
+    { text: "What processes keep private and what threads share", step: 0 },
+    { text: "Why goroutines and virtual threads are so light", step: 2 },
+    { text: "Why asking the operating system for help has a cost", step: 4 },
+    { text: "Why switching between threads slows the processor", step: 7 },
+    { text: "How to choose processes, threads or async for a job", step: 10 },
   ],
   [
     {
-      short: 'Proc vs Thr', chapter: 'setup', title: 'Separate address spaces vs shared heap',
-      body: [
-        'A <b>Process</b> isolates virtual memory, file descriptors, and credentials — if one worker crashes, siblings survive.',
-        'A <b>Thread</b> shares heap, globals, and sockets inside a process: nanosecond pointer sharing, but one bad write can corrupt everything.',
-      ],
-      callout: { kind: 'insight', text: 'Share memory for speed (threads); isolate memory for safety (processes).' },
+      short: 'Proc vs Thr', chapter: 'setup', title: "Processes are separate, threads share memory",
+      body: ["A developer's web server does two jobs at once. It can use two <span class=\"term\">processes</span>. Each has private memory and files, so a crash in one leaves the other alive.", "Or it can use two <b>threads</b> in one process. They share memory and connections, so passing data is very fast. But one bad write can damage everything."],
+      callout: { kind: 'insight', text: "Use threads when speed matters. Use processes when safety matters." },
       metrics: { p95: 12, isolation: 'strict', throughput: 4800, errors: 0 },
       scene: {
         entities: {
@@ -60,11 +57,8 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Memory map', chapter: 'technique', title: 'Inside one process: stack vs heap layout',
-      body: [
-        'A process maps <b>Text</b> (code), <b>Data/BSS</b> (globals), upward-growing <b>Heap</b> (<code>brk</code>/<code>mmap</code>), shared libs, and downward-growing thread <b>Stacks</b>.',
-        'Stacks are L1-hot O(1) bump allocations; an unmapped <b>guard page</b> traps stack overflow cleanly with <code>SIGSEGV</code>.',
-      ],
+      short: 'Memory map', chapter: 'technique', title: "Each process has a stack and a heap",
+      body: ["The developer's process has several areas of memory. One holds the code and one the global values. The <b>heap</b> holds data that lives as long as the program needs it.", "Each thread also has a <span class=\"term\">stack</span> for the values of its running functions. It is very fast. A protected page at its end stops the program cleanly when the stack grows too far."],
       metrics: { p95: 8, isolation: 'strict', throughput: 9200, errors: 0 },
       scene: {
         entities: {
@@ -89,13 +83,10 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Proc vs green', chapter: 'insight', title: 'Process vs OS thread vs green thread (2 KB stack)',
-      body: [
-        'OS threads each reserve <b>1–8 MB</b> of address space for a stack. RAM is used only for touched pages, but 100k threads still strain memory, thread limits and the scheduler.',
-        '<b>Goroutines</b> and virtual threads use small growable stacks (~2 KB at start); async tasks keep only their saved state. Many tasks share a few OS threads (M:N).',
-      ],
-      callout: { kind: 'tip', text: '100k goroutines × 2 KB ≈ 200 MB. 100k OS threads × 2 MB reserve ≈ 200 GB of address space, not RAM.' },
-      changes: ['+ M:N user-space scheduler', '~ Reserved stack: 2 MB → 2 KB (1,000× smaller)'],
+      short: 'Proc vs green', chapter: 'insight', title: "Light threads let you run many more tasks",
+      body: ["The developer's server now has 100k users, one thread for each. A normal thread from the operating system reserves <b>1–8 MB</b> of address space for its stack. Real memory is used only for touched pages, but this many threads still strain the machine.", "Go has <span class=\"term\">goroutines</span>, and Java has virtual threads. They start with about <b>2 KB</b>. Many of them share a few real threads."],
+      callout: { kind: 'tip', text: "100k goroutines × 2 KB is about 200 MB. 100k threads × 2 MB reserve about 200 GB of address space, not RAM." },
+      changes: ["+ A scheduler in the program itself","~ Reserved stack: 2 MB → 2 KB (1,000× smaller)"],
       metrics: { p95: 10, isolation: 'scoped', throughput: 42000, errors: 0 },
       scene: {
         entities: {
@@ -120,11 +111,8 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'PCB & TCB', chapter: 'technique', title: 'What the kernel tracks: PCB vs TCB',
-      body: [
-        'The <b>PCB (Process Control Block)</b> stores PID, page-table root (<code>CR3</code>), open FDs, and UID/GID.',
-        'Each lighter <b>TCB (Thread Control Block)</b> points to its PCB and saves only TID, registers (<code>RIP</code>, <code>RSP</code>), priority, and TLS.',
-      ],
+      short: 'PCB & TCB', chapter: 'technique', title: "The kernel keeps a record for each",
+      body: ["The kernel must remember what it was doing with the developer's server. For each process, it keeps one record: its number, its memory map, its open files and its owner.", "For each thread, it keeps a smaller record. It holds the thread number, the values inside the processor and the priority. It points to the process record."],
       metrics: { p95: 9, isolation: 'strict', throughput: 12000, errors: 0 },
       scene: {
         entities: {
@@ -148,12 +136,9 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Syscall trap', chapter: 'technique', title: 'User space (ring 3) vs Kernel space (ring 0)',
-      body: [
-        'Apps run in <b>user space (ring 3)</b>; sockets, files, and memory mapping (<code>mmap</code>) need a <code>syscall</code> into <b>kernel space (ring 0)</b>.',
-        'A function call takes <b>~1–2 ns</b> vs <b>~100–500 ns</b> for a syscall trap (saving registers, validating pointers, KPTI). Batch syscalls whenever possible.',
-      ],
-      callout: { kind: 'warn', text: 'Linux vDSO maps clock_gettime() into user space to avoid ring 0 traps in hot loops.' },
+      short: 'Syscall trap', chapter: 'technique', title: "Asking the kernel for help costs time",
+      body: ["The developer's code cannot touch files or the network directly. It runs in a limited mode called <b>user space</b>. It must ask the kernel with a <span class=\"term\">system call</span>.", "A normal function call takes about 1–2 ns. A system call takes about <b>100–500 ns</b>, because the processor must change mode and check the request. So ask fewer times, for more data each time."],
+      callout: { kind: 'warn', text: "Linux answers the question \"what time is it\" without this switch." },
       metrics: { p95: 14, isolation: 'strict', throughput: 18000, errors: 0 },
       scene: {
         entities: {
@@ -173,12 +158,9 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'fork & CoW', chapter: 'technique', title: 'How fork() stays fast with Copy-on-Write',
-      body: [
-        '<b>Copy-on-Write (CoW)</b> keeps <code>fork()</code> fast for small processes: it copies only page tables and marks memory <b>read-only</b>. For a big heap, fork itself pauses (about 10 ms per GB).',
-        'Both processes read shared RAM until one writes, triggering a minor fault that copies just that <b>4 KB page</b>.',
-      ],
-      changes: ['+ Read-only shared pages on fork()', '~ Copy only modified 4 KB pages'],
+      short: 'fork & CoW', chapter: 'technique', title: "Copying a process is cheap until someone writes",
+      body: ["The developer's server calls <code>fork()</code> to make a copy of itself. Linux does not copy the data. Both processes read the same memory, marked as <b>read-only</b>.", "When one of them writes, only that <b>4 KB page</b> is copied. This is <span class=\"term\">copy-on-write</span>. A very large heap still makes <code>fork()</code> pause, about 10 ms for each GB."],
+      changes: ["+ Read-only shared pages on fork()","~ Copy only the changed 4 KB pages"],
       metrics: { p95: 11, isolation: 'strict', throughput: 15000, errors: 0 },
       scene: {
         entities: {
@@ -199,11 +181,8 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'IPC channels', chapter: 'technique', title: 'How isolated processes talk (IPC)',
-      body: [
-        'Isolated processes talk via <b>IPC</b>: <b>pipes</b>, <b>Unix domain sockets</b> (no TCP stack, ~2–10 µs kernel copy), or <b>POSIX shared memory</b>.',
-        '<code>shm_open</code> + <code>mmap</code> maps identical frames into both processes for zero-copy sub-microsecond speed — bring your own lock or ring buffer.',
-      ],
+      short: 'IPC channels', chapter: 'technique', title: "Separate processes need a way to talk",
+      body: ["The developer's two processes cannot see each other's memory. To send data, they use a <b>pipe</b>, or a local socket, which costs about 2–10 µs.", "The fastest way is <span class=\"term\">shared memory</span>: both map the same memory area. It takes less than a microsecond. But the developer must then control who writes and when."],
       metrics: { p95: 6, isolation: 'strict', throughput: 38000, errors: 0 },
       scene: {
         entities: {
@@ -225,12 +204,8 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Context switch', chapter: 'problem', title: 'Hidden cost of preemption: cold L1/L2 & TLB',
-      body: [
-        'Direct <b>context-switch</b> register save/restore costs <b>1–10 µs</b>.',
-        'The hidden tax is <b>indirect</b>: process switches reload <code>CR3</code>/TLB, and thread switches evict warm L1/L2 cache lines and branch predictors — stalling work for tens to hundreds of µs.',
-      ],
-      callout: { kind: 'insight', text: 'Thread switches stay cheaper because siblings share one page table (no TLB flush).' },
+      short: 'Context switch', chapter: 'problem', title: "Switching threads also empties the fast memory",
+      body: ["The processor stops one thread and starts another. This is a <span class=\"term\">context switch</span>. Saving and loading its values costs <b>1–10 µs</b>.", "The larger cost comes after. The new thread does not find its data in the small, fast memories. It waits tens to hundreds of µs. Between threads of one process, this costs less than between processes."],
       metrics: { p95: 85, isolation: 'shared', throughput: 4100, errors: 0 },
       scene: {
         entities: {
@@ -251,12 +226,9 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Thrashing', chapter: 'problem', title: '10,000 runnable threads queue up and lose their cache',
-      body: [
-        '10,000 runnable OS threads on 4 cores reserve <b>10–80 GB</b> of address space for stacks and pack the run queue.',
-        'The CPU looks busy at <b>96%</b>, but each thread waits long for its turn, and cache misses eat much of each time slice. Throughput collapses.',
-      ],
-      changes: ['− 10k runnable threads on 4 cores', '− Tail latency explodes 50×'],
+      short: 'Thrashing', chapter: 'problem', title: "Ten thousand busy threads slow everything",
+      body: ["The developer starts 10,000 threads that all want to run, on 4 cores. Their stacks reserve <b>10–80 GB</b> of address space, and a long line waits for the processor.", "The processor shows <b>96%</b> busy. But each thread waits long for its turn, and then reloads its data. Very little real work finishes."],
+      changes: ["− 10k threads that want to run on 4 cores","− The slowest requests become 50× slower"],
       metrics: { p95: 620, isolation: 'shared', throughput: 600, errors: 4 },
       scene: {
         entities: {
@@ -274,12 +246,9 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Thread pool', chapter: 'solution', title: 'Bound concurrency with a sized thread pool',
-      body: [
-        'Feed tasks through a bounded queue into a fixed pool. For <b>CPU-bound</b> work, size to <code>num_cores</code> (+1) to avoid context switches.',
-        'For blocking <b>I/O</b>, this rule guides sizing: <code>cores × (1 + wait/compute)</code>. Bounded queues shed load instead of OOMing.',
-      ],
-      changes: ['+ Fixed pool ≈ num_cores (CPU work)', '+ Bounded queue applies backpressure'],
+      short: 'Thread pool', chapter: 'solution', title: "Use a fixed group of threads",
+      body: ["The developer puts tasks in a line with a limit. A fixed set of threads takes tasks from it. This is a <span class=\"term\">thread pool</span>.", "For heavy calculation, use about one thread for each core. For work that mostly waits, start from <code>cores × (1 + wait/compute)</code>. When the line is full, refuse new work, so that memory does not run out."],
+      changes: ["+ A fixed pool of about one thread for each core","+ A limit on the line of tasks"],
       metrics: { p95: 14, isolation: 'scoped', throughput: 24000, errors: 0 },
       scene: {
         entities: {
@@ -299,10 +268,8 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Trade-offs', chapter: 'tradeoff', title: 'Interview matrix: picking the right concurrency model',
-      body: [
-        'Match model to isolation and I/O shape: <b>Multi-process</b> for crash isolation (Chrome, Nginx, Postgres); <b>thread pool</b> for CPU-bound math (JVM, encoders); <b>M:N / async</b> for massive idle sockets (Go, Tokio, Node, Redis).',
-      ],
+      short: 'Trade-offs', chapter: 'tradeoff', title: "Choose by crash safety and type of work",
+      body: ["Use <b>many processes</b> when one crash must not stop the others, as in Chrome, Nginx and Postgres. Use a <b>thread pool</b> for heavy calculation, such as video coding.", "For very many connections that mostly wait, use light threads or <b>async</b> code, where one thread serves many tasks. Go, Node and Redis work this way."],
       metrics: { p95: 11, isolation: 'strict', throughput: 38000, errors: 0 },
       scene: {
         entities: {
@@ -325,16 +292,8 @@ const osProcessesThreads = makeLesson(
       },
     },
     {
-      short: 'Recap', chapter: 'recap', title: 'Recap',
-      body: [
-        `<ul class="takeaways">
-          <li><b>Processes</b> isolate memory; <b>threads</b> share the heap (fast, race-prone).</li>
-          <li><b>Syscalls</b> cost ~100–500 ns; <code>fork()</code> stays fast via <b>Copy-on-Write</b>.</li>
-          <li><b>Context switches</b> add cold <b>L1/L2/TLB</b> misses beyond 1–10 µs direct cost.</li>
-          <li>Size CPU pools to <b>num_cores</b>; use <b>2 KB goroutines</b> for high I/O concurrency.</li>
-        </ul>`,
-      ],
-      callout: { kind: 'next', text: 'Next: <b>Mutexes, Deadlocks & Atomics</b>.' },
+      short: 'Recap', chapter: 'recap', title: "Remember this",
+      body: ["<ul><li><b>Two kinds.</b> Processes keep memory private, and threads share it and can damage it.</li><li><b>Hidden costs.</b> System calls take about 100–500 ns, and switches also empty the fast memory.</li><li><b>Choose by work.</b> One thread for each core for calculation, and light tasks for much waiting.</li></ul>", "Use this when you design how a server handles many users. A small script that does one job needs none of it."],
       metrics: { p95: 10, isolation: 'scoped', throughput: 42000, errors: 0 },
       scene: {
         entities: {
@@ -357,23 +316,20 @@ const osProcessesThreads = makeLesson(
 const osLocksDeadlocks = makeLesson(
   'os-locks-deadlocks',
   'Mutexes, Deadlocks & Atomics',
-  'Fix race conditions, break all 4 Coffman deadlock conditions, tune lock granularity, and avoid ABA bugs in CAS atomics.',
-  7, 'intermediate', ['lockWait', 'errors', 'throughput', 'p95'],
+  "Learn how two threads can damage shared data, how locks prevent it, and how to stop locks from freezing.",
+  7, "intermediate", ['lockWait', 'errors', 'throughput', 'p95'],
   [['req', 'thread access'], ['poison', 'deadlock / race'], ['res', 'safe acquire'], ['write', 'atomic CAS']],
   [
-    { text: 'Unsynchronized read-modify-write races silently lose updates', step: 0 },
-    { text: 'Global lock ordering mathematically eliminates circular wait', step: 1 },
-    { text: 'Choose spinlock, futex mutex, RWLock, or striping by hold time', step: 4 },
-    { text: 'Avoid ABA bugs and cache-line bouncing in lock-free CAS code', step: 9 },
+    { text: "Why two threads can lose an update without any error", step: 0 },
+    { text: "How one fixed order of locks prevents deadlock", step: 1 },
+    { text: "Which kind of lock fits a short or a long wait", step: 4 },
+    { text: "Traps in code that works without locks", step: 9 },
   ],
   [
     {
-      short: 'Race & bug', chapter: 'problem', title: 'Check-then-act races lose updates silently',
-      body: [
-        '<code>balance -= 100</code> compiles to <b>Load → Subtract → Store</b>. If two threads interleave, both read <code>$500</code> and write <code>$400</code> — $100 vanishes silently.',
-        'Unsynchronized check-then-act logic creates non-deterministic <b>race conditions</b> that pass unit tests and corrupt prod.',
-      ],
-      callout: { kind: 'warn', text: 'Unsynchronized, non-atomic access with at least one write (a data race) is undefined behavior in C, C++ and unsafe Rust.' },
+      short: 'Race & bug', chapter: 'problem', title: "Two threads can lose money without an error",
+      body: ["A bank account holds <code>$500</code>. Two threads each run <code>balance -= 100</code>. This looks like one step, but it is three: read, subtract and write.", "Both threads read <code>$500</code>. Both write <code>$400</code>. One withdrawal is lost, and no error appears. This is a <span class=\"term\">race condition</span>. Tests often pass, and the fault shows later in real use."],
+      callout: { kind: 'warn', text: "In C, C++ and unsafe Rust, such unprotected writes make the whole program's behaviour undefined." },
       metrics: { lockWait: 0, errors: 50, throughput: 12000, p95: 8 },
       scene: {
         entities: {
@@ -392,13 +348,10 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Lock order', chapter: 'solution', title: 'Break circular wait: always lock lower ID first',
-      body: [
-        'Locking <code>from</code> then <code>to</code> invites deadlock. Enforce a <b>global lock order</b>: always acquire <code>min(A, B)</code> then <code>max(A, B)</code> so cycles become impossible.',
-        'Keep critical sections tiny — never run network RPC or disk I/O while holding a mutex.',
-      ],
-      callout: { kind: 'tip', text: 'For dynamic graphs without static IDs, use try_lock() with jittered backoff.' },
-      changes: ['+ Canonical lock order: min(id) → max(id)', '− Circular wait deadlock eliminated'],
+      short: 'Lock order', chapter: 'solution', title: "Always lock the lower number first",
+      body: ["The bank moves money between two accounts, so a thread must lock both. A <span class=\"term\">lock</span> lets only one thread use an account at a time.", "Make one rule for all threads: lock the account with the <b>lower number first</b>. Then two threads can never wait in a circle. Hold locks for a short time. Do not wait for the network or disk inside them."],
+      callout: { kind: 'tip', text: "Without stable numbers, try the lock, give up, wait a random time and try again." },
+      changes: ["+ One lock order: lower id, then higher id","− The circle of waiting is gone"],
       metrics: { lockWait: 4, errors: 0, throughput: 8600, p95: 16 },
       scene: {
         entities: {
@@ -416,11 +369,8 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Deadlock', chapter: 'problem', title: 'AB-BA deadlock: Thread 1 holds A wanting B',
-      body: [
-        'Thread 1 holds A wanting B; Thread 2 holds B wanting A. Neither yields — both sleep forever.',
-        'A <b>deadlock</b> freezes throughput at 0% CPU until a watchdog kills the process.',
-      ],
+      short: 'Deadlock', chapter: 'problem', title: "Two threads can wait for each other for ever",
+      body: ["Without that rule, thread 1 locks account A and wants B. Thread 2 locks B and wants A. Neither gives up its lock, so both sleep for ever.", "This is a <span class=\"term\">deadlock</span>. The processor shows 0% work for them, no error appears, and the requests hang until something stops the process."],
       metrics: { lockWait: 9999, errors: 100, throughput: 0, p95: 9999 },
       scene: {
         entities: {
@@ -439,11 +389,8 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: '4 Coffman', chapter: 'technique', title: 'Kill any ONE of the 4 Coffman conditions',
-      body: [
-        'Deadlock needs ALL four <b>Coffman conditions</b>: <b>Mutual Exclusion</b>, <b>Hold &amp; Wait</b>, <b>No Preemption</b>, and <b>Circular Wait</b>.',
-        'Break any one: use atomics/MVCC, acquire all locks together, add <code>try_lock</code> timeouts, or enforce global lock ordering.',
-      ],
+      short: '4 Coffman', chapter: 'technique', title: "A deadlock needs four things at once",
+      body: ["A deadlock happens only when all four are true. A lock has one owner. A thread holds one lock and waits for another. Nobody can take a lock away. The waiting forms a circle.", "The bank needs to remove just <b>one</b>. It can take both locks together, give up after a time limit, or use the fixed order."],
       metrics: { lockWait: 3, errors: 0, throughput: 10400, p95: 14 },
       scene: {
         entities: {
@@ -465,11 +412,8 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Spin vs futex', chapter: 'technique', title: 'Spinlocks vs sleeping mutexes (Linux futex)',
-      body: [
-        '<b>Spinlocks</b> busy-wait (~20 ns uncontended) — great for tiny kernel locks, terrible if the holder is preempted.',
-        'Linux <b>futex</b> mutexes take one user-space atomic (~15–30 ns, zero syscall!) when free, and sleep in the kernel (~1–5 µs) only on contention.',
-      ],
+      short: 'Spin vs futex', chapter: 'technique', title: "Some locks spin and some locks sleep",
+      body: ["A waiting thread has two choices. It can ask again and again in a loop. This is a <span class=\"term\">spinlock</span>: good for very short waits, about 20 ns, and bad when the owner is paused.", "Or it can sleep. On Linux, a <b>mutex</b> takes a free lock in about 15–30 ns without the kernel. Only when the lock is busy does it sleep, about 1–5 µs."],
       metrics: { lockWait: 2, errors: 0, throughput: 28000, p95: 6 },
       scene: {
         entities: {
@@ -490,11 +434,9 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Granularity', chapter: 'technique', title: 'Coarse lock vs fine lock vs lock striping',
-      body: [
-        'One global lock serializes every core; per-key locks bloat RAM. <b>Lock striping</b> (e.g., Guava’s <code>Striped</code>) hashes keys across 16–64 locks — cutting contention 16–64× cheaply.',
-      ],
-      changes: ['+ 16–64 striped bucket locks', '~ Throughput scales across CPU cores'],
+      short: 'Granularity', chapter: 'technique', title: "Use several locks instead of one",
+      body: ["The bank protects all accounts with one lock, so only one thread works at a time. A separate lock for each account uses much memory.", "A middle way is to have 16–64 locks. A calculation on the account number picks one. Threads that pick different locks work together. This is <span class=\"term\">lock striping</span>."],
+      changes: ["+ 16–64 locks, each for a group of accounts","~ More threads work at the same time"],
       metrics: { lockWait: 1, errors: 0, throughput: 36000, p95: 5 },
       scene: {
         entities: {
@@ -520,11 +462,8 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'RWLock', chapter: 'tradeoff', title: 'RWLock speeds reads — beware writer starvation',
-      body: [
-        '<b>RWLock</b> allows parallel readers and exclusive writers — ideal for 95%+ read tables like configs or routes.',
-        'Watch two traps: continuous readers can <b>starve writers</b>, and bouncing the shared reader counter across cores can make a plain mutex faster.',
-      ],
+      short: 'RWLock', chapter: 'tradeoff', title: "Let many readers in together",
+      body: ["A table of settings is read in 95% of the calls and changed rarely. A <span class=\"term\">read-write lock</span> lets many readers in together, but a writer works alone.", "Watch for two problems. If readers never stop, a writer can wait for ever. And for very short work, the lock's own counting can make a simple lock faster."],
       metrics: { lockWait: 8, errors: 0, throughput: 24000, p95: 9 },
       scene: {
         entities: {
@@ -545,12 +484,9 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Condvars', chapter: 'technique', title: 'Condition variables & spurious wakeups',
-      body: [
-        'Pair a mutex with a <b>condition variable</b> instead of polling loops: consumers sleep until producers call <code>signal()</code>.',
-        'Always check inside <b><code>while (!ready)</code></b>, never <code>if</code> — kernels allow <b>spurious wakeups</b> and another thread may steal the item.',
-      ],
-      callout: { kind: 'insight', text: 'Pattern: lock → while (!cond) cv.wait(lock) → consume → unlock.' },
+      short: 'Condvars', chapter: 'technique', title: "Let a waiting thread sleep until called",
+      body: ["One thread adds jobs to a list, and another takes them. The second should not check the list in a loop. It sleeps on a <span class=\"term\">condition variable</span> until the first one signals.", "After waking, check again, in a <code>while</code> loop and not an <code>if</code>. A thread can wake without a reason, or another thread may have taken the job."],
+      callout: { kind: 'insight', text: "Order: lock, wait while the list is empty, take the job, unlock." },
       metrics: { lockWait: 2, errors: 0, throughput: 22000, p95: 7 },
       scene: {
         entities: {
@@ -572,11 +508,9 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Atomics CAS', chapter: 'technique', title: 'Compare-And-Swap (CAS) beats mutexes for counters',
-      body: [
-        'For flags and counters, hardware <b>Compare-And-Swap (CAS)</b> (<code>LOCK CMPXCHG</code>) swaps memory in one atomic ~10–30 ns step — zero kernel sleep queues, zero deadlocks.',
-      ],
-      changes: ['+ Hardware LOCK CMPXCHG', '~ Zero kernel sleeping for counters'],
+      short: 'Atomics CAS', chapter: 'technique', title: "Count without a lock using one instruction",
+      body: ["The bank wants to count transfers. A lock is heavy for adding one. The processor has an instruction that writes a new value only if the old value did not change.", "It is called <span class=\"term\">compare-and-swap</span>, or CAS. It takes about 10–30 ns. No thread sleeps, so no deadlock is possible. If the value changed, the thread reads it and tries again."],
+      changes: ["+ One processor instruction","~ No thread sleeps to count"],
       metrics: { lockWait: 0, errors: 0, throughput: 52000, p95: 2 },
       scene: {
         entities: {
@@ -594,12 +528,9 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'ABA problem', chapter: 'problem', title: 'Lock-free trap: the ABA problem',
-      body: [
-        'CAS only checks value equality (<code>head == A</code>), not history. Thread 1 sees <code>A → B</code>; Thread 2 pops <b>A, B</b> and pushes <b>A</b> back. Thread 1’s CAS succeeds and links to freed <b>B</b>!',
-        'Fix with <b>tagged pointers</b> (ptr + monotonic version) or epoch-based reclamation.',
-      ],
-      callout: { kind: 'warn', text: 'Never write lock-free pointer stacks without a generation tag or epoch reclamation.' },
+      short: 'ABA problem', chapter: 'problem', title: "An unchanged value can still hide changes",
+      body: ["Thread 1 reads the top of a list: item A. Before it writes, thread 2 removes A and B and then puts A back. Thread 1 still sees A, so its CAS succeeds. But it now points to B, which is gone.", "This is the <b>ABA problem</b>. Store a <span class=\"term\">version number</span> beside the value and raise it at each change. Then the old view does not match."],
+      callout: { kind: 'warn', text: "Do not write such lists without a version number or another safe way to free memory." },
       metrics: { lockWait: 0, errors: 12, throughput: 19000, p95: 18 },
       scene: {
         entities: {
@@ -620,11 +551,8 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Contention', chapter: 'tradeoff', title: 'When lock-free is SLOWER than sharded counters',
-      body: [
-        '64 cores hammering one <code>atomic.Add()</code> bounce that single <b>64-byte cache line</b> across the MESI bus — slowing throughput as cores grow.',
-        'Use <b>per-core / thread-local shards</b>: each core increments its own L1 slot (~1 ns) and readers sum all slots.',
-      ],
+      short: 'Contention', chapter: 'tradeoff', title: "One shared counter can be slower than many",
+      body: ["The bank's 64 cores all add to one counter. The counter sits in one 64-byte block of fast memory. Each write moves the block to another core, so more cores make it slower.", "Give <b>each core its own counter</b>, at about 1 ns for each addition. A reader adds all of them together."],
       metrics: { lockWait: 0, errors: 0, throughput: 120000, p95: 1 },
       scene: {
         entities: {
@@ -645,16 +573,8 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
-      short: 'Recap', chapter: 'recap', title: 'Recap',
-      body: [
-        `<ul class="takeaways">
-          <li>Never assume <code>x++</code> is atomic; keep critical sections free of network/disk I/O.</li>
-          <li>Global <b>lock ordering</b> (<code>min → max</code>) prevents circular-wait deadlocks.</li>
-          <li>Guard condvars with <code>while (!ready)</code>; avoid writer starvation on RWLocks.</li>
-          <li>Use <b>striped locks</b>, <b>CAS + version tags</b> (ABA), and <b>per-core counters</b>.</li>
-        </ul>`,
-      ],
-      callout: { kind: 'next', text: 'Next: <b>Event Loops & Async I/O</b>.' },
+      short: 'Recap', chapter: 'recap', title: "Remember this",
+      body: ["<ul><li><b>Protect shared data.</b> An update such as <code>x++</code> is not one step.</li><li><b>Fixed lock order.</b> Lock the lower number first, and do no network or disk work while you hold it.</li><li><b>Fit the tool to the load.</b> Use several locks, one CAS or one counter for each core.</li></ul>", "Use this whenever threads change the same data. When each thread has its own data, you need no lock."],
       metrics: { lockWait: 0, errors: 0, throughput: 52000, p95: 2 },
       scene: {
         entities: {
@@ -675,22 +595,19 @@ const osLocksDeadlocks = makeLesson(
 const osEventLoopAsync = makeLesson(
   'os-event-loop-async',
   'Event Loops & Async I/O',
-  'Serve 50,000+ sockets on one thread using non-blocking I/O, epoll/kqueue, worker offloads, and io_uring.',
-  6, 'intermediate', ['conns', 'p95', 'throughput', 'errors'],
+  "Learn how one thread can serve 50,000 connections, and what can freeze all of them at once.",
+  6, "intermediate", ['conns', 'p95', 'throughput', 'errors'],
   [['req', 'socket event'], ['res', 'ready callback'], ['heavy', 'CPU offload'], ['slow', 'loop stall']],
   [
-    { text: 'Thread-per-connection hits RAM and scheduler limits at C10K', step: 0 },
-    { text: 'epoll / kqueue monitor 50k+ sockets in O(1) readiness time', step: 3 },
-    { text: 'One blocking CPU task freezes every concurrent connection', step: 6 },
-    { text: 'io_uring eliminates syscalls via shared SQ/CQ ring buffers', step: 8 },
+    { text: "Why one thread for each connection fails at large numbers", step: 0 },
+    { text: "How the kernel tells a program which connections are ready", step: 3 },
+    { text: "Why one heavy task freezes every connection", step: 6 },
+    { text: "How io_uring avoids most requests to the kernel", step: 8 },
   ],
   [
     {
-      short: 'C10K wall', chapter: 'problem', title: 'Thread-per-connection collapses at 10,000 sockets',
-      body: [
-        'In the classic blocking model, every accepted TCP socket gets its own OS thread parked inside <code>read()</code> waiting on slow mobile clients.',
-        'At 10k idle sockets (the <b>C10K problem</b>), 2 MB thread stacks reserve ~20 GB of address space. Real RAM is the touched pages plus a kernel stack per thread. The scheduler still struggles even though 99% of sockets sit completely silent.',
-      ],
+      short: 'C10K wall', chapter: 'problem', title: "One thread for each user does not scale",
+      body: ["A chat server gives each user's connection its own thread. The thread sleeps until the phone sends something.", "With 10k quiet users, the stacks reserve about <b>20 GB</b> of address space. Real memory is only the touched pages, but the kernel must still manage every thread. Yet 99% of the connections send nothing. This is the <b>C10K problem</b>."],
       metrics: { conns: 10000, p95: 480, throughput: 1200, errors: 6 },
       scene: {
         entities: {
@@ -706,11 +623,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Non-blocking', chapter: 'technique', title: 'O_NONBLOCK returns EAGAIN instead of sleeping',
-      body: [
-        '<code>O_NONBLOCK</code> returns buffered bytes immediately or <code>EAGAIN</code> in ~200 ns instead of sleeping.',
-        'Naive polling wastes <b>100% CPU</b> asking “ready yet?” — we need kernel-pushed readiness events.',
-      ],
+      short: 'Non-blocking', chapter: 'technique', title: "Ask without waiting, but not all the time",
+      body: ["The server can ask a connection not to wait. With the setting <code>O_NONBLOCK</code>, a read returns at once, with data or with \"nothing yet\".", "Now one thread can check many connections. But if it asks in a loop, it uses <b>100%</b> of the processor to hear \"nothing yet\". The kernel should tell the server when data arrives."],
       metrics: { conns: 10000, p95: 35, throughput: 8400, errors: 0 },
       scene: {
         entities: {
@@ -724,11 +638,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'select / poll', chapter: 'problem', title: 'Why select() and poll() slow down at scale',
-      body: [
-        '<code>select()</code> and <code>poll()</code> are <b>O(N)</b>: every call copies the full FD array into the kernel and scans all 50k sockets to find 3 active ones.',
-        'Legacy <code>select()</code> also caps at <b>1,024 FDs</b> (<code>FD_SETSIZE</code>).',
-      ],
+      short: 'select / poll', chapter: 'problem', title: "Old methods check every connection each time",
+      body: ["The server can give the kernel a list and ask which connections are ready, with <code>select()</code> or <code>poll()</code>.", "But each call copies the whole list, and the kernel checks all <b>50k</b> entries to find 3 ready ones. The work grows with the list. The older <code>select()</code> also stops at 1,024 connections."],
       metrics: { conns: 10000, p95: 190, throughput: 4100, errors: 1 },
       scene: {
         entities: {
@@ -744,12 +655,9 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'epoll loop', chapter: 'solution', title: 'epoll / kqueue watch 50,000 sockets in O(1)',
-      body: [
-        '<b>epoll</b> (Linux) and <b>kqueue</b> (BSD/macOS) register sockets once in a kernel interest list. When the NIC fires an interrupt, the kernel appends ready sockets to a small linked list.',
-        '<code>epoll_wait()</code> sleeps at 0% CPU and returns <b>only active sockets in O(1)</b> — powering 50k–1M connections per box.',
-      ],
-      changes: ['+ Kernel ready list (O(1) wake)', '− Full 50k FD array copy removed'],
+      short: 'epoll loop', chapter: 'solution', title: "Register once, then get only ready connections",
+      body: ["The server tells the kernel about each connection <b>once</b>. When data arrives, the kernel adds that connection to a short ready list.", "On Linux this is <span class=\"term\">epoll</span>, and on macOS <code>kqueue</code>. The server sleeps, then receives only the ready ones. One machine can hold 50k to 1M connections."],
+      changes: ["+ The kernel keeps a ready list","− The full list is no longer copied each time"],
       metrics: { conns: 50000, p95: 12, throughput: 36000, errors: 0 },
       scene: {
         entities: {
@@ -766,11 +674,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'LT vs ET', chapter: 'technique', title: 'Level-Triggered vs Edge-Triggered epoll',
-      body: [
-        '<b>Level-Triggered (LT, default)</b> repeats notifications while unread bytes remain.',
-        '<b>Edge-Triggered (ET, <code>EPOLLET</code>)</b> notifies <b>once</b> per arrival — fewer wakeups, but you MUST drain <code>read()</code> until <code>EAGAIN</code>.',
-      ],
+      short: 'LT vs ET', chapter: 'technique', title: "Choose how often the kernel reminds you",
+      body: ["Some data of one user is still unread. By default, epoll tells the server again and again until it reads all. This is called level-triggered.", "The other setting tells the server <b>once</b> for each arrival. It wakes less often. But the server must then read until nothing is left, or the rest waits."],
       metrics: { conns: 50000, p95: 9, throughput: 44000, errors: 0 },
       scene: {
         entities: {
@@ -789,12 +694,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Loop anatomy', chapter: 'technique', title: 'Inside the loop: microtasks can starve I/O',
-      body: [
-        'In Node.js the loop cycles: <b>Timers → <code>epoll_wait</code> → I/O Callbacks → Check/Close</b>.',
-        '<b>Microtasks</b> (<code>Promise.then</code>, <code>nextTick</code>) drain fully between callbacks — recursive microtasks starve network I/O.',
-      ],
-      callout: { kind: 'warn', text: 'Yield with setImmediate() in heavy async recursion so epoll I/O can run.' },
+      short: 'Loop anatomy', chapter: 'technique', title: "Some small tasks can block the network",
+      body: ["In Node.js, one loop runs timers and then network events, again and again. Between callbacks, it first finishes all small follow-up tasks, such as <code>Promise.then</code>.", "If each such task creates another, the loop <b>never returns to the network</b>. These are called microtasks. Long chains should pause with <code>setImmediate()</code>."],
       metrics: { conns: 50000, p95: 11, throughput: 34000, errors: 0 },
       scene: {
         entities: {
@@ -816,12 +717,9 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Dont block', chapter: 'problem', title: 'One sync CPU job freezes all 50,000 users',
-      body: [
-        'One thread runs every callback: a 200 MB <code>JSON.parse()</code>, sync <code>bcrypt</code>, or ReDoS regex stalls all 50,000 users for <b>3.8 s</b>.',
-        'Health probes fail, pods restart, and the retry hits the next pod.',
-      ],
-      changes: ['− 3.8 s sync CPU task blocks event loop', '− All 50,000 sockets stall together'],
+      short: 'Dont block', chapter: 'problem', title: "One heavy task freezes all users",
+      body: ["The chat server has one thread. One user uploads a 200 MB file of JSON, and the server parses it. A slow password check or a bad regular expression does the same.", "For <b>3.8 s</b>, all 50,000 users get nothing. Health checks fail, the server restarts, and the retried request freezes the next one."],
+      changes: ["− A 3.8 s calculation blocks the loop","− All 50,000 connections stop together"],
       metrics: { conns: 50000, p95: 3800, throughput: 400, errors: 9 },
       scene: {
         entities: {
@@ -837,12 +735,9 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Offload pool', chapter: 'solution', title: 'Offload CPU work to a bounded worker pool',
-      body: [
-        'Keep the loop for fast I/O dispatch; move bcrypt, PDFs, or big JSON to bounded <b>worker pools</b> (<code>worker_threads</code>, Tokio <code>spawn_blocking</code>).',
-        'Node’s <b>libuv</b> uses a hidden 4-thread pool for file I/O and <code>getaddrinfo</code> (DNS lookup), which both block, and for some crypto and zlib work.',
-      ],
-      changes: ['+ CPU jobs routed to worker_threads', '~ Event loop stays < 5 ms p95'],
+      short: 'Offload pool', chapter: 'solution', title: "Give heavy work to other threads",
+      body: ["The loop should only receive and send. Password checks, PDF files and large JSON go to a small, fixed group of <span class=\"term\">worker threads</span>. The loop gets the result later.", "Node already uses 4 hidden threads for file access, name lookups and some encryption and compression."],
+      changes: ["+ Heavy jobs run on worker threads","~ The loop stays below 5 ms for 95 of 100 runs"],
       metrics: { conns: 50000, p95: 13, throughput: 35000, errors: 0 },
       scene: {
         entities: {
@@ -863,11 +758,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'io_uring', chapter: 'technique', title: 'io_uring: shared ring buffers eliminate syscalls',
-      body: [
-        'Linux <b>io_uring</b> maps two lock-free circular ring buffers between user and kernel space: a <b>Submission Queue (SQ)</b> and <b>Completion Queue (CQ)</b>.',
-        'Your app pushes 64 network or disk ops straight into the SQ in user space and reaps completions from the CQ — unifying async I/O with near-zero syscalls (or zero in <code>SQPOLL</code> mode).',
-      ],
+      short: 'io_uring', chapter: 'technique', title: "Share two queues with the kernel",
+      body: ["Each request to the kernel still costs time. Linux <span class=\"term\">io_uring</span> gives the server two queues in memory that both sides can see.", "The server writes 64 network or disk tasks into one queue. It reads finished results from the other. It needs very few calls to the kernel, or none in a special polling mode."],
       metrics: { conns: 100000, p95: 4, throughput: 82000, errors: 0 },
       scene: {
         entities: {
@@ -890,11 +782,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Backpressure', chapter: 'tradeoff', title: 'Backpressure stops slow clients from OOMing you',
-      body: [
-        'A 100 MB/s upstream flooding a 100 KB/s client swells outbound buffers until the <b>OOM killer</b> strikes.',
-        'Enforce <b>backpressure</b>: cap write buffers (e.g. 64 KB), pause reading until <code>drain</code>, or shed stale frames.',
-      ],
+      short: 'Backpressure', chapter: 'tradeoff', title: "Slow readers can fill the memory",
+      body: ["The server receives 100 MB each second for a phone that accepts 100 KB. Unsent data piles up until the system kills the server.", "Set a limit, for example 64 KB for each connection. When it is full, stop reading from the source, or drop old messages. This is <span class=\"term\">backpressure</span>."],
       metrics: { conns: 50000, p95: 15, throughput: 31000, errors: 0 },
       scene: {
         entities: {
@@ -915,11 +804,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Real systems', chapter: 'tradeoff', title: 'How production servers scale event loops across cores',
-      body: [
-        'One loop uses one CPU core. Scale horizontally with <b>multi-reactor</b> loops, often one per core, via <code>SO_REUSEPORT</code> so the kernel distributes accepts with zero lock contention.',
-        '<b>Nginx</b> runs 1 worker process per core. <b>Redis</b> keeps commands single-threaded with I/O threads for parsing. <b>Tokio</b> runs N worker threads with work stealing; <b>Netty</b> runs several event loops.',
-      ],
+      short: 'Real systems', chapter: 'tradeoff', title: "Run one loop on each core",
+      body: ["One loop uses only one core. So servers often run one loop for each core, and the kernel shares new connections between them.", "<b>Nginx</b> runs one process for each core. <b>Redis</b> runs commands on one thread, with extra threads for network data. <b>Tokio</b> and <b>Netty</b> run several loops."],
       metrics: { conns: 200000, p95: 8, throughput: 110000, errors: 0 },
       scene: {
         entities: {
@@ -946,16 +832,8 @@ const osEventLoopAsync = makeLesson(
       },
     },
     {
-      short: 'Recap', chapter: 'recap', title: 'Recap',
-      body: [
-        `<ul class="takeaways">
-          <li><b>epoll / kqueue</b> monitor 50k+ sockets in O(1) vs O(N) <code>select</code>.</li>
-          <li>Offload sync CPU work to <b>worker pools</b>; never starve I/O with microtasks.</li>
-          <li><b>io_uring</b> unifies async net + disk via shared SQ/CQ ring buffers.</li>
-          <li>Cap buffers with <b>backpressure</b> and scale across cores via <b>SO_REUSEPORT</b>.</li>
-        </ul>`,
-      ],
-      callout: { kind: 'next', text: 'Next: <b>Virtual Memory & CPU Caches</b>.' },
+      short: 'Recap', chapter: 'recap', title: "Remember this",
+      body: ["<ul><li><b>Wait for events.</b> epoll and kqueue return only ready connections, so one thread serves thousands.</li><li><b>Never block the loop.</b> Send heavy calculation to worker threads.</li><li><b>Limit the data.</b> Stop reading when a slow user cannot keep up, and use more loops for more cores.</li></ul>", "Use this for many connections that mostly wait. For heavy calculation, an event loop gives no gain."],
       metrics: { conns: 200000, p95: 8, throughput: 110000, errors: 0 },
       scene: {
         entities: {
@@ -977,7 +855,7 @@ const osVirtualMemory = makeLesson(
   'os-virtual-memory',
   'Virtual Memory & CPU Caches',
   'Memory latency ladder (1 ns → 150 ms), 64-byte cache lines, false sharing, TLB misses, CoW faults, and OOM kills.',
-  6, 'intermediate', ['p95', 'hitRate', 'storage', 'errors'],
+  6, "intermediate", ['p95', 'hitRate', 'storage', 'errors'],
   [['res', 'cache / TLB hit'], ['slow', 'RAM / page fault'], ['write', 'CoW / dirty'], ['poison', 'OOM / thrash']],
   [
     { text: 'Latency jumps 100× from L1 (1 ns) to RAM (100 ns) to NVMe (100 µs)', step: 0 },
@@ -1298,23 +1176,20 @@ const osVirtualMemory = makeLesson(
 const osFilesystemsIo = makeLesson(
   'os-filesystems-io',
   'File Systems & Zero-Copy I/O',
-  'Page cache, fsync durability, WAL group commit, ring buffers (io_uring & logging), O_DIRECT, and sendfile() zero-copy DMA.',
-  7, 'advanced', ['diskPattern', 'throughput', 'p95', 'errors'],
+  "Learn when written data is really safe, and how to move files with less copying and less waiting.",
+  7, "advanced", ['diskPattern', 'throughput', 'p95', 'errors'],
   [['write', 'page cache / WAL'], ['res', 'zero-copy DMA'], ['slow', 'random / copy'], ['poison', 'data loss']],
   [
-    { text: 'write() hits RAM page cache — only fsync() commits to NAND', step: 0 },
-    { text: 'sendfile() DMA zero-copy skips user space and cuts CPU 70%+', step: 1 },
-    { text: 'Sequential WAL + group commit amortize fsync() 100×', step: 5 },
-    { text: 'Ring buffers power lock-free io_uring queues & low-latency logs', step: 9 },
+    { text: "Why written data is not safe until fsync", step: 0 },
+    { text: "How sendfile serves files with fewer copies", step: 1 },
+    { text: "How one log and grouped commits make writes faster", step: 5 },
+    { text: "How a ring buffer passes work without new memory", step: 9 },
   ],
   [
     {
-      short: 'Page cache', chapter: 'setup', title: 'write() hits RAM first — fsync() hits the actual disk',
-      body: [
-        '<code>write()</code> copies bytes into kernel RAM (the <b>page cache</b>, ~1 µs) and marks them dirty — power loss wipes un-flushed data seconds later.',
-        'Durable databases call <b><code>fsync()</code></b> (or <b><code>fdatasync()</code></b> skipping non-essential inode timestamps) so the SSD controller flushes bytes straight to persistent NAND.',
-      ],
-      callout: { kind: 'warn', text: 'Consumer SSDs without power-loss caps can lie about volatile DRAM write caches on fsync().' },
+      short: 'Page cache', chapter: 'setup', title: "A write is first only in memory",
+      body: ["A shop saves an order with <code>write()</code>. The call returns in about 1 µs. But the data is only in the kernel's memory, called the <span class=\"term\">page cache</span>. If power fails now, the order is lost.", "A database therefore calls <code>fsync()</code> or <code>fdatasync()</code>. They force the data to the drive. The second one skips some file details that are not needed."],
+      callout: { kind: 'warn', text: "Some home SSDs without power protection keep data in their own memory even after fsync." },
       metrics: { diskPattern: 'sequential', throughput: 45000, p95: 4, errors: 0 },
       scene: {
         entities: {
@@ -1330,13 +1205,10 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'Zero-copy', chapter: 'solution', title: 'Kafka flies using sendfile() DMA zero-copy',
-      body: [
-        'Naive file serving copies bytes <b>4 times</b> (Disk → Kernel → User → Socket → NIC) wasting CPU and cache.',
-        '<b><code>sendfile()</code></b> uses <b>DMA</b> to stream straight from <b>page cache → NIC</b>, skipping user space and cutting CPU <b>70%+</b>.',
-      ],
-      callout: { kind: 'insight', text: 'Without TLS (or, for Nginx, with kernel TLS), Kafka and Nginx can fill 100 Gbps network cards on modest CPUs via sendfile().' },
-      changes: ['+ sendfile() DMA: Page Cache → NIC', '− 2 CPU copies & 2 context switches gone'],
+      short: 'Zero-copy', chapter: 'solution', title: "Send a file without passing through your program",
+      body: ["The shop also sends large files to many customers. Copying each file through the program wastes processor time.", "With <code>sendfile()</code>, the data goes from the page cache to the <b>network card</b> without entering the program. Hardware does the moving. This can cut processor use by <b>70% or more</b>. Kafka and Nginx use it."],
+      callout: { kind: 'insight', text: "Without encryption, or for Nginx with encryption in the kernel, this can fill a 100 Gbps card with a modest processor." },
+      changes: ["+ sendfile(): page cache → network card","− 2 copies by the processor and 2 mode switches"],
       metrics: { diskPattern: 'DMA direct', throughput: 120000, p95: 2, errors: 0 },
       scene: {
         entities: {
@@ -1362,11 +1234,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: '4-copy path', chapter: 'problem', title: 'Why naive read() + write() burns CPU and cache',
-      body: [
-        '<code>read() + write()</code> runs: DMA Disk → Page Cache, <b>CPU copy</b> → User, <b>CPU copy</b> → Socket, DMA → NIC.',
-        'Besides bandwidth, shuffling gigabytes through user space <b>evicts hot L1/L2 cache lines</b>.',
-      ],
+      short: '4-copy path', chapter: 'problem', title: "The simple way copies the data four times",
+      body: ["The simple program reads the file and writes it to the connection. The data moves from disk to page cache, then into the program. Then it moves to the socket's memory and to the network card.", "Two of these four copies use the processor. They also push useful data out of its small, fast memory."],
       metrics: { diskPattern: '4-copy path', throughput: 28000, p95: 19, errors: 0 },
       scene: {
         entities: {
@@ -1387,11 +1256,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'splice & kTLS', chapter: 'technique', title: 'splice(), MSG_ZEROCOPY, and the TLS catch',
-      body: [
-        'For socket → socket proxies, use <b><code>splice()</code></b> (through a kernel pipe). For large sends from your own buffers, use <b><code>MSG_ZEROCOPY</code></b>.',
-        'User-space TLS (OpenSSL) breaks zero-copy; <b>kTLS</b> offloads AES-GCM encryption into the kernel or smartNIC.',
-      ],
+      short: 'splice & kTLS', chapter: 'technique', title: "Other cases need other tools",
+      body: ["The shop's proxy only passes data from one connection to another. It can use <code>splice()</code>, which moves data inside the kernel. A program that sends from its own memory can use <code>MSG_ZEROCOPY</code>.", "Encryption in the program stops these tricks, because the program must touch the data. <b>Kernel TLS</b> moves the encryption into the kernel or the network card."],
       metrics: { diskPattern: 'kTLS zero-copy', throughput: 95000, p95: 3, errors: 0 },
       scene: {
         entities: {
@@ -1407,11 +1273,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'Seq vs random', chapter: 'technique', title: 'Why sequential writes crush random seeks',
-      body: [
-        'HDD random seeks hit <b>~100 IOPS</b> (5–10 ms) vs <b>200 MB/s</b> sequential.',
-        'Even NVMe SSDs favor sequential appends: aligned erase blocks cut <b>write amplification</b> and maximize parallelism.',
-      ],
+      short: 'Seq vs random', chapter: 'technique', title: "Writing in order is much faster",
+      body: ["The shop's old spinning disk manages about <b>100 random jumps</b> each second, at 5–10 ms each. Writing in order, it moves 200 MB each second.", "An SSD also prefers new data added at the end. It then does less hidden rewriting inside, which is called <span class=\"term\">write amplification</span>."],
       metrics: { diskPattern: 'seq vs rand', throughput: 85000, p95: 3, errors: 0 },
       scene: {
         entities: {
@@ -1438,12 +1301,9 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'WAL & batch', chapter: 'solution', title: 'WAL + group commit turn 1k tx/s into 50k+ tx/s',
-      body: [
-        'Databases append sequentially to a <b>WAL</b> before updating B-tree pages asynchronously.',
-        'One <code>fsync()</code>/tx caps at ~1k tx/s. <b>Group commit</b> batches 50–200 tx over ~0.5 ms into <b>one <code>fdatasync()</code></b> — hitting 50k+ durable tx/s.',
-      ],
-      changes: ['+ Sequential WAL append', '+ Group commit amortizes fsync() 100×'],
+      short: 'WAL & batch', chapter: 'solution', title: "Save many orders with one disk flush",
+      body: ["The database first adds each change to the end of a log, and updates its main files later. This is a <span class=\"term\">write-ahead log</span>.", "One <code>fsync()</code> for each order allows about 1k orders a second. So it waits about 0.5 ms, collects 50–200 orders and flushes them <b>once</b>. This is group commit, and it reaches 50k+ safe orders a second."],
+      changes: ["+ Changes added to the end of a log","+ One flush for many orders"],
       metrics: { diskPattern: 'WAL group', throughput: 64000, p95: 5, errors: 0 },
       scene: {
         entities: {
@@ -1461,11 +1321,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'Inodes & VFS', chapter: 'technique', title: 'Inodes separate filenames from file data',
-      body: [
-        'Linux <b>VFS</b> directories map names → <b>inode numbers</b> (dentry cache); the <b>inode</b> holds permissions, size, and block extents.',
-        '<b>Hard links</b> share an inode; <b>symlinks</b> store a path string and break if moved.',
-      ],
+      short: 'Inodes & VFS', chapter: 'technique', title: "A file name and file data are separate",
+      body: ["The shop's folder is a list of names, and each name points to a number. That number is an <span class=\"term\">inode</span>. The inode holds the size, the permissions and where the data is.", "So two names can point to the same inode: a hard link. A symbolic link stores a path as text, and breaks when the target moves."],
       metrics: { diskPattern: 'VFS lookup', throughput: 72000, p95: 2, errors: 0 },
       scene: {
         entities: {
@@ -1481,11 +1338,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'Journaling', chapter: 'technique', title: 'Crash consistency: journaling & atomic rename',
-      body: [
-        '<b>ext4 journaling</b> logs metadata before commit; CoW filesystems (<b>ZFS, APFS</b>) swap root pointers atomically.',
-        'Safe file writes: <b>write temp → <code>fsync(temp)</code> → <code>rename()</code> → <code>fsync(dir)</code></b>.',
-      ],
+      short: 'Journaling', chapter: 'technique', title: "Replace a file without leaving it broken",
+      body: ["The shop updates its settings file, and power fails in the middle. File systems protect their own records, but your file needs care.", "Write a new temporary file. Call <code>fsync()</code> on it. <b>Rename</b> it over the old file. Then call <code>fsync()</code> on the folder. Readers see the old file or the new one, never half."],
       metrics: { diskPattern: 'journal / CoW', throughput: 48000, p95: 6, errors: 0 },
       scene: {
         entities: {
@@ -1501,11 +1355,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'O_DIRECT', chapter: 'tradeoff', title: 'Bypassing the page cache: O_DIRECT vs double buffering',
-      body: [
-        'DBs with their own buffer pool (<b>InnoDB</b>) waste RAM via <b>double buffering</b> in the OS page cache.',
-        '<b><code>O_DIRECT</code></b> bypasses it via aligned DMA. <b>Postgres</b> keeps <code>shared_buffers</code> (~25% RAM) and shares Linux’s page cache.',
-      ],
+      short: 'O_DIRECT', chapter: 'tradeoff', title: "Some databases avoid the second cache",
+      body: ["MySQL's engine <b>InnoDB</b> keeps its own cache of data. The page cache then holds the same data again, which wastes memory.", "The option <code>O_DIRECT</code> skips the page cache. <b>Postgres</b> works differently: it keeps a smaller cache of its own, about 25% of memory, and also uses the page cache."],
       metrics: { diskPattern: 'O_DIRECT', throughput: 78000, p95: 4, errors: 0 },
       scene: {
         entities: {
@@ -1521,11 +1372,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'Ring buffers', chapter: 'technique', title: 'Ring buffers power io_uring queues & low-latency logs',
-      body: [
-        'A <b>ring buffer</b> (circular buffer) is a fixed power-of-two array with atomic <code>head</code> and <code>tail</code> indices wrapping via bitwise mask (<code>idx &amp; (N-1)</code>) — giving <b>zero malloc/GC</b>, bounded memory, and lock-free single-producer/single-consumer handoff.',
-        'In Linux <b><code>io_uring</code></b>, shared SQ/CQ ring buffers let DBs (RocksDB, ScyllaDB, Postgres 18 with <code>io_method = io_uring</code>) keep 64+ async NVMe reads in flight with near-zero syscalls — the exact same design behind LMAX Disruptor and ultra-low-latency telemetry/WAL loggers that never stall on heap allocations.',
-      ],
+      short: 'Ring buffers', chapter: 'technique', title: "A circle of slots passes work quickly",
+      body: ["One part of the database produces tasks and another takes them. They use a fixed array, where writing returns to the start after the end. This is a <span class=\"term\">ring buffer</span>.", "It needs no new memory while running, and its size never grows. With one writer and one reader, it needs no lock. Linux <code>io_uring</code> uses two of them to keep many disk reads running."],
       metrics: { diskPattern: 'io_uring ring', throughput: 140000, p95: 2, errors: 0 },
       scene: {
         entities: {
@@ -1549,11 +1397,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'SSD & TRIM', chapter: 'tradeoff', title: 'SSD internals: 4 KB pages, 4 MB erase blocks & TRIM',
-      body: [
-        'SSDs overwrite <b>4 KB pages</b> only after erasing entire <b>2–4 MB blocks</b> via the Flash Translation Layer (FTL) garbage collector.',
-        'Run <b><code>TRIM</code></b> on a schedule (<code>fstrim.timer</code>, weekly) and keep ~20% free space so deleted blocks are reclaimed early, not during sudden GC latency cliffs.',
-      ],
+      short: 'SSD & TRIM', chapter: 'tradeoff', title: "An SSD cannot simply overwrite old data",
+      body: ["An SSD writes pages of <b>4 KB</b>. But it can erase only whole blocks of <b>2–4 MB</b>. So it moves good data away before it erases a block.", "Run <code>TRIM</code> on a schedule, such as weekly, to tell the drive which data was deleted. Keep about 20% of the space free. Then cleanup does not cause sudden slow moments."],
       metrics: { diskPattern: 'FTL + TRIM', throughput: 92000, p95: 4, errors: 0 },
       scene: {
         entities: {
@@ -1569,16 +1414,8 @@ const osFilesystemsIo = makeLesson(
       },
     },
     {
-      short: 'Recap', chapter: 'recap', title: 'Recap',
-      body: [
-        `<ul class="takeaways">
-          <li><code>write()</code> hits RAM <b>page cache</b>; call <code>fsync()</code> / <code>fdatasync()</code> for durability.</li>
-          <li><b><code>sendfile()</code> DMA</b> cuts CPU 70%+ skipping user-space copies.</li>
-          <li><b>WAL + group commit</b> amortize <code>fsync()</code> across many concurrent transactions.</li>
-          <li><b>Ring buffers</b> power lock-free <code>io_uring</code> SQ/CQ queues &amp; low-latency logs.</li>
-        </ul>`,
-      ],
-      callout: { kind: 'next', text: 'Next module: <b>Networking & Protocols</b>.' },
+      short: 'Recap', chapter: 'recap', title: "Remember this",
+      body: ["<ul><li><b>Safe means flushed.</b> <code>write()</code> reaches memory, and only <code>fsync()</code> or <code>fdatasync()</code> makes it durable.</li><li><b>Copy less.</b> <code>sendfile()</code> sends files without passing through your program.</li><li><b>Write in order, in groups.</b> A log with group commit shares one flush between many transactions.</li></ul>", "Use this when you work on databases, message brokers or file servers. A normal web application leaves these details to them."],
       metrics: { diskPattern: 'DMA + WAL', throughput: 140000, p95: 2, errors: 0 },
       scene: {
         entities: {

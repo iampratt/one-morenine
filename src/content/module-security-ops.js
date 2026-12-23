@@ -6,9 +6,9 @@ import { block, db, crowd, device, zone, queue, ghost, panel, link, lesson } fro
 const blamelessPostmortems = lesson(
   'blameless-postmortems',
   'Chaos, Recovery & Blameless Postmortems',
-  'Replace heroics and finger-pointing with resilient recovery tiers, controlled game days, and blameless reviews that harden systems.',
+  "Learn to prepare for failure, practise recovery and learn from each incident without blaming people.",
   6,
-  'beginner',
+  "beginner",
   ['rto', 'mttr', 'blastRadius', 'errorBudget'],
   [
     ['req', 'traffic'],
@@ -18,26 +18,19 @@ const blamelessPostmortems = lesson(
     ['res', 'recovered'],
   ],
   [
-    { text: 'Why outages emerge in complex systems', step: 0 },
-    { text: 'RTO vs RPO recovery ladder', step: 2 },
-    { text: 'Chaos injection & blast-radius control', step: 3 },
-    { text: 'Timeline reconstruction & contributing factors', step: 4 },
-    { text: 'Prevent, detect, mitigate action items', step: 6 },
-    { text: 'Restore drills & postmortem anti-patterns', step: 8 },
+    { text: "Why outages grow from small surprises", step: 0 },
+    { text: "How fast to recover and how much data to lose", step: 2 },
+    { text: "Test failures on purpose, with limits", step: 3 },
+    { text: "Write the timeline and list what contributed", step: 4 },
+    { text: "Actions that prevent, detect or reduce damage", step: 6 },
+    { text: "Practise restores and avoid weak reviews", step: 8 },
   ],
   [
     {
       short: 'Complex failure',
       chapter: 'setup',
-      title: 'Outages happen when small surprises stack up',
-      body: [
-        'Modern distributed systems never fail from a single clean defect. Michael Nygard’s <em>Release It!</em> calls them <b>crack propagation</b> events: a minor latency blip meets a missing timeout, retry amplification, and a stale cache.',
-        'At scale, every dependency is a latent trigger waiting for the right traffic shape to cascade.',
-      ],
-      callout: {
-        kind: 'insight',
-        text: 'Complex systems always run in a partially degraded state. Resilience is how gracefully you absorb the next surprise.',
-      },
+      title: "Small problems add up to an outage",
+      body: ["A shop goes down on a busy evening. No single thing was very wrong. A service was slightly slow, a call had no time limit, retries multiplied and a cache was out of date.", "Together they spread like a <b>crack in glass</b>. In large systems, some part is always slightly broken."],
       metrics: { rto: 'unknown', mttr: '2 hours', blastRadius: 'global', errorBudget: 'burned' },
       scene: {
         entities: {
@@ -61,14 +54,11 @@ const blamelessPostmortems = lesson(
     {
       short: 'Symptom ≠ cause',
       chapter: 'problem',
-      title: 'Human error is a symptom, never the root cause',
-      body: [
-        'When an engineer runs a destructive command at 2 AM, blaming them fixes nothing. John Allspaw’s classic Etsy thesis flips the question: <em>why did the system make a catastrophic typo so easy?</em>',
-        'People act reasonably given the tools and context visible then. Unsafe defaults are the real bug.',
-      ],
+      title: "A human mistake points to a system weakness",
+      body: ["At 2 AM, the shop's engineer runs a command that deletes data. Blaming them changes nothing.", "Ask instead: why was such a mistake <b>so easy</b>? People act sensibly with the tools and facts they had. The unsafe tool is the real fault."],
       callout: {
         kind: 'warn',
-        text: '“Be more careful next time” is not an engineering fix. If the trap stays armed, another tired engineer will step on it.',
+        text: "\"Be more careful\" is not a fix. The next tired person will do the same.",
       },
       metrics: { rto: 'unknown', mttr: '3 hours', blastRadius: '100%', errorBudget: '0%' },
       scene: {
@@ -91,12 +81,9 @@ const blamelessPostmortems = lesson(
     {
       short: 'RTO vs RPO',
       chapter: 'technique',
-      title: 'Pick your place on the RTO vs RPO ladder',
-      body: [
-        '<span class="term">RTO</span> asks how fast service returns; <span class="term">RPO</span> asks how much recent data you can lose. Backup-and-restore costs pennies but takes hours.',
-        '<b>Pilot light</b> keeps a warm database ready; <b>warm standby</b> runs scaled-down compute; <b>active-active</b> serves live traffic everywhere at steep replication and dollar cost.',
-      ],
-      changes: ['+ Tiered DR objectives', '+ Cost matched to downtime risk'],
+      title: "Choose how fast to recover",
+      body: ["<span class=\"term\">RTO</span> is how quickly the service must return. <b>RPO</b> is how much recent data you may lose.", "Restoring backups is cheap but takes hours. A waiting database is faster. A small running copy takes minutes. Serving from all sites at once is fastest and costs the most."],
+      changes: ["+ Recovery goals in levels","+ Cost that matches the harm"],
       metrics: { rto: '< 5 min', mttr: '8 min', blastRadius: '1 region', errorBudget: '80%' },
       scene: {
         entities: {
@@ -129,12 +116,9 @@ const blamelessPostmortems = lesson(
     {
       short: 'Chaos drills',
       chapter: 'technique',
-      title: 'Inject controlled faults before reality does',
-      body: [
-        'Run planned <b>game days</b>: pick a steady-state hypothesis (checkout stays under 300 ms), kill one zone’s cache node, and watch whether fallbacks actually work.',
-        'Strict <span class="term">blast-radius control</span> is mandatory: start in staging, gate with an instant abort switch, target one tiny cell, and skip peak events.',
-      ],
-      changes: ['+ Automated fault injection', '+ Abort switch & steady-state check'],
+      title: "Break things on purpose, carefully",
+      body: ["The team states what should stay true: checkout answers within 300 ms. Then it stops one cache server and watches. This is a <span class=\"term\">game day</span>.", "Limit the harm. Start on the test system, affect a small part, keep a stop button and avoid busy days."],
+      changes: ["+ Planned failures","+ A stop button and a check"],
       metrics: { rto: '2 min', mttr: '5 min', blastRadius: '1 cell', errorBudget: '95%' },
       scene: {
         entities: {
@@ -159,11 +143,8 @@ const blamelessPostmortems = lesson(
     {
       short: 'Timeline first',
       chapter: 'technique',
-      title: 'Build the factual timeline before any debate',
-      body: [
-        'Memory bends toward hindsight bias minutes after an outage. Start every review by reconstructing an objective UTC timeline straight from deploy logs, alert timestamps, metrics graphs, and chat transcripts.',
-        'Agree on <em>what happened and when</em>—detection lag, escalation, and mitigation—before arguing about fixes or priorities.',
-      ],
+      title: "Write down the times before you discuss",
+      body: ["Soon after an outage, people remember it as more obvious than it was. So first build a <span class=\"term\">timeline</span> from release logs, alerts, graphs and chats.", "Agree on what happened and when: when it was noticed, who was called and what stopped it. Only then discuss fixes."],
       metrics: { rto: '2 min', mttr: '8 min', blastRadius: '5%', errorBudget: '80%' },
       scene: {
         entities: {
@@ -190,14 +171,11 @@ const blamelessPostmortems = lesson(
     {
       short: 'Factors not blame',
       chapter: 'insight',
-      title: 'Map contributing factors instead of hunting one villain',
-      body: [
-        'Asking for <em>the</em> root cause tricks teams into stopping at the first plausible mistake. Google SRE recommends listing every <b>contributing factor</b>—software, process, alerting, and luck.',
-        'Ask <em>how</em> conditions aligned: a missing canary gate, an unmonitored replica lag metric, and an ambiguous runbook all deserve credit.',
-      ],
+      title: "List all the causes, not one villain",
+      body: ["Asking for \"the root cause\" makes a team stop at the first mistake. List every <span class=\"term\">contributing factor</span>: code, process, alerts and luck.", "In the shop: no small test release, no alert for a delayed database copy and unclear written steps. All count."],
       callout: {
         kind: 'insight',
-        text: 'Psychological safety isn’t softness — it’s data quality. People hide near-misses the moment reviews feel like trials.',
+        text: "If reviews feel like trials, people hide their near-mistakes.",
       },
       metrics: { rto: '2 min', mttr: '8 min', blastRadius: '5%', errorBudget: '80%' },
       scene: {
@@ -225,12 +203,9 @@ const blamelessPostmortems = lesson(
     {
       short: 'Action hierarchy',
       chapter: 'solution',
-      title: 'Classify fixes: prevent, detect, or mitigate',
-      body: [
-        'Great action items attach an owner, a due date, and a concrete failure class. <b>Prevent</b> stops the bug mechanically (schema lint, safe defaults). <b>Detect</b> cuts time-to-notice (SLO burn alert). <b>Mitigate</b> shrinks damage (one-click rollback, rate limit).',
-        'Aim for automated guardrails over fragile wiki reminders.',
-      ],
-      changes: ['+ Assigned P0/P1 owners', '+ Mechanical guardrails over policy'],
+      title: "Three kinds of fix",
+      body: ["<b>Prevent</b> makes the failure impossible, for example with safe default settings. <b>Detect</b> finds it sooner, with an alert. <b>Mitigate</b> reduces damage, with one-click undo or limits.", "Give each action an owner and a date. Prefer automatic protection to a written reminder."],
+      changes: ["+ Owners for urgent actions","+ Automatic protections"],
       metrics: { rto: '2 min', mttr: '5 min', blastRadius: '1%', errorBudget: '95%' },
       scene: {
         entities: {
@@ -254,11 +229,8 @@ const blamelessPostmortems = lesson(
     {
       short: 'Share learnings',
       chapter: 'technique',
-      title: 'Broadcast lessons across teams, not into a dark folder',
-      body: [
-        'If Team A suffers a connection-pool leak behind a retry loop, Team B probably runs the exact same library. Publish readable postmortems in a searchable org index and highlight “where we got lucky.”',
-        'A five-minute monthly digest turns one painful outage into cheaper reliability for twenty services.',
-      ],
+      title: "Share the lessons with other teams",
+      body: ["Another team probably uses the same code and has the same fault.", "Publish the review where everyone can search, and also say where you were <b>lucky</b>. A short monthly summary lets many services benefit from one outage."],
       metrics: { rto: '2 min', mttr: '5 min', blastRadius: '1%', errorBudget: '95%' },
       scene: {
         entities: {
@@ -280,14 +252,11 @@ const blamelessPostmortems = lesson(
     {
       short: 'Test restores',
       chapter: 'tradeoff',
-      title: 'Untested backups are just expensive optimism',
-      body: [
-        'Nightly snapshot jobs turn green for years while silently missing a new table, dropping encryption keys, or exceeding your RTO window by 10×.',
-        'Schedule automated <b>restore rehearsals</b> into a throwaway sandbox, run row-count checksums, and time every step—from fetching KMS keys to passing smoke queries.',
-      ],
+      title: "A backup that was never restored may fail",
+      body: ["The nightly copy job reports success for years. It misses a new table, or the key to read it is lost, or restoring takes 10 times too long.", "Regularly <b>restore into a separate test place</b>. Count the rows, check them and time every step."],
       callout: {
         kind: 'warn',
-        text: 'You don’t have backups; you have restores. Time a full cold recovery every quarter or your RTO is pure fiction.',
+        text: "Run a full restore every quarter, or your recovery time is a guess.",
       },
       metrics: { rto: '< 5 min', mttr: '5 min', blastRadius: 'tiny', errorBudget: '95%' },
       scene: {
@@ -311,11 +280,8 @@ const blamelessPostmortems = lesson(
     {
       short: 'Review cadence',
       chapter: 'technique',
-      title: 'Keep a tight, predictable incident review rhythm',
-      body: [
-        'Draft the report within 48 hours while facts are fresh, run a facilitated 45-minute cross-team review, and hold a short monthly readout for <b>incident trends</b> and near-misses.',
-        'Include error-budget burn as a trigger: even a zero-page brownout that consumes 20% budget deserves a crisp review.',
-      ],
+      title: "Follow a fixed rhythm",
+      body: ["Write the draft within 48 hours. Hold a review of 45 minutes with other teams. Once a month, look at repeating patterns and near-misses.", "Also review a quiet slowdown that used 20% of the error budget, even if nobody was paged."],
       metrics: { rto: '2 min', mttr: '5 min', blastRadius: '1%', errorBudget: 'healthy' },
       scene: {
         entities: {
@@ -337,11 +303,8 @@ const blamelessPostmortems = lesson(
     {
       short: 'Anti-patterns',
       chapter: 'tradeoff',
-      title: 'Three traps that kill postmortem programs',
-      body: [
-        'First: <b>performative blamelessness</b> where leaders publicly smile, then quietly penalize promotions. Second: dumping 25 unowned Jira tickets into a backlog that never ships. Third: reviewing only huge outages while ignoring small near-misses.',
-        'Cap at three high-leverage actions and track closure at every sprint review.',
-      ],
+      title: "Three traps that stop the learning",
+      body: ["First, leaders say \"no blame\" but later punish people. Second, 25 tasks with no owner that never get done. Third, reviewing only large outages.", "Choose <b>at most three</b> strong actions, and check them at each planning review."],
       metrics: { rto: '2 min', mttr: '5 min', blastRadius: '1%', errorBudget: 'healthy' },
       scene: {
         entities: {
@@ -364,11 +327,8 @@ const blamelessPostmortems = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Blameless resilience at a glance',
-      body: [
-        'Incidents are tuition you already paid. Match recovery tiers to true downtime cost, rehearse restores and bounded chaos drills, reconstruct UTC timelines before debating, and turn contributing factors into owned mechanical guardrails.',
-        'Close the loop quickly so every outage permanently raises the floor.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Plan recovery.</b> Choose RTO and RPO by real cost, and practise restores.</li><li><b>Review facts.</b> Timeline first, then all contributing factors, without blame.</li><li><b>Act.</b> Few actions, each with an owner and a date.</li></ul>", "Use this after any incident that hurt or nearly hurt users. A tiny typing fix needs no review."],
       metrics: { rto: '2 min', mttr: '5 min', blastRadius: '1 cell', errorBudget: 'healthy' },
       scene: {
         entities: {
@@ -401,9 +361,9 @@ const blamelessPostmortems = lesson(
 const cloudFinops = lesson(
   'cloud-finops',
   'Cloud FinOps & Unit Economics',
-  'Stop silent bill spirals by tying infrastructure spend to unit metrics, taming egress and idle waste, and embedding cost review into engineering.',
+  "Learn to see where cloud money goes, judge it per user and cut waste without harming the product.",
   6,
-  'intermediate',
+  "intermediate",
   ['unitCost', 'cost', 'p95', 'errors'],
   [
     ['req', 'traffic'],
@@ -413,25 +373,22 @@ const cloudFinops = lesson(
     ['res', 'optimized'],
   ],
   [
-    { text: 'Why cloud bills spiral silently', step: 0 },
-    { text: 'Unit metrics beat raw totals', step: 1 },
-    { text: 'Rightsizing & autoscaling off-peak', step: 2 },
-    { text: 'Cross-AZ egress & NAT Gateway taxes', step: 3 },
-    { text: 'Storage tiering, commitments & Spot', step: 4 },
-    { text: 'Showback loops & design-doc reviews', step: 9 },
+    { text: "Why bills grow without anyone noticing", step: 0 },
+    { text: "Cost per unit is better than the total", step: 1 },
+    { text: "Choose the right size and scale down at quiet times", step: 2 },
+    { text: "Charges for data between zones and through gateways", step: 3 },
+    { text: "Cheaper storage, commitments and spare machines", step: 4 },
+    { text: "Show teams their costs and review them early", step: 9 },
   ],
   [
     {
       short: 'Silent spiral',
       chapter: 'problem',
-      title: 'Cloud bills grow quietly until finance knocks',
-      body: [
-        'Traditional data centers forced upfront purchase orders before buying one server. The cloud turned spending into an API call: any pull request can spin up 40 GPUs, replicate logs globally, or double retention forever.',
-        'Without visibility, invoices climb 30% faster than revenue and trigger panic freezes.',
-      ],
+      title: "The bill grows quietly",
+      body: ["A company's finance team sees the cloud bill grow faster than its income. Any code change can start 40 expensive graphics processors, copy logs around the world or keep data twice as long.", "Nobody notices until spending is frozen in a panic."],
       callout: {
         kind: 'warn',
-        text: 'Raw monthly totals tell you nothing about efficiency. Did spend double because traffic tripled—or because one debug flag leaked logs?',
+        text: "A total alone says little. Did traffic triple, or did one debug setting fill the logs?",
       },
       metrics: { unitCost: '$420', cost: 185000, p95: 90, errors: 0.2 },
       scene: {
@@ -467,12 +424,9 @@ const cloudFinops = lesson(
     {
       short: 'Unit metrics',
       chapter: 'insight',
-      title: 'Measure cost per request and cost per tenant',
-      body: [
-        '<em>Cloud FinOps</em> replaces fear-driven budgets with <b>unit economics</b>: <code>cost / 1M requests</code>, <code>cost / active tenant</code>, or <code>cost / GB ingested</code>.',
-        'If revenue grows 2× and infrastructure grows 1.4×, unit cost actually <em>fell</em>—celebrate that margin win instead of scolding engineers for a bigger total bill.',
-      ],
-      changes: ['+ Mandatory cost-allocation tags', '+ Unit cost dashboard'],
+      title: "Measure the cost of one unit",
+      body: ["Divide the bill by useful work: cost per 1M requests, per active customer or per GB received. This is the <span class=\"term\">unit cost</span>.", "Income doubles and the bill grows 1.4 times. Each unit became <b>cheaper</b>, so that is good. Label every resource with its owner, so the costs can be split."],
+      changes: ["+ Required cost labels","+ A unit cost chart"],
       metrics: { unitCost: '$18', cost: 185000, p95: 90, errors: 0.2 },
       scene: {
         entities: {
@@ -496,12 +450,9 @@ const cloudFinops = lesson(
     {
       short: 'Rightsizing',
       chapter: 'technique',
-      title: 'Rightsize shapes and scale down every night',
-      body: [
-        'Most fleets sit wildly overprovisioned: engineers pick <code>c6i.4xlarge</code> “just in case” and leave 100% capacity running through Sunday mornings.',
-        'Match instance family to the bottleneck (CPU, RAM, or ARM Graviton) using p95 utilization—and scale non-prod and off-peak workloads toward zero overnight.',
-      ],
-      changes: ['+ p95-based instance rightsizing', '+ Off-peak schedule & autoscale'],
+      title: "Buy the size you use",
+      body: ["An engineer picks a large machine \"just in case\" and leaves it running on Sunday mornings.", "Look at real use, such as the level that 95% of readings stay below. Choose a machine type that fits the limit: processor or memory. Turn test systems off at night. This is <span class=\"term\">rightsizing</span>."],
+      changes: ["+ Size by measured use","+ Schedules and autoscaling"],
       metrics: { unitCost: '−32%', cost: 126000, p95: 85, errors: 0.2 },
       scene: {
         entities: {
@@ -523,14 +474,11 @@ const cloudFinops = lesson(
     {
       short: 'Egress tax',
       chapter: 'problem',
-      title: 'The hidden cross-AZ and internet egress tax',
-      body: [
-        'Compute gets the headlines; networking quietly drains budgets. Cross-AZ chatter often bills per GB on <em>both</em> ends, and public internet egress can exceed storage costs 10×.',
-        'Enable <b>topology-aware routing</b> so pods hit same-AZ replicas first, keep bulk data internal, and offload downloads to low-egress CDNs.',
-      ],
+      title: "Moving data costs money",
+      body: ["Traffic between zones is often billed at <b>both ends</b>. Sending data to the internet can cost far more than storing it.", "Let services call copies in their own zone first. Keep large data inside, and send downloads through a CDN, a network of servers near users."],
       callout: {
         kind: 'warn',
-        text: 'One chatty microservice polling a Kafka broker across three availability zones can double a cluster’s total bill overnight.',
+        text: "One busy service reading across three zones can double a cluster's bill.",
       },
       metrics: { unitCost: '−41%', cost: 109000, p95: 62, errors: 0.2 },
       scene: {
@@ -556,11 +504,8 @@ const cloudFinops = lesson(
     {
       short: 'Storage traps',
       chapter: 'tradeoff',
-      title: 'Lifecycle rules cut bills—watch cold retrieval fees',
-      body: [
-        'S3-style storage spans hot Standard down to Glacier Deep Archive. Setting <b>lifecycle policies</b> to expire temp artifacts and age logs saves 80% per GB-month.',
-        'Watch the trap: early-deletion minimums, millions of tiny objects (per-object transition fees), and surprise cold restores can erase a year of savings.',
-      ],
+      title: "Move old files to cheaper storage",
+      body: ["Old logs sit in the most expensive storage. A <span class=\"term\">lifecycle rule</span> moves or deletes them by age. This can save 80% per GB each month.", "Watch for traps. Cheap archives charge for reading, early deletion has minimums and millions of tiny files pay a fee each."],
       metrics: { unitCost: '−47%', cost: 98000, p95: 62, errors: 0.2 },
       scene: {
         entities: {
@@ -583,12 +528,9 @@ const cloudFinops = lesson(
     {
       short: 'NAT & idle LB',
       chapter: 'technique',
-      title: 'Plug NAT Gateway and idle load-balancer leaks',
-      body: [
-        'Routing bulk S3 or container-registry pulls through a managed <b>NAT Gateway</b> charges hefty per-GB processing on top of hourly fees—add free VPC Gateway Endpoints instead.',
-        'Sweep orphaned EBS volumes, unattached elastic IPs, empty staging clusters, and duplicate per-service ALBs weekly via automated hygiene jobs.',
-      ],
-      changes: ['+ Free VPC S3/Registry endpoints', '+ Weekly orphan-resource sweep'],
+      title: "Stop two common leaks",
+      body: ["Downloading from cloud storage through a <b>NAT Gateway</b> costs a fee for every GB. A free private route, a VPC Endpoint, avoids it.", "Also search each week for unused disks, addresses, empty test clusters and extra load balancers, and remove them."],
+      changes: ["+ Free private routes to storage","+ A weekly search for unused resources"],
       metrics: { unitCost: '−53%', cost: 87000, p95: 58, errors: 0.2 },
       scene: {
         entities: {
@@ -612,11 +554,8 @@ const cloudFinops = lesson(
     {
       short: 'Commit vs Spot',
       chapter: 'tradeoff',
-      title: 'Blend Savings Plans for baselines and Spot for bursts',
-      body: [
-        'Use <b>Reserved Instances / Savings Plans</b> to discount steady 24/7 baseline compute 30–60%—never commit 100%, or you pay for empty headroom when architectures shrink.',
-        'Run fault-tolerant batch, CI, and stateless workers on <b>Spot / Preemptible</b> nodes (up to 90% off), draining gracefully on a short interruption notice (AWS 2 min; Azure and Google Cloud about 30 s).',
-      ],
+      title: "Promise for steady use, rent spare for bursts",
+      body: ["For machines that run all the time, promise use for a long period and get 30–60% off. Do not promise all of it.", "For work that can restart, use <span class=\"term\">Spot</span> machines, up to 90% cheaper. The cloud can take them back with short notice: 2 min on AWS, about 30 s on Azure and Google Cloud."],
       metrics: { unitCost: '−61%', cost: 72000, p95: 58, errors: 0.2 },
       scene: {
         entities: {
@@ -647,11 +586,8 @@ const cloudFinops = lesson(
     {
       short: 'Cache & batch',
       chapter: 'technique',
-      title: 'Caching and batching double as FinOps superpowers',
-      body: [
-        'Every avoided database query, LLM call, or third-party API hit drops both p95 latency <em>and</em> marginal cost. Adding Redis in front of hot reads or coalescing duplicate requests cuts expensive tier scale-out in half.',
-        'Batching telemetry writes reduces IOPS bills, request counts, and compression overhead.',
-      ],
+      title: "Do less work to pay less",
+      body: ["Each repeated database query or AI call costs money and time. A cache for popular data, or joining identical requests, makes the service faster <b>and</b> cheaper.", "Sending monitoring data in batches also means fewer requests and lower storage bills."],
       metrics: { unitCost: '−66%', cost: 63000, p95: 38, errors: 0.1 },
       scene: {
         entities: {
@@ -676,11 +612,8 @@ const cloudFinops = lesson(
     {
       short: 'Build vs buy',
       chapter: 'tradeoff',
-      title: 'Price total cost of ownership, engineer hours included',
-      body: [
-        'Self-hosting Kafka, Postgres, or observability looks cheaper on a spreadsheet—until you count two senior engineers maintaining upgrades, paging at 3 AM, and building backups.',
-        'Compare SaaS stickers against full <b>TCO</b>: cloud infra + on-call drag + opportunity cost of delayed product features.',
-      ],
+      title: "Count the people's time too",
+      body: ["Running your own database looks cheaper on paper. But two senior engineers must upgrade it, make backups and wake at 3 AM.", "Compare the price of a managed service with the <b>total cost</b>: machines, on-call work and features that are delayed. This is called total cost of ownership."],
       metrics: { unitCost: '−66%', cost: 63000, p95: 38, errors: 0.1 },
       scene: {
         entities: {
@@ -701,12 +634,9 @@ const cloudFinops = lesson(
     {
       short: 'Showback loops',
       chapter: 'technique',
-      title: 'Run showback before heavy-handed chargeback',
-      body: [
-        'Central finance teams can’t optimize code they don’t write. Start with <b>showback</b>: weekly automated reports showing each product squad their own spend, anomaly spikes, and idle assets.',
-        'Once tagging hits 95%+ accuracy and owners trust the numbers, graduate to forecasting and real budget chargeback.',
-      ],
-      changes: ['+ Weekly team spend digests', '+ Real-time anomaly alerts'],
+      title: "Show teams their own costs",
+      body: ["A central finance team cannot improve code that it does not write. Send each product team a weekly report of its own costs, sudden jumps and unused items. This is <span class=\"term\">showback</span>.", "Charge teams' budgets only when labels are over 95% correct and people trust the numbers."],
+      changes: ["+ A weekly cost report for each team","+ Alerts for sudden jumps"],
       metrics: { unitCost: '−68%', cost: 59000, p95: 38, errors: 0.1 },
       scene: {
         entities: {
@@ -730,11 +660,8 @@ const cloudFinops = lesson(
     {
       short: 'Shift left',
       chapter: 'solution',
-      title: 'Put cost checks inside PRs and design docs',
-      body: [
-        'Fixing a $40k/month design flaw before merge takes five minutes; refactoring it in production takes a quarter. Add a two-line <b>Cost & Scaling</b> estimate to every RFC and run automated Terraform diff estimators in CI.',
-        'Treat dollars like latency and error rate: a first-class non-functional requirement.',
-      ],
+      title: "Check cost before the design is built",
+      body: ["A design flaw costing $40k a month takes five minutes to fix before merging. In production, it takes a quarter.", "Add a short <b>cost estimate</b> to each design document. Let a tool in the pipeline show the price of infrastructure changes. Treat cost like speed and errors."],
       metrics: { unitCost: '−70%', cost: 55000, p95: 38, errors: 0.1 },
       scene: {
         entities: {
@@ -758,11 +685,8 @@ const cloudFinops = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Cloud FinOps cheat card',
-      body: [
-        'FinOps isn’t cutting cloud bills to zero—it’s earning maximum customer value per dollar spent. Anchor teams on unit metrics, kill egress and idle leaks, blend commitments with Spot, price real TCO, and shift cost awareness into PRs and RFCs.',
-        'Inform, optimize, operate—every sprint.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>See it.</b> Label resources and follow the cost per unit.</li><li><b>Cut waste.</b> Right sizes, less data movement, cheaper storage and no forgotten items.</li><li><b>Decide early.</b> Teams see their own costs and estimate them in designs.</li></ul>", "Use this as soon as the bill matters to the business. For a tiny project, a budget alert is enough."],
       metrics: { unitCost: '−70%', cost: 55000, p95: 38, errors: 0.1 },
       scene: {
         entities: {
@@ -792,9 +716,9 @@ const cloudFinops = lesson(
 const webApiSecurity = lesson(
   'web-api-security',
   'OWASP Top 10, API Threats & STRIDE',
-  'Think in trust boundaries: model threats with STRIDE and eliminate injection, XSS, CSRF, SSRF, BOLA, and resource-exhaustion bugs.',
+  "Find where attackers can get into a web app, and close the most common holes in it.",
   7,
-  'intermediate',
+  "intermediate",
   ['exposed', 'checks', 'leak', 'secReview'],
   [
     ['req', 'legit request'],
@@ -804,22 +728,19 @@ const webApiSecurity = lesson(
     ['res', 'verified allow'],
   ],
   [
-    { text: 'Trust boundaries & STRIDE threat modeling', step: 0 },
-    { text: 'Injection, XSS/CSP & CSRF defenses', step: 2 },
-    { text: 'SSRF & blocking cloud IMDS metadata', step: 5 },
-    { text: 'BOLA/IDOR & Mass Assignment (BOPLA)', step: 6 },
-    { text: 'Resource caps, CORS & security headers', step: 8 },
-    { text: 'Error leakage & fail-closed defaults', step: 10 },
+    { text: "Where trust changes, and six questions to ask there", step: 0 },
+    { text: "Stop injected code and forged requests in the browser and database", step: 2 },
+    { text: "Stop your server from fetching secret internal addresses", step: 5 },
+    { text: "Check who owns each object and which fields may change", step: 6 },
+    { text: "Limit request sizes and set safe browser headers", step: 8 },
+    { text: "Hide error details and refuse access when a check fails", step: 10 },
   ],
   [
     {
       short: 'Trust lines',
       chapter: 'setup',
-      title: 'Start every security review with trust boundaries',
-      body: [
-        'In Adam Shostack’s <em>Threat Modeling</em>, you don’t memorize checklists blindly—you draw data flows and mark every line where privilege changes: browser to edge, public API to internal mesh, app to database, tenant A to tenant B.',
-        'Every crossing needs validation, identity, and least privilege.',
-      ],
+      title: "Find where trust changes",
+      body: ["A company runs a web app where customers view their bills. One day, a user sends input that no one on the team expected.", "Where should the team check? Draw how data moves. Mark each line where the level of trust changes: browser to server, or app to database. Each line is a <span class=\"term\">trust boundary</span>. At each one, check the data and the caller, and give only the needed access."], callout: { kind: 'tip', text: "This method comes from Adam Shostack's book about threat modeling." },
       metrics: { exposed: 'yes', checks: 'edge only', leak: 'unknown', secReview: 'pending' },
       scene: {
         entities: {
@@ -844,11 +765,8 @@ const webApiSecurity = lesson(
     {
       short: 'STRIDE',
       chapter: 'technique',
-      title: 'Run STRIDE across every boundary crossing',
-      body: [
-        '<span class="term">STRIDE</span> gives six fast attack lenses per box and arrow: <b>S</b>poofing (fake identity), <b>T</b>ampering (altered bytes), <b>R</b>epudiation (no audit trail), <b>I</b>nformation Disclosure (leaks), <b>D</b>enial of Service (exhaustion), and <b>E</b>levation of Privilege (becoming admin).',
-        'Ask one question per letter in twenty minutes during design review.',
-      ],
+      title: "Ask six questions at each boundary",
+      body: ["The team has the drawing. What can go wrong at each line? A list called <span class=\"term\">STRIDE</span> helps.", "It means <b>S</b>poofing (fake identity), <b>T</b>ampering (changed data), <b>R</b>epudiation (no proof of who did it), <b>I</b>nformation disclosure (leaks), <b>D</b>enial of service (the system is overloaded) and <b>E</b>levation of privilege (someone becomes admin). In a design review, spend twenty minutes on these."],
       metrics: { exposed: 'no', checks: 'mapped', leak: 'modeled', secReview: 'in review' },
       scene: {
         entities: {
@@ -884,12 +802,9 @@ const webApiSecurity = lesson(
     {
       short: 'Injection',
       chapter: 'problem',
-      title: 'Separate data from code to kill SQL and shell injection',
-      body: [
-        'Concatenating untrusted input into SQL (<code>"WHERE id=" + q</code>) or shell commands lets attackers rewrite the program’s grammar—classic OWASP Top 10 injection.',
-        'Always use <b>parameterized queries</b> / prepared statements so values travel strictly as bound data, and pass argument arrays to OS processes without invoking a shell.',
-      ],
-      changes: ['+ Parameterized queries everywhere', '+ Shell-free exec argument arrays'],
+      title: "Keep data separate from commands",
+      body: ["The bill search builds its database query by joining text: <code>\"WHERE id=\" + q</code>. An attacker types part of a command into <code>q</code>, and the database runs it. This is <span class=\"term\">SQL injection</span>.", "Send the query and the values separately, with a <b>parameterized query</b>. Then a value is only data. Do the same for system commands: pass a list of arguments and use no shell."],
+      changes: ["+ Parameterized queries everywhere","+ Shell-free exec argument arrays"],
       metrics: { exposed: 'no', checks: 'prepared SQL', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -913,11 +828,8 @@ const webApiSecurity = lesson(
     {
       short: 'XSS & CSP',
       chapter: 'technique',
-      title: 'Stop XSS with context encoding, HttpOnly cookies, and CSP',
-      body: [
-        '<b>Cross-Site Scripting</b> executes attacker JavaScript inside a victim’s browser origin, stealing sessions or triggering actions. Rely on framework auto-escaping and strictly sanitize rare rich HTML.',
-        'Layer defenses: store session IDs in <code>HttpOnly</code> cookies so JS cannot read them, and ship a strict <b>Content-Security-Policy</b> blocking inline or unknown scripts.',
-      ],
+      title: "Stop attacker scripts in the browser",
+      body: ["An attacker writes a script into a comment field. When Alice views the page, the script runs as part of your site. It can steal her session or act for her. This is <span class=\"term\">cross-site scripting</span>, or XSS.", "Show user text as text, which most frameworks do automatically. Clean the rare HTML that you allow. Mark session cookies <code>HttpOnly</code>. Add a <b>Content-Security-Policy</b> header that blocks unknown scripts."],
       metrics: { exposed: 'no', checks: 'CSP + encode', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -939,11 +851,8 @@ const webApiSecurity = lesson(
     {
       short: 'CSRF & SameSite',
       chapter: 'technique',
-      title: 'Block cross-site forged requests with SameSite and tokens',
-      body: [
-        'Browsers attach cookies automatically—so a hostile tab can submit a hidden form to your bank API using the victim’s live session.',
-        'Set <code>SameSite=Lax</code> (or <code>Strict</code>) on cookies, verify <code>Origin</code> / <code>Sec-Fetch-Site</code> on mutations, and require unpredictable CSRF tokens on classic cookie-authenticated forms.',
-      ],
+      title: "Stop requests that another site sends",
+      body: ["Alice is logged in to the app. In another tab, a bad page sends a hidden form to it. The browser adds Alice's cookie automatically, so the server thinks Alice asked. This is <span class=\"term\">CSRF</span>, a forged request from another site.", "Set <code>SameSite=Lax</code> or <code>Strict</code> on cookies. For changes, check the <code>Origin</code> and <code>Sec-Fetch-Site</code> headers. In classic forms, require a secret token that an attacker cannot guess."],
       metrics: { exposed: 'no', checks: 'SameSite+CSRF', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -966,14 +875,11 @@ const webApiSecurity = lesson(
     {
       short: 'SSRF & IMDS',
       chapter: 'problem',
-      title: 'Prevent SSRF from reaching internal metadata endpoints',
-      body: [
-        'Any webhook tester, PDF exporter, or URL previewer that fetches user-supplied URLs risks <b>SSRF</b>. An attacker points it at the cloud metadata service—<code>http://169.254.169.254/latest/meta-data/</code>—to steal temporary IAM credentials.',
-        'Allowlist egress hosts, resolve DNS once and block private/link-local CIDRs, and enforce <b>IMDSv2</b> token hops.',
-      ],
+      title: "Do not let your server fetch secret addresses",
+      body: ["The app can fetch a web address that a user gives, for example to test a webhook. An attacker enters <code>http://169.254.169.254/latest/meta-data/</code>. In the cloud, this internal address can give out temporary access keys. The attack is called <span class=\"term\">SSRF</span>.", "Allow only known hosts. Look up the address once, and block private and local ranges. Require <b>IMDSv2</b>, the safer version of that internal service."],
       callout: {
         kind: 'warn',
-        text: 'Never trust regex URL checks alone—DNS rebinding and decimal IPs bypass naive filters. Enforce egress rules at the socket/IP and proxy layers.',
+        text: "Do not trust a text pattern that checks the URL. Block at the network level too.",
       },
       metrics: { exposed: 'yes', checks: 'egress open', leak: 'IMDS creds', secReview: 'blocked' },
       scene: {
@@ -998,12 +904,9 @@ const webApiSecurity = lesson(
     {
       short: 'BOLA / IDOR',
       chapter: 'problem',
-      title: 'BOLA: authenticate the user, then authorize the object',
-      body: [
-        'OWASP API #1 is <b>Broken Object Level Authorization (IDOR)</b>. Alice logs in cleanly, requests <code>GET /invoices/9042</code> (Bob’s ID), and the server returns 200 because it only checked her JWT signature—not ownership.',
-        'Bind every query to the caller’s <code>tenant_id</code> and owner check on the server.',
-      ],
-      changes: ['+ Per-object ownership predicate', '+ Cross-tenant integration tests'],
+      title: "Check who owns each object",
+      body: ["Alice logs in correctly and asks for <code>GET /invoices/9042</code>. That invoice belongs to Bob, but the server returns it. It checked who Alice is, not what she owns.", "This is <span class=\"term\">broken object level authorization</span>, or BOLA. It is number one on the OWASP list of API risks. On the server, limit every query to the caller's <code>tenant_id</code> and check the owner."],
+      changes: ["+ Per-object ownership predicate","+ Cross-tenant integration tests"],
       metrics: { exposed: 'no', checks: 'per-object authz', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -1027,11 +930,8 @@ const webApiSecurity = lesson(
     {
       short: 'Mass assign',
       chapter: 'technique',
-      title: 'Stop BOPLA & mass assignment with explicit DTO allowlists',
-      body: [
-        'Binding raw JSON straight into an ORM model lets a user POST <code>{"role":"admin","plan":"free"}</code> and overwrite privileged fields. Likewise, serializing raw DB rows leaks internal hashes or flags.',
-        'Define strict input and output <span class="term">DTO schemas</span> that allowlist only fields each endpoint intends to expose.',
-      ],
+      title: "Accept and return only listed fields",
+      body: ["Alice edits her profile. She adds <code>{\"role\":\"admin\",\"plan\":\"free\"}</code> to the request. The server saves every field, so protected values change. This is <span class=\"term\">mass assignment</span>.", "The reverse also happens: the server returns a whole database row, with password hashes inside. For each endpoint, list the fields that may come in and the fields that may go out."],
       metrics: { exposed: 'no', checks: 'DTO allowlist', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -1052,11 +952,8 @@ const webApiSecurity = lesson(
     {
       short: 'Resource caps',
       chapter: 'technique',
-      title: 'Cap pagination, payload size, and query depth',
-      body: [
-        'OWASP API #4 targets <b>Unrestricted Resource Consumption</b>: <code>?limit=1000000</code>, 50 MB JSON uploads, regex backtracking (ReDoS), or 12-level nested GraphQL queries knock over healthy fleets with one request.',
-        'Enforce hard max page sizes, request-body caps, query-cost budgets, and tiered rate limits at the gateway.',
-      ],
+      title: "Set limits on every request",
+      body: ["One request asks for <code>?limit=1000000</code>. Another uploads 50 MB of data. One such request can stop many healthy servers.", "Set a maximum page size and a maximum body size. Also limit how complex a query can be, such as 12 levels of nesting in GraphQL. Limit how many requests each user can send. This is <b>rate limiting</b>."],
       metrics: { exposed: 'no', checks: 'bounded limits', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -1077,11 +974,8 @@ const webApiSecurity = lesson(
     {
       short: 'CORS & headers',
       chapter: 'technique',
-      title: 'Lock down CORS origins and default security headers',
-      body: [
-        'Misconfigured <b>CORS</b> reflecting any <code>Origin</code> with <code>Access-Control-Allow-Credentials: true</code> defeats browser same-origin isolation across the web.',
-        'Allowlist exact trusted origins, enable <b>HSTS</b>, set <code>X-Content-Type-Options: nosniff</code>, block clickjacking with <code>frame-ancestors \'none\'</code>, and strip noisy server-version banners from every public HTTP response.',
-      ],
+      title: "Tell the browser which sites to trust",
+      body: ["A browser normally blocks one site from reading data of another. A server can relax this with a setting called <span class=\"term\">CORS</span>. If your server accepts any site and also allows cookies, other sites can read your users' data.", "List the exact trusted sites. Also send headers that force HTTPS, stop file type guessing and stop other sites from framing your page. Remove server version details."],
       metrics: { exposed: 'no', checks: 'strict headers', leak: 'nothing usable', secReview: 'in review' },
       scene: {
         entities: {
@@ -1104,14 +998,11 @@ const webApiSecurity = lesson(
     {
       short: 'Fail closed',
       chapter: 'solution',
-      title: 'Hide internals in errors and fail closed on ambiguity',
-      body: [
-        'Verbose 500 stack traces hand attackers SQL dialects, internal paths, and exact vulnerable library versions. Return opaque request IDs to clients while logging full context privately.',
-        'Most importantly, <b>fail closed</b>: if the auth service times out or a rule throws, deny access—never default to allow.',
-      ],
+      title: "Refuse when you are not sure",
+      body: ["An error page shows the full error text. It tells an attacker your database type, file paths and library versions. Show the user only a request id, and keep the details in private logs.", "What if the permission check times out? Deny the request. This is <span class=\"term\">fail closed</span>: when in doubt, say no."],
       callout: {
         kind: 'insight',
-        text: 'A catch block that logs an error and returns true turns every transient outage into a silent authentication bypass.',
+        text: "Code that catches an error and then allows access turns each short failure into an open door.",
       },
       metrics: { exposed: 'no', checks: 'fail-closed', leak: 'nothing usable', secReview: 'approved' },
       scene: {
@@ -1136,11 +1027,8 @@ const webApiSecurity = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Web & API security cheat card',
-      body: [
-        'Defend in depth at every trust boundary: model STRIDE early, parameterize queries, encode outputs with strict CSP/CORS/SameSite, block SSRF to link-local metadata, enforce per-object BOLA checks, allowlist DTOs, cap resource usage, and always fail closed.',
-        'Security is architecture, not a last-minute penetration test.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Mark the boundaries.</b> Find where trust changes, and ask what can go wrong there.</li><li><b>Never trust input.</b> Keep it apart from commands, limit its size, and check who owns each object.</li><li><b>Say no when unsure.</b> Hide error details, and deny access when a check fails.</li></ul>", "Use this for every system that accepts requests from outside. Do it during design, not only in a test before release."],
       metrics: { exposed: 'no', checks: 'defense-in-depth', leak: 'nothing usable', secReview: 'approved' },
       scene: {
         entities: {
@@ -1170,9 +1058,9 @@ const webApiSecurity = lesson(
 const supplyChainSecurity = lesson(
   'supply-chain-security',
   'Supply Chain, SBOM & Zero Trust',
-  'Protect everything from commit to runtime with pinned builds, SBOMs, SLSA provenance, ephemeral OIDC tokens, and Zero Trust mTLS.',
+  "Protect your app from bad libraries, stolen keys and changed builds, from code to production.",
   6,
-  'intermediate',
+  "intermediate",
   ['exposure', 'privilege', 'secrets', 'secReview'],
   [
     ['req', 'verified artifact'],
@@ -1182,22 +1070,19 @@ const supplyChainSecurity = lesson(
     ['res', 'trusted deploy'],
   ],
   [
-    { text: 'Dependencies as first-class attack surface', step: 0 },
-    { text: 'Typosquatting, lockfiles & digest pinning', step: 1 },
-    { text: 'CVE triage, reachability & SBOMs', step: 3 },
-    { text: 'SLSA provenance & ephemeral OIDC CI', step: 5 },
-    { text: 'Image signing & admission verification', step: 7 },
-    { text: 'Zero Trust mTLS & secret scanning', step: 8 },
+    { text: "Why other people's code is part of your risk", step: 0 },
+    { text: "Fake packages, lock files and fixed image versions", step: 1 },
+    { text: "Which known flaws to fix first, and a list of parts", step: 3 },
+    { text: "Proof of how code was built, and short-lived cloud keys", step: 5 },
+    { text: "Signed images that production checks before it runs them", step: 7 },
+    { text: "Check every request, and find leaked secrets", step: 8 },
   ],
   [
     {
       short: 'Hidden code',
       chapter: 'problem',
-      title: 'Your dependencies are your production code',
-      body: [
-        'A tiny 300-line API routinely ships 800 transitive packages from npm, PyPI, or Maven—all running with the exact same privileges, secrets, and database credentials as your own code.',
-        'One hijacked maintainer account instantly grants attackers code execution inside your build and production servers.',
-      ],
+      title: "Other people's code runs as your code",
+      body: ["A developer writes a small API of 300 lines. It installs 800 packages from public stores such as npm or PyPI. Each package has the same access as the developer's own code: secrets and database passwords too.", "Now an attacker takes over the account of one package owner. The attacker's code runs in your build and on your production servers."],
       metrics: { exposure: 'wide', privilege: 'everything', secrets: 'source code', secReview: 'blocked' },
       scene: {
         entities: {
@@ -1220,11 +1105,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'Dep confusion',
       chapter: 'problem',
-      title: 'Dependency confusion and typosquatting hijack installs',
-      body: [
-        'In <b>dependency confusion</b>, an attacker registers a higher version of your private internal package name on a public registry; careless package managers pull the public impostor automatically.',
-        '<b>Typosquatting</b> exploits one-character mistakes (<code>reqeusts</code>). Reserve internal names publicly, install them from one private index only (pip has no index priority), and review new packages.',
-      ],
+      title: "Attackers publish fake packages",
+      body: ["The team has a private package with its own name. An attacker publishes the same name, with a higher version, on a public store. A careless installer picks the public one. This is <span class=\"term\">dependency confusion</span>.", "Another trick is a name with a small typing mistake, such as <code>reqeusts</code>. Reserve your names publicly. Install them only from one private store, because pip has no store priority. Review new packages."],
       metrics: { exposure: 'wide', privilege: 'everything', secrets: 'env vars', secReview: 'blocked' },
       scene: {
         entities: {
@@ -1247,12 +1129,9 @@ const supplyChainSecurity = lesson(
     {
       short: 'Pin digests',
       chapter: 'technique',
-      title: 'Lockfiles and SHA-256 digests freeze what you ship',
-      body: [
-        'Floating tags like <code>node:20</code> or <code>^1.4.0</code> mean Tuesday’s rebuild runs different bytes than Monday’s—breaking reproducibility and opening silent drift.',
-        'Commit verified lockfiles (with integrity hashes) and pin base container images by immutable <code>@sha256:…</code> digest, refreshed continuously through automated dependency PRs.',
-      ],
-      changes: ['+ Frozen lockfiles in CI', '+ Container @sha256 digest pinning'],
+      title: "Fix the exact version of everything",
+      body: ["The developer builds on Monday and again on Tuesday. A loose version such as <code>node:20</code> or <code>^1.4.0</code> can give different code each day.", "Save a <span class=\"term\">lock file</span>, which records each exact package and its checksum. Name base images by their <code>@sha256:…</code> digest, a fingerprint that cannot change. Let automatic pull requests update them."],
+      changes: ["+ Frozen lockfiles in CI","+ Container @sha256 digest pinning"],
       metrics: { exposure: 'minimal', privilege: 'scoped', secrets: 'CI vault', secReview: 'in review' },
       scene: {
         entities: {
@@ -1275,11 +1154,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'Reachability',
       chapter: 'technique',
-      title: 'Triage CVEs by reachability, not raw scanner noise',
-      body: [
-        'Naive container scanners dump 400 CVEs per image—causing alert fatigue so engineers ignore the two critical bugs actually exposed to traffic.',
-        'Prioritize by <b>exploitability and reachability</b> (is the vulnerable function ever called on an internet-facing path?) and trim distroless base images to shrink noise.',
-      ],
+      title: "Fix the flaws that attackers can reach",
+      body: ["A scanner reports 400 known flaws in one image. Engineers stop reading, and miss the two that are really exposed.", "Ask two questions for each flaw. Can someone use it? Can a request from the internet reach that code? Fix those first. Also use a very small base image with few programs, so the scanner finds less noise."],
       metrics: { exposure: 'minimal', privilege: 'scoped', secrets: 'CI vault', secReview: 'in review' },
       scene: {
         entities: {
@@ -1302,12 +1178,9 @@ const supplyChainSecurity = lesson(
     {
       short: 'SBOM',
       chapter: 'technique',
-      title: 'Generate an SBOM with every build artifact',
-      body: [
-        'When the next Log4Shell hits at 9 AM, you cannot wait days grepping repos. A <span class="term">Software Bill of Materials (SBOM)</span>—in CycloneDX or SPDX format—lists every library, OS package, and exact version inside an image.',
-        'Store SBOMs beside each artifact so security answers “are we affected?” in seconds.',
-      ],
-      changes: ['+ Automated CycloneDX / SPDX SBOM'],
+      title: "Keep a list of every part",
+      body: ["One morning, a serious flaw appears in a popular library, like Log4Shell. The team must search every code project to find it. That can take days.", "Instead, each build writes a <span class=\"term\">Software Bill of Materials</span>, or SBOM. It lists every library, system package and version in the image. Keep it with the image. Then you answer \"are we affected?\" in seconds."],
+      changes: ["+ Automated CycloneDX / SPDX SBOM"],
       metrics: { exposure: 'minimal', privilege: 'scoped', secrets: 'CI vault', secReview: 'in review' },
       scene: {
         entities: {
@@ -1327,11 +1200,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'SLSA levels',
       chapter: 'technique',
-      title: 'SLSA provenance proves how and where code was built',
-      body: [
-        '<span class="term">SLSA</span> (Supply-chain Levels for Software Artifacts) guards against tampered build pipelines. Level 1 documents the build; Level 2 adds hosted, signed provenance; Level 3 hardens isolated runners against cross-build tampering.',
-        'An older draft had a Level 4 (hermetic, reproducible builds with two-party review). Version 1.0 left it out.',
-      ],
+      title: "Keep proof of how the code was built",
+      body: ["How do you know that nobody changed the program during the build? <span class=\"term\">SLSA</span> is a standard with levels for this.", "Level 1 writes down how the build happened. Level 2 builds on a hosted service that signs this record. Level 3 also isolates each build, so one build cannot change another."], callout: { kind: 'tip', text: "An older draft had a Level 4. Version 1.0 left it out." },
       metrics: { exposure: 'minimal', privilege: 'least privilege', secrets: 'CI vault', secReview: 'in review' },
       scene: {
         entities: {
@@ -1364,12 +1234,9 @@ const supplyChainSecurity = lesson(
     {
       short: 'OIDC tokens',
       chapter: 'solution',
-      title: 'Replace long-lived CI cloud keys with ephemeral OIDC',
-      body: [
-        'Static AWS or GCP keys pasted into CI secrets never rotate, get copied into forks, and survive employee departures for years.',
-        'Use <span class="term">OIDC federation</span>: the CI runner trades a short-lived signed job token (bound to repo, branch, and environment) for 15-minute cloud credentials—zero stored keys.',
-      ],
-      changes: ['+ Static CI secrets deleted', '+ 15-minute OIDC-scoped roles'],
+      title: "Use cloud keys that expire soon",
+      body: ["The team pasted a permanent cloud key into the CI settings. It never changes. It still works years after a person leaves.", "With <span class=\"term\">OIDC federation</span>, the CI job shows a signed pass that names its repository, branch and environment. The cloud then gives it access for 15 minutes. No key is stored anywhere."],
+      changes: ["+ Static CI secrets deleted","+ 15-minute OIDC-scoped roles"],
       metrics: { exposure: 'private', privilege: 'least privilege', secrets: 'secrets manager', secReview: 'in review' },
       scene: {
         entities: {
@@ -1390,11 +1257,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'Admission gate',
       chapter: 'technique',
-      title: 'Verify signed images at cluster admission time',
-      body: [
-        'Signing builds in CI means nothing if production accepts any unsigned image someone pushes manually. Pair keyless signing (Cosign/Sigstore) with a Kubernetes <b>admission controller</b> (Kyverno/OPA).',
-        'Unsigned, unattested, or wrong-repo images are rejected automatically before a single pod ever schedules onto production nodes.',
-      ],
+      title: "Run only images that you signed",
+      body: ["The build signs each image. But someone can still push an unsigned image to production by hand. A signature helps only if someone checks it.", "Add a checker to the cluster that runs your containers. It is an <span class=\"term\">admission controller</span>. It rejects an image with no signature, no build proof or a wrong source, before it starts."],
       metrics: { exposure: 'private', privilege: 'least privilege', secrets: 'secrets manager', secReview: 'in review' },
       scene: {
         entities: {
@@ -1417,11 +1281,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'Dead moat',
       chapter: 'problem',
-      title: 'Why castle-and-moat network perimeters fail',
-      body: [
-        'Firewalls used to create a trusted “inside” where any packet could reach any database. Remote laptops, SaaS APIs, multi-cloud clusters, and compromised dependencies broke that fiction permanently.',
-        'Once an attacker slips past one VPN or pod, a flat internal network lets them move laterally untouched.',
-      ],
+      title: "One firewall is not enough",
+      body: ["The team trusted everything inside the company network. One firewall stood at the edge, like a wall around a castle.", "Today people work from home and apps use outside services. An attacker takes one container or one VPN login. Inside a flat network, that attacker can then reach other services and databases freely."],
       metrics: { exposure: 'wide', privilege: 'everything', secrets: 'secrets manager', secReview: 'blocked' },
       scene: {
         entities: {
@@ -1444,12 +1305,9 @@ const supplyChainSecurity = lesson(
     {
       short: 'Zero Trust',
       chapter: 'solution',
-      title: 'Zero Trust: verify identity on every single request',
-      body: [
-        'Google’s BeyondCorp and SRE security model erase implicit network trust. Every service-to-service hop authenticates cryptographically via short-lived <span class="term">mTLS</span> workload identities (SPIFFE/mesh) and checks narrow <b>least-privilege</b> authorization.',
-        'Even if Pod A falls, it cannot talk to Billing or drop production tables.',
-      ],
-      changes: ['+ Mutual TLS per workload identity', '+ Default-deny east-west policies'],
+      title: "Check identity on every request",
+      body: ["So trust nothing because of its location. This idea is called <span class=\"term\">Zero Trust</span>.", "Each service proves who it is on every call, with a short-lived certificate, through <b>mutual TLS</b>. Both sides show certificates. Then each service gets only the access it needs. A taken-over Pod A cannot call Billing or delete database tables."], callout: { kind: 'tip', text: "Google's BeyondCorp is a well-known example of this idea." },
+      changes: ["+ Mutual TLS per workload identity","+ Default-deny east-west policies"],
       metrics: { exposure: 'zero', privilege: 'least privilege', secrets: 'secrets manager', secReview: 'approved' },
       scene: {
         entities: {
@@ -1473,11 +1331,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'Secret hooks',
       chapter: 'technique',
-      title: 'Stop committed secrets with scanning and instant rotation',
-      body: [
-        'Once an API key touches a Git commit, assume bots scraped it inside sixty seconds—deleting the line in a follow-up commit leaves it live in history forever.',
-        'Block leaks early with <b>pre-commit hooks</b>, enforce server-side push protection, monitor continuously, and automate revocation/rotation playbooks.',
-      ],
+      title: "Find leaked keys and replace them",
+      body: ["A developer commits an API key by mistake. Expect that bots found it within sixty seconds. A new commit that deletes the line does not help. The key stays in the history.", "Scan before each commit, and let the Git server block pushes that contain keys. Keep scanning later. When a key leaks, cancel it and make a new one, automatically if possible."],
       metrics: { exposure: 'zero', privilege: 'least privilege', secrets: 'secrets manager', secReview: 'approved' },
       scene: {
         entities: {
@@ -1501,11 +1356,8 @@ const supplyChainSecurity = lesson(
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Supply chain & Zero Trust cheat card',
-      body: [
-        'Trust must be cryptographically earned from source line to live socket: freeze lockfiles and digests, attach SBOMs and SLSA provenance, replace static CI keys with OIDC, gate deploys with signature checks, scan for leaked secrets, and enforce Zero Trust mTLS everywhere.',
-        'Assume breach—contain the blast radius.',
-      ],
+      title: "Remember this",
+      body: ["<ul><li><b>Know your parts.</b> Lock every version, keep a list of parts, and fix reachable flaws first.</li><li><b>Prove the build.</b> Use short-lived keys, sign images, and check signatures before they run.</li><li><b>Assume a break-in.</b> Check every request, give little access, and replace leaked keys at once.</li></ul>", "Use this for any software that you release. A small project can start with a lock file and secret scanning."],
       metrics: { exposure: 'zero', privilege: 'least privilege', secrets: 'secrets manager', secReview: 'approved' },
       scene: {
         entities: {

@@ -35,29 +35,26 @@ export const INTEGRATIONS_LESSONS = {
   "api-integrations": {
     id: "api-integrations",
     title: "Integrating Messy Legacy APIs",
-    summary: "Customer ERPs emit XML, throttle wildly, and return HTTP 200 errors. Isolate their quirks behind an Anti-Corruption Layer.",
+    summary: "How to connect your app to an old, unreliable customer system without spreading its problems through your code.",
     minutes: 6,
-    level: "beginner",
+    level: "intermediate",
     metrics: ["schemaDrift","syncLag","errors","p95"],
     legend: [["req","API call"],["write","normalized row"],["poison","bad payload"],["res","clean event"],["slow","429 / slow call"],["ping","cache / probe"]],
     goals: [
-      {"text":"Why calling legacy APIs directly spreads fragility everywhere","step":0},
-      {"text":"Anti-Corruption Layer (ACL) + canonical data model","step":1},
-      {"text":"Store raw payloads for instant zero-refetch replay","step":2},
-      {"text":"Schema validation & replayable dead-letter queue (DLQ)","step":3},
-      {"text":"Cursor pagination, rate-limit backoff & decorrelated jitter","step":5},
-      {"text":"Circuit breakers, stale cache fallbacks & idempotent upserts","step":8},
+      {"text":"Why direct calls to an old system make your whole app fragile","step":0},
+      {"text":"How one translation layer protects the rest of your code","step":1},
+      {"text":"Why you keep the original data, so you can process it again","step":2},
+      {"text":"How to set bad rows aside and fix them later","step":3},
+      {"text":"How to read in pages and retry without overloading the system","step":5},
+      {"text":"How to survive outages and write the same data twice safely","step":8},
     ],
     steps: [
       {
         short: "Direct glue",
         chapter: "problem",
-        title: "Coupling your core app to a 2008 ERP API",
-        body: [
-          "Real deployments meet SOAP XML, ambiguous dates (<code>04/07/24</code>), sudden <code>429</code> bursts, and fields like <code>CUST_NM_02</code>.",
-          "When Billing, Support, and Copilot parse ERP responses directly, one rename breaks ten features.",
-        ],
-        callout: {"kind":"warn","text":"Assume every external API lies about its schema, stalls mid-page, and hides errors inside HTTP 200 bodies."},
+        title: "An old customer system breaks your features",
+        body: ["A customer's company runs an ERP, its central business system, from 2008. It sends names as <code>CUST_NM_02</code> and dates like <code>04/07/24</code>. Nobody can say which number is the month.", "Your billing, support and assistant features each read these replies directly. The ERP renames one field, and ten features break."],
+        callout: {"kind":"warn","text":"Do not trust any external system. It can change its fields, stop halfway, or report success for an error."},
         metrics: {"schemaDrift":"breaks app","syncLag":"4 h","errors":19,"p95":2900},
         scene: {
           entities: {
@@ -83,12 +80,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "ACL adapter",
         chapter: "solution",
-        title: "Put an Anti-Corruption Layer at the border",
-        body: [
-          "Place an <span class=\"term\">Anti-Corruption Layer (ACL)</span> at the border. Outside, it handles SOAP, OAuth quirks, and SAP codes. Inside, every service reads one typed <b>canonical model</b> (<code>Customer</code>, <code>Invoice</code>, <code>Order</code>).",
-          "Adding NetSuite or Dynamics means writing one new adapter — core services never change.",
-        ],
-        callout: {"kind":"insight","text":"Never use vendor IDs as primary keys in core tables. Keep internal UUIDs and isolate translation inside the adapter."},
+        title: "Translate the old data in one place",
+        body: ["Why should ten features learn the same strange field names? Let one piece of code learn them and translate.", "It takes the ERP's format and returns your own simple <code>Customer</code>, <code>Invoice</code> and <code>Order</code>. This border code is an <span class=\"term\">Anti-Corruption Layer</span>. To add another ERP, you write one new translator. The other features do not change."],
+        callout: {"kind":"insight","text":"Do not use the ERP's ID numbers as the main keys of your tables. Keep your own IDs."},
         changes: ["+ ACL adapter","+ Canonical schema","− Direct ERP coupling"],
         metrics: {"schemaDrift":"absorbed","syncLag":"2 min","errors":2.2,"p95":340},
         scene: {
@@ -118,12 +112,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Raw vault",
         chapter: "technique",
-        title: "Store raw_payload alongside every mapped row",
-        body: [
-          "Later you learn discounts hide in <code>ATTR_99</code> for <code>REGION = EU</code>. Without originals, you must re-pull millions of slow rows.",
-          "Store an immutable <span class=\"term\">raw payload vault</span> keyed by <code>(tenant_id, source, external_id, fetched_at)</code> for instant replay.",
-        ],
-        callout: {"kind":"tip","text":"Compress raw payloads past 30 days into Zstd/Parquet in object storage with DPA-aligned retention TTLs."},
+        title: "Keep the original data next to your copy",
+        body: ["Months later, you learn that European discounts are in a field called <code>ATTR_99</code>. You did not copy it. Must you download millions of rows from the slow ERP again?", "No, not if you saved each original reply and never changed it. This is the <span class=\"term\">raw payload</span> store. Note the customer, the source, the record ID and the fetch time."],
+        callout: {"kind":"tip","text":"After 30 days, compress the originals. Delete them when your data agreement says so."},
         changes: ["+ Immutable raw_payload vault","+ mapping_version column"],
         metrics: {"schemaDrift":"absorbed","syncLag":"2 min","errors":1.6,"p95":320},
         scene: {
@@ -151,12 +142,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Validate & DLQ",
         chapter: "technique",
-        title: "Quarantine bad rows instead of crashing the batch",
-        body: [
-          "One <code>\"price\": \"TBD\"</code> must never abort a 100k-row sync. Validate every row with Zod/Pydantic immediately.",
-          "Valid rows commit; bad rows enter a <span class=\"term\">DLQ</span> with raw payload and error path for 1-click replay.",
-        ],
-        callout: {"kind":"insight","text":"Log structured codes (<code>MISSING_CURRENCY</code>) instead of free text so 14k bad rows collapse into three fixable buckets."},
+        title: "Set bad rows aside and load the rest",
+        body: ["One product has the price <code>\"TBD\"</code>. Should this stop a load of 100k rows? No.", "Check every row when it arrives. Save the good rows. Put each bad row in a separate list, with the original data and the reason. This list is a <span class=\"term\">dead-letter queue</span>. After a fix, you can run these rows again with one click."],
+        callout: {"kind":"insight","text":"Record a short error code, such as <code>MISSING_CURRENCY</code>. Then many bad rows form a few groups."},
         changes: ["+ Strict validator","+ Quarantine DLQ + replay"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"90 s","errors":0.2,"p95":250},
         scene: {
@@ -184,12 +172,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Cursor paging",
         chapter: "technique",
-        title: "Use keyset cursors, never OFFSET 400000",
-        body: [
-          "<code>?page=4000&amp;limit=100</code> forces the legacy DB to scan and discard 400k rows — and skips or duplicates rows during concurrent inserts.",
-          "Use <span class=\"term\">keyset cursor pagination</span> ordered by <code>(updated_at, id)</code>, checkpointing after every commit so crashes resume at page 42.",
-        ],
-        callout: {"kind":"warn","text":"Always add a unique <code>id</code> tiebreaker — batch jobs stamp thousands of rows with the same second."},
+        title: "Remember the last row, not the page number",
+        body: ["You ask for <code>?page=4000&amp;limit=100</code>. The old database reads 400k rows and throws most of them away. New rows also move the page borders, so you miss some rows or read them twice.", "Instead, ask for the rows after the last one that you saved. This is <span class=\"term\">keyset pagination</span>. After a crash, you continue from that position."],
+        callout: {"kind":"warn","text":"Sort by <code>updated_at</code> and then <code>id</code>. Many rows can have the same time."},
         changes: ["+ Keyset cursor (updated_at, id)","+ Durable checkpoint"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"45 s","errors":0.2,"p95":210},
         scene: {
@@ -214,12 +199,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Rate limits",
         chapter: "technique",
-        title: "Token-bucket throttling, Retry-After & jitter",
-        body: [
-          "Customer ERPs share one DB with warehouse scanners. Fifty parallel workers trigger <code>429</code> throttling — or lock out live operations.",
-          "Put a shared <span class=\"term\">Redis token-bucket</span> per tenant + connector ahead of calls. Honor <code>Retry-After</code> and add full jitter (<code>rand(0, base * 2^attempt)</code>) so workers never retry in lockstep.",
-        ],
-        callout: {"kind":"tip","text":"Cap retries (e.g., 5 attempts) and never retry <code>400/401/403/404</code>."},
+        title: "Limit your request speed and wait before retries",
+        body: ["The warehouse scanners use the same ERP database. You run fifty workers, and the ERP answers <code>429</code>, too many requests. The scanners can stop too.", "Give all workers for one customer one shared speed limit. When the ERP refuses, wait as long as its <code>Retry-After</code> header says. Add a random delay, called <span class=\"term\">jitter</span>, so the workers do not retry together."],
+        callout: {"kind":"tip","text":"Set a maximum, such as 5 attempts. Never retry <code>400</code>, <code>401</code>, <code>403</code> or <code>404</code>."},
         changes: ["+ Per-tenant token bucket","+ Retry-After + full jitter"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"30 s","errors":0.1,"p95":195},
         scene: {
@@ -244,12 +226,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "HTTP 200 lies",
         chapter: "problem",
-        title: "When HTTP 200 actually means “database crashed”",
-        body: [
-          "SOAP gateways happily return <code>HTTP 200 OK</code> wrapping <code>&lt;faultstring&gt;ORA-00942&lt;/faultstring&gt;</code>, truncated XML, or an HTML SSO login page.",
-          "Check <b>Content-Type</b>, validate the root envelope, normalize encodings (<code>ISO-8859-1 → UTF-8</code>), and parse local dates using the tenant’s explicit IANA timezone.",
-        ],
-        callout: {"kind":"warn","text":"If a 50k-product catalog suddenly returns <code>0</code> rows with HTTP 200, trip a guard before wiping live data."},
+        title: "A success code can still carry an error",
+        body: ["The ERP answers <code>200 OK</code>, the code for success. But the reply holds a database error, a cut file or a login page.", "So check the reply itself. Is it the expected type and structure? Then convert the text to <code>UTF-8</code>, a standard text format. Read local dates with the customer's own time zone."],
+        callout: {"kind":"warn","text":"A catalog of 50k products suddenly returns <code>0</code> rows. Stop, and do not delete your live data."},
         metrics: {"schemaDrift":"0 breaks","syncLag":"30 s","errors":0.4,"p95":220},
         scene: {
           entities: {
@@ -273,12 +252,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Circuit breaker",
         chapter: "solution",
-        title: "Stop piling traffic onto a dying ERP",
-        body: [
-          "When an ERP hangs for 30 s per call, sync sockets pile up and block healthy tenants behind dead ones.",
-          "Wrap each connector in a <span class=\"term\">per-tenant circuit breaker</span>: <code>CLOSED</code> → 50% errors over 1 min flips <code>OPEN</code> (fail fast for 60 s) → one <code>HALF-OPEN</code> probe before restoring traffic.",
-        ],
-        callout: {"kind":"insight","text":"Scope breakers <b>per tenant</b> — Acme’s dead SAP firewall must never trip Globex."},
+        title: "Stop calling a system that is down",
+        body: ["The ERP hangs, and each call waits 30 seconds. Your workers all wait, and healthy customers wait behind the dead one.", "Count the errors. When half of the calls fail within a minute, stop calling for 60 seconds. Then try one call. If it works, start again. This switch is a <span class=\"term\">circuit breaker</span>."],
+        callout: {"kind":"insight","text":"Give each customer a separate breaker. One customer's outage must not stop another customer."},
         changes: ["+ Per-tenant circuit breaker","+ Half-open probe"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"30 s","errors":0.1,"p95":165},
         scene: {
@@ -303,12 +279,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Stale cache",
         chapter: "tradeoff",
-        title: "Serve stale reads while upstream heals",
-        body: [
-          "Waiting 8 s for a live credit-limit lookup ruins support UIs, while hard errors block agents.",
-          "Add a read-through cache with <span class=\"term\">stale-while-revalidate</span> and <code>stale-if-error</code>. When the breaker is OPEN, serve the last good value tagged <code>synced_at: \"14m ago\"</code>.",
-        ],
-        callout: {"kind":"warn","text":"Never serve stale cache for irreversible writes like charging cards or releasing shipments."},
+        title: "Show old data when the system is down",
+        body: ["A support worker opens a customer page. The ERP is down, so the credit limit cannot load. An error message stops their work.", "Keep the last good answer in a <span class=\"term\">cache</span>, a fast temporary copy. Show it with its age, such as <code>synced_at: \"14m ago\"</code>. The worker can continue and knows that the value is old."],
+        callout: {"kind":"warn","text":"Never use old data for actions that you cannot undo, such as a card charge or a shipment."},
         changes: ["+ Read-through cache","+ Freshness badge fallback"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"20 s","errors":0.1,"p95":92},
         scene: {
@@ -332,12 +305,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Idempotency",
         chapter: "technique",
-        title: "Make every sync write safely repeatable",
-        body: [
-          "Dropped ACKs mean workers inevitably send the same order twice. Blind <code>INSERT</code>s create duplicate invoices.",
-          "Index <code>(tenant_id, source, external_id)</code> as unique and run version-guarded <span class=\"term\">upserts</span> (<code>WHERE excluded.source_updated_at &gt; target.source_updated_at</code>). Outbound, send an idempotency key; if the ERP ignores it, store your reference there and check before a retry.",
-        ],
-        callout: {"kind":"insight","text":"Separate <b>omitted field</b> (leave alone) from <b>explicit null</b> (clear value) so partial updates never erase phone numbers."},
+        title: "Make a repeated write do no harm",
+        body: ["A reply gets lost, so a worker sends the same order again. A simple <code>INSERT</code> creates a second invoice.", "Give each record one unique key: customer, source and outside ID. Then insert the row, or update it when it exists. This is an <span class=\"term\">upsert</span>. Update only when the new data is newer. When you send to the ERP, include a key that marks repeats."],
+        callout: {"kind":"insight","text":"A missing field means \"keep the value\". An explicit null means \"clear it\"."},
         changes: ["+ Unique (tenant, source, ext_id)","+ Version-guarded upsert"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"20 s","errors":0.05,"p95":88},
         scene: {
@@ -360,12 +330,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Observability",
         chapter: "insight",
-        title: "Catch Friday-night schema drift in 5 minutes",
-        body: [
-          "Emit per-connector SLIs tagged by <code>tenant_id</code> and <code>source</code>: <b>sync lag</b>, <b>rows/min</b>, <b>429 rate</b>, <b>DLQ depth</b>, and <b>schema drift</b>.",
-          "Run a daily <b>contract canary</b> against a sandbox record to catch renamed fields or expired OAuth tokens before nightly jobs fail.",
-        ],
-        callout: {"kind":"tip","text":"Alert on <b>zero-volume drops</b>: expired auth often emits 0 errors and 0 ingested rows."},
+        title: "Watch each connection for silent failures",
+        body: ["On Friday night, a login expires. The nightly job gets no rows and shows no error. Who notices?", "Measure each customer connection: how late it is, rows per minute, refused calls and rows set aside. Each day, read one known test record. This check is a <span class=\"term\">canary</span>. It finds a renamed field before the big job runs."],
+        callout: {"kind":"tip","text":"Raise an alert when the row count drops to zero."},
         changes: ["+ Per-connector SLIs","+ Contract canary + DLQ alert"],
         metrics: {"schemaDrift":"0 breaks","syncLag":"15 s","errors":0.05,"p95":85},
         scene: {
@@ -391,11 +358,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "The bulletproof enterprise integration blueprint",
-        body: [
-          "Seven layers harden any legacy connector: <b>token bucket + cursors</b>, <b>body guards</b>, <b>circuit breaker</b>, <b>ACL → canonical model</b>, <b>raw vault</b>, <b>validator + DLQ replay</b>, and <b>per-tenant observability</b>.",
-          "<b>Interview pitch:</b> isolate at the border, bound failures per tenant, and make every row replayable.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Translate at the border.</b> One adapter knows the old system, and your app uses its own format.</li><li><b>Limit the damage.</b> Set speed limits and breakers for each customer, and set bad rows aside.</li><li><b>Make replay safe.</b> Keep the original data and write rows so that repeats do no harm.</li></ul>", "Use this for important connections to systems that you do not control. A one-time small import needs much less."],
         metrics: {"schemaDrift":"0 breaks","syncLag":"15 s","errors":0.05,"p95":80},
         scene: {
           entities: {
@@ -425,29 +389,26 @@ export const INTEGRATIONS_LESSONS = {
   "webhooks-sync": {
     id: "webhooks-sync",
     title: "Webhooks & Event-Driven Sync",
-    summary: "Replace wasteful polling with signed webhooks — verify HMAC fast, defeat replays and duplicates, add transactional outboxes, and reconcile gaps.",
+    summary: "How to receive and send change messages between systems safely, without losing data or doing the same work twice.",
     minutes: 6,
-    level: "beginner",
+    level: "intermediate",
     metrics: ["syncLag","dedupe","errors","rps"],
     legend: [["req","webhook / poll"],["write","verified row"],["poison","fake / dup"],["res","clean event"],["empty","empty poll"],["ping","dedupe / check"]],
     goals: [
-      {"text":"Why naive polling wastes 99% of API quota","step":0},
-      {"text":"Verify HMAC signatures and return 200 OK fast","step":1},
-      {"text":"Replay defense & zero-downtime secret rotation","step":2},
-      {"text":"Handle duplicate & out-of-order webhook delivery","step":3},
-      {"text":"Transactional outbox & reliable outbound delivery","step":7},
-      {"text":"Hourly reconciliation sweeps for 100% completeness","step":8},
+      {"text":"Why asking for changes again and again wastes your request limit","step":0},
+      {"text":"How to check a message's sender and answer quickly","step":1},
+      {"text":"How to reject old copies and change secrets without downtime","step":2},
+      {"text":"How to handle messages that repeat or arrive in the wrong order","step":3},
+      {"text":"How to send your own messages without losing any","step":7},
+      {"text":"How a regular comparison finds the changes that you missed","step":8},
     ],
     steps: [
       {
         short: "Polling waste",
         chapter: "problem",
-        title: "Asking “anything new?” 10,000 times a minute",
-        body: [
-          "Polling <code>GET /deals?since=...</code> every 5 s returns <code>[]</code> 99% of the time — burning both vendor quota and your workers.",
-          "Slowing to hourly saves quota but forces reps to wait 59 minutes after closing a deal.",
-        ],
-        callout: {"kind":"insight","text":"Polling trades <b>latency</b> against <b>cost</b>. Webhooks stay silent when idle and push in under a second when data changes."},
+        title: "Asking \"anything new?\" wastes most requests",
+        body: ["A sales app needs to know when a sales worker closes a deal. It asks the customer's system every 5 seconds. Almost every answer is empty.", "This is <span class=\"term\">polling</span>, and it uses up your allowed requests. If you ask only once an hour, the worker can wait 59 minutes to see the deal."],
+        callout: {"kind":"insight","text":"With polling you choose between fast news and low cost. A message sent on each change gives both."},
         metrics: {"syncLag":"15 min","dedupe":"0","errors":3.2,"rps":240},
         scene: {
           entities: {
@@ -466,12 +427,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Sign & ACK",
         chapter: "solution",
-        title: "Verify HMAC signature, enqueue, return 200 fast",
-        body: [
-          "Your <span class=\"term\">webhook</span> endpoint does <b>three things</b> synchronously: read raw body bytes, verify <code>HMAC-SHA256</code> signature, and enqueue the payload.",
-          "Return <code>200 OK</code> in under <b>50 ms</b>. Parsing, DB joins, and LLM work belong in async workers.",
-        ],
-        callout: {"kind":"warn","text":"Hash the <b>exact raw bytes</b> before JSON parsing — re-serialization breaks whitespace/key order and fails HMAC checks."},
+        title: "Check the sender, save the message, answer fast",
+        body: ["Let the other system call you when a deal changes. This call is a <span class=\"term\">webhook</span>.", "Your address is public, so first check the signature: a code made from the message and a shared secret. Then put the message in a queue and answer <code>200 OK</code> within 50 ms. Workers do the slow work later."],
+        callout: {"kind":"warn","text":"Check the signature on the exact bytes that arrived. If you parse and rewrite them, the check fails."},
         changes: ["+ Raw-body HMAC verifier","+ Durable queue + < 50 ms ACK"],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0.2,"rps":18},
         scene: {
@@ -496,12 +454,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Replay defense",
         chapter: "technique",
-        title: "Stop replay attacks & rotate secrets with zero downtime",
-        body: [
-          "Captured webhooks replay forever unless the sender signs a timestamp: <code>HMAC(secret, ts + \".\" + raw_body)</code>.",
-          "Reject timestamps outside <b>±5 min</b>, compare with constant-time <code>timingSafeEqual</code>, and accept <b>current + previous</b> secrets during 24 h rotations.",
-        ],
-        callout: {"kind":"insight","text":"Assign a unique signing secret per endpoint — never one global secret across 500 tenants."},
+        title: "Reject old copies of real messages",
+        body: ["An attacker records one real message and sends it again tomorrow. The signature is still correct.", "So the sender also signs the time of sending. Reject a message that is more than 5 minutes old or early. This blocks a <span class=\"term\">replay attack</span>. When you change the secret, accept the old one and the new one for 24 hours."],
+        callout: {"kind":"insight","text":"Give each address its own secret. Never share one secret across all customers."},
         changes: ["+ ±5 min timestamp check","+ timingSafeEqual + dual secrets"],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0.1,"rps":18},
         scene: {
@@ -527,12 +482,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Order & dedupe",
         chapter: "technique",
-        title: "Assume duplicates and reversed delivery order",
-        body: [
-          "Webhooks are <i>at-least-once</i> and unordered: retries create duplicates, and <code>deal.closed (v4)</code> can arrive before <code>deal.updated (v3)</code>.",
-          "Insert <code>event_id</code> into a unique dedupe table (<code>ON CONFLICT DO NOTHING</code>) and guard writes with <code>WHERE incoming.version &gt; stored.version</code>.",
-        ],
-        callout: {"kind":"tip","text":"Write <code>event_id</code> inside the <b>same SQL transaction</b> as the domain update so mid-crash rollbacks retry cleanly."},
+        title: "Expect repeated messages in the wrong order",
+        body: ["The sender did not get your answer, so it sends the message again. Also, \"deal closed\" can arrive before \"deal updated\".", "Save each message ID, and skip an ID that you already have. Each deal also has a version number. Write new data only when its version is higher than the stored one."],
+        callout: {"kind":"tip","text":"Save the ID and the deal change in the <b>same transaction</b>, so both happen or neither does."},
         changes: ["+ event_id dedupe table","+ Monotonic version guard"],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0.1,"rps":18},
         scene: {
@@ -557,12 +509,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Claim check",
         chapter: "technique",
-        title: "Thin notifications vs fat payloads",
-        body: [
-          "<b>Fat webhooks</b> ship full payloads (no extra read, stale-overwrite risk). <span class=\"term\">Thin claim-check events</span> send only <code>{\"type\":\"invoice.updated\",\"id\":\"inv_42\"}</code>.",
-          "Workers fetch <code>GET /invoices/inv_42</code> for the latest state — coalescing bursts into one read.",
-        ],
-        callout: {"kind":"tip","text":"Debounce thin events for 3 s so 12 rapid ticket edits trigger <b>one</b> authoritative API call."},
+        title: "Send a short notice, then read the latest",
+        body: ["A message can carry the whole record. You need no extra request, but old data can overwrite new data.", "The other choice is a <span class=\"term\">thin event</span>: it says only that invoice <code>inv_42</code> changed. Your worker then reads the current invoice from the sender."],
+        callout: {"kind":"tip","text":"Wait 3 seconds before you read. Then 12 quick edits cause only <b>one</b> request."},
         changes: ["+ 3 s debounce window","+ Fetch latest state"],
         metrics: {"syncLag":"3 s","dedupe":"0","errors":0.1,"rps":14},
         scene: {
@@ -587,11 +536,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Retry storms",
         chapter: "problem",
-        title: "Isolate poison events before they stall the queue",
-        body: [
-          "One unknown enum (<code>ON_HOLD_LEGAL</code>) throws and NACKs immediately. Poison events loop hot at 100% CPU while 50k valid events starve behind them.",
-          "Retry <b>transient</b> failures with exponential backoff (<code>30s → 2m → 10m → 1h</code>); route <b>permanent</b> schema errors straight to the <span class=\"term\">DLQ</span>.",
-        ],
+        title: "Move broken messages out of the way",
+        body: ["A deal arrives with a new status that your code does not know. The worker fails, retries at once and fails again. Thousands of good messages wait behind it.", "For a short problem, such as a network error, retry after longer and longer waits. Move a message that can never succeed to a separate list, the <span class=\"term\">dead-letter queue</span>."],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0.1,"rps":18},
         scene: {
           entities: {
@@ -615,12 +561,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Outbound safety",
         chapter: "technique",
-        title: "When YOU are the webhook sender",
-        body: [
-          "When <i>you</i> send webhooks, arbitrary callback URLs invite <span class=\"term\">SSRF</span> — attackers point you at <code>http://169.254.169.254/latest/meta-data/</code> to steal cloud IAM keys.",
-          "Enforce HTTPS, allow only public IPs (block private, loopback and link-local, IPv4 and IPv6), do not follow redirects, sign each delivery, set 5 s timeouts, isolate slow endpoints per partition, and auto-disable after 72 h of failures.",
-        ],
-        callout: {"kind":"warn","text":"Pin the resolved IP at socket connect to defeat <b>DNS rebinding</b> to <code>127.0.0.1</code>."},
+        title: "Check the address before you send to it",
+        body: ["Now your app sends webhooks, and customers give you the address. An attacker can give an internal address that holds your cloud passwords. This attack is called <span class=\"term\">SSRF</span>.", "Accept only HTTPS and public addresses. Do not follow redirects. Sign each message and stop waiting after 5 seconds. Keep slow addresses apart, and turn one off after 72 hours of failures."],
+        callout: {"kind":"warn","text":"Connect to the exact IP address that you checked, because a name can change its address."},
         changes: ["+ SSRF egress proxy","+ Per-endpoint queue + auto-disable"],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0.05,"rps":24},
         scene: {
@@ -644,12 +587,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Outbox pattern",
         chapter: "solution",
-        title: "Never emit a webhook before the DB commits",
-        body: [
-          "Committing Postgres and then publishing to Kafka risks lost events if the pod crashes between steps; flipping the order emits phantom events on rollback.",
-          "The <span class=\"term\">Transactional Outbox</span> writes business data and <code>outbox_events</code> in <b>one ACID transaction</b>. A relay or Debezium CDC publishes committed rows reliably.",
-        ],
-        callout: {"kind":"insight","text":"Outbox (at-least-once emit) + consumer <code>event_id</code> dedupe = effectively exact delivery."},
+        title: "Save the data and the message together",
+        body: ["Your app saves an order and then sends the message. It crashes between the two, so the message is lost. Send first, and a failed save leaves a false message.", "Instead, write the order and the message to the database in one transaction. A separate process sends the saved messages. This is the <span class=\"term\">transactional outbox</span>."],
+        callout: {"kind":"insight","text":"A message can be sent twice. The receiver skips IDs that it already has."},
         changes: ["+ outbox_events in same txn","+ Relay / Debezium CDC"],
         metrics: {"syncLag":"1 s","dedupe":"0","errors":0,"rps":24},
         scene: {
@@ -673,12 +613,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Reconcile sweep",
         chapter: "solution",
-        title: "Webhooks + hourly sweep = zero missed data",
-        body: [
-          "Expired TLS certs, rotated secrets, or capped vendor retries still silently drop webhooks.",
-          "Pair real-time pushes with an <span class=\"term\">hourly reconciliation sweep</span> querying <code>updated_at &gt; last_run - 5m</code>. Webhooks give <b>speed</b>; sweeps give <b>completeness</b>.",
-        ],
-        callout: {"kind":"insight","text":"Overlap cursors by 5 minutes to catch long-running transactions that commit after your previous read."},
+        title: "Compare each hour to find missed changes",
+        body: ["An expired certificate or a changed secret can stop messages without any sign. The sender stops its retries, and a deal is missing.", "So each hour, also ask for all records that changed since the last run. This check is a <span class=\"term\">reconciliation sweep</span>. Webhooks give speed, and the sweep finds what they missed."],
+        callout: {"kind":"insight","text":"Start each check 5 minutes before the last one. Some slow writes appear late."},
         changes: ["+ Hourly sweep","+ 5-min cursor overlap"],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0,"rps":22},
         scene: {
@@ -703,12 +640,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Deletes & drift",
         chapter: "technique",
-        title: "Catch silent hard deletes & compute drift hashes",
-        body: [
-          "<code>updated_at</code> sweeps miss <b>hard deletes</b> — deleted rows vanish silently, leaving ghosts in your DB.",
-          "Use vendor delete endpoints or tombstones; otherwise run a nightly <b>ID-set / checksum diff</b> and soft-delete missing records via <code>deleted_at</code>.",
-        ],
-        callout: {"kind":"warn","text":"Trip a human-approval guard if one delete sweep flags more than <b>5%</b> of a tenant’s records."},
+        title: "Find the records that the source deleted",
+        body: ["A customer deletes a contact. The hourly check asks only for changed records, and a deleted record is gone. Your copy keeps it forever.", "Use the sender's list of deletions if it has one. If not, compare all IDs each night. Mark the missing records as deleted, but keep the rows. This is a <span class=\"term\">soft delete</span>."],
+        callout: {"kind":"warn","text":"If one run wants to delete more than <b>5%</b> of a customer's records, ask a person first."},
         changes: ["+ Nightly ID-set diff","+ 5% soft-delete safety cap"],
         metrics: {"syncLag":"2 s","dedupe":"0","errors":0,"rps":22},
         scene: {
@@ -733,11 +667,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Observability",
         chapter: "insight",
-        title: "Give customers a delivery log & self-serve replay",
-        body: [
-          "Ship a customer-facing <b>delivery log</b> (timestamp, HTTP status, redacted payload, latency, 1-click <b>Resend</b>) to eliminate 80% of integration tickets.",
-          "Alert internally on HMAC error spikes, p99 ingest lag, DLQ growth, and <b>sweep repairs &gt; 0</b> (meaning webhooks dropped events).",
-        ],
+        title: "Show customers each delivery and let them resend",
+        body: ["A customer asks, \"Did you send our message?\" Without a record, an engineer must search the logs.", "Give the customer a <span class=\"term\">delivery log</span> with the time, the result, the duration and a safe copy of the content. Add a resend button. Your own team gets an alert when signature errors, delays or failed messages grow."], callout: { kind: 'tip', text: "If the hourly check repairs anything, some messages did not arrive." },
         metrics: {"syncLag":"1 s","dedupe":"0","errors":0,"rps":22},
         scene: {
           entities: {
@@ -761,11 +692,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "The complete event-driven sync checklist",
-        body: [
-          "<b>Inbound:</b> raw-body HMAC + ±5 min timestamp, <code>200</code> in &lt; 50 ms, transactional <code>event_id</code> dedupe, version guards, hourly sweep + delete diff.",
-          "<b>Outbound:</b> transactional outbox, SSRF-safe proxy, per-endpoint backoff, auto-disable, and self-serve replay UI.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Check, save, answer.</b> Verify the signature and time, queue the message, and reply fast.</li><li><b>Expect trouble.</b> Skip repeats, check versions, and compare the data each hour.</li><li><b>Send with care.</b> Use an outbox, allow only public addresses, and let customers resend.</li></ul>", "Use webhooks when another system must tell you quickly about changes. If hourly news is enough, simple polling is easier."],
         metrics: {"syncLag":"1 s","dedupe":"0","errors":0,"rps":22},
         scene: {
           entities: {
@@ -796,29 +724,26 @@ export const INTEGRATIONS_LESSONS = {
   "enterprise-auth": {
     id: "enterprise-auth",
     title: "Enterprise SSO, SAML & SCIM",
-    summary: "Replace passwords with Okta/Entra SSO (SAML/OIDC), revoke access in seconds with SCIM 2.0, map IdP groups to RBAC, and stream SIEM audit logs.",
+    summary: "How large companies let workers sign in to your app with their company account, and how you remove access fast.",
     minutes: 6,
     level: "intermediate",
     metrics: ["offboard","isolation","errors","p95"],
     legend: [["req","login / redirect"],["ping","signed token"],["write","SCIM sync"],["kill","revoke session"],["poison","rogue login"]],
     goals: [
-      {"text":"Why local passwords fail enterprise security & compliance","step":0},
-      {"text":"SAML / OIDC flow: trust signed assertions from Okta / Entra","step":1},
-      {"text":"SCIM 2.0 auto-provisioning & instant offboarding","step":2},
-      {"text":"SAML security pitfalls & OIDC + PKCE best practices","step":4},
-      {"text":"Home Realm Discovery, JIT traps & group-based RBAC","step":7},
-      {"text":"Instant token revocation, cert rotation & audit logs","step":9},
+      {"text":"Why separate passwords are a risk for a large company","step":0},
+      {"text":"How your app can trust the company's sign-in system","step":1},
+      {"text":"How the company adds and removes accounts automatically","step":2},
+      {"text":"Which checks stop false or repeated sign-ins","step":4},
+      {"text":"How to send users to the right sign-in and give roles","step":7},
+      {"text":"How to end sessions, change certificates and record events","step":9},
     ],
     steps: [
       {
         short: "Password mess",
         chapter: "problem",
-        title: "An employee quits — their account stays open for weeks",
-        body: [
-          "Enterprises manage 200+ SaaS apps. Separate vendor passwords block phishing-resistant MFA (WebAuthn), risk checks, and immediate offboarding.",
-          "That is why <i>“Do you support SAML/OIDC SSO and SCIM?”</i> is question #1 in Fortune 500 security reviews.",
-        ],
-        callout: {"kind":"warn","text":"One lingering ex-employee account fails SOC 2 CC6.2 revocation checks and creates breach exposure."},
+        title: "A former worker can still sign in",
+        body: ["Your app is sold to a large company that uses more than 200 online services. Each worker has a separate password for your app.", "Alice leaves the company. IT closes her email, but nobody remembers your app. Her account stays open for weeks. Large buyers ask about this first."],
+        callout: {"kind":"warn","text":"One open account of a former worker can fail a security audit and can let data leak."},
         metrics: {"offboard":"manual (days)","isolation":"weak","errors":4.5,"p95":220},
         scene: {
           entities: {
@@ -838,12 +763,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "SAML / OIDC",
         chapter: "solution",
-        title: "Trust signed assertions from Okta / Entra ID",
-        body: [
-          "With <span class=\"term\">SSO (SAML 2.0 or OIDC)</span>, your app redirects users to their Identity Provider (Okta, Entra ID, Google Workspace) for MFA and device-posture checks.",
-          "The IdP returns a signed assertion proving <i>“this is alice@acme.com.”</i> You verify the signature against its public key — zero stored passwords.",
-        ],
-        callout: {"kind":"insight","text":"SSO cleanly splits <b>Authentication</b> (IdP) from <b>Authorization</b> (your app)."},
+        title: "Let the company's own system sign people in",
+        body: ["Why should your app keep passwords at all? The company already has a system that knows each worker, such as Okta or Entra ID.", "Your app sends Alice there to sign in. It returns a signed message: \"this is alice@acme.com\". You check the signature with its public key. This is <span class=\"term\">single sign-on</span> (SSO)."],
+        callout: {"kind":"insight","text":"That system proves who the person is. Your app still decides what they may do."},
         changes: ["+ IdP redirect","+ Signed SAML/OIDC verify","− Password requirement"],
         metrics: {"offboard":"at next login","isolation":"strict","errors":0.2,"p95":380},
         scene: {
@@ -869,12 +791,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "SCIM sync",
         chapter: "technique",
-        title: "SCIM removes users even before they log in again",
-        body: [
-          "SSO only fires <i>at login</i>. Terminating Alice in Okta still leaves a 7-day session cookie active inside your app.",
-          "<span class=\"term\">SCIM 2.0</span> pushes lifecycle changes directly to <code>/scim/v2/Users</code>. <code>PATCH {\"active\": false}</code> disables the user. Your app cuts sessions within seconds of the call, but the IdP can send it minutes later (Entra: about 40 min).",
-        ],
-        callout: {"kind":"tip","text":"Soft-delete deactivated users to preserve document ownership and audit history."},
+        title: "Tell the app at once when someone leaves",
+        body: ["Single sign-on runs only at sign-in. Alice is removed today, but her browser session in your app can live 7 days.", "So the company system must call your app when accounts change. <span class=\"term\">SCIM</span> is a standard for these calls. It sends <code>{\"active\": false}</code>, and you end her sessions within seconds. The call itself can come minutes later: about 40 with Entra."],
+        callout: {"kind":"tip","text":"Do not delete the account fully. Keep it for document ownership and history."},
         changes: ["+ SCIM 2.0 endpoints","+ Session revocation in seconds"],
         metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.1,"p95":190},
         scene: {
@@ -899,12 +818,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "SAML pitfalls",
         chapter: "problem",
-        title: "How naive SAML parsers get hacked (XML wrapping)",
-        body: [
-          "Custom SAML XML parsers suffer <b>XML Signature Wrapping (XSW)</b>: attackers keep a valid signature block while injecting an unsigned <code>admin@acme.com</code> element.",
-          "Use a vetted library, require the <code>&lt;Assertion&gt;</code> itself to be signed, and validate <code>Audience</code>, <code>Recipient</code>, <code>NotOnOrAfter</code>, and <code>InResponseTo</code>.",
-        ],
-        callout: {"kind":"warn","text":"Disable <b>IdP-initiated SSO</b> unless required — it skips <code>InResponseTo</code> replay/CSRF binding."},
+        title: "Use a tested library to check signed messages",
+        body: ["The signed message in SAML, an older sign-in standard, is XML. An attacker keeps the real signature and adds a false part that says <code>admin@acme.com</code>. Weak code checks one part and reads the other.", "This is called <span class=\"term\">signature wrapping</span>. Use a well-tested library. Require a signature on the identity part itself. Check that the message is for your app and still valid."],
+        callout: {"kind":"warn","text":"Turn off sign-in that starts at the company system, unless you need it. You cannot match it to a request."},
         metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.1,"p95":195},
         scene: {
           entities: {
@@ -929,12 +845,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "OIDC & PKCE",
         chapter: "technique",
-        title: "Prefer OIDC + Authorization Code + PKCE for new apps",
-        body: [
-          "For modern apps, <span class=\"term\">OIDC</span> replaces XML with JWTs over HTTPS. Always use <b>Authorization Code + PKCE (<code>S256</code>)</b> — never Implicit flow.",
-          "Generate fresh <code>state</code> (CSRF) and <code>nonce</code> (replay) values per login, load keys from the IdP JWKS URI, and verify <code>iss</code>, <code>aud</code>, <code>exp</code>. Key the account on <code>iss</code> + <code>sub</code> (user ID); do not rely on the email claim.",
-        ],
-        callout: {"kind":"insight","text":"Allowlist signing algorithms (<code>RS256</code> / <code>ES256</code>) — never accept <code>alg: \"none\"</code> or RS256→HS256 confusion."},
+        title: "Use OIDC for new apps",
+        body: ["<span class=\"term\">OpenID Connect</span> (OIDC) is a newer standard with small signed tokens instead of XML. Use its code flow with <b>PKCE</b>, so a stolen code alone is useless.", "Create new random <code>state</code> and <code>nonce</code> values for each sign-in. Check the signature, the sender, the receiver and the end time. Identify the account by sender and user ID, not by email."],
+        callout: {"kind":"insight","text":"Accept only the signing methods that you list. Never accept <code>alg: \"none\"</code>."},
         changes: ["+ Auth Code + PKCE (S256)","+ JWKS cache + alg allowlist"],
         metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.1,"p95":170},
         scene: {
@@ -960,12 +873,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Domain routing",
         chapter: "technique",
-        title: "Home Realm Discovery & DNS domain verification",
-        body: [
-          "<span class=\"term\">Home Realm Discovery (HRD)</span> inspects <code>bob@acme.com</code> and redirects straight to Acme’s IdP — hiding passwords once <b>Enforce SSO</b> is on.",
-          "Require a <b>DNS TXT record</b> proving domain ownership before binding <code>@acme.com</code>, or a trial attacker can hijack real logins.",
-        ],
-        callout: {"kind":"warn","text":"Reject a login whose email domain is not verified for that tenant’s connection. Never auto-link accounts by email alone."},
+        title: "Send each user to their own company sign-in",
+        body: ["Bob types <code>bob@acme.com</code>. Your app sees the domain and sends Bob to Acme's sign-in. This step is called <span class=\"term\">home realm discovery</span>.", "But a stranger could claim <code>acme.com</code> in a trial account and capture real sign-ins. So the company must first add a special DNS record, which only the domain owner can do."],
+        callout: {"kind":"warn","text":"Reject a sign-in whose domain is not verified for that customer. Never join accounts by email alone."},
         changes: ["+ DNS TXT verification","+ HRD routing + SSO enforce"],
         metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.05,"p95":165},
         scene: {
@@ -992,12 +902,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "JIT vs SCIM",
         chapter: "tradeoff",
-        title: "Why Just-In-Time provisioning isn’t enough",
-        body: [
-          "<span class=\"term\">JIT provisioning</span> creates accounts on first SSO login — simple for mid-market, but you can’t pre-assign teams or detect departures.",
-          "Enterprises make <b>SCIM the source of truth</b> and disable JIT creation when SCIM is active.",
-        ],
-        callout: {"kind":"insight","text":"Key logins on <code>iss</code> + <code>sub</code> and SCIM records on <code>externalId</code>, never email — name changes shouldn’t duplicate accounts."},
+        title: "Creating accounts at first sign-in is not enough",
+        body: ["Your app can create Bob's account when he first signs in. This is <span class=\"term\">just-in-time provisioning</span>. It is simple, and smaller companies often accept it.", "But you cannot give Bob a team before that day. You also never learn that he left. Large companies make SCIM the source of accounts and turn this off."],
+        callout: {"kind":"insight","text":"Match people by their fixed IDs, never by email. A new name must not create a second account."},
         metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.05,"p95":165},
         scene: {
           entities: {
@@ -1018,12 +925,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Group RBAC",
         chapter: "solution",
-        title: "Map IdP groups straight to app roles & workspaces",
-        body: [
-          "Enterprise IT won’t toggle checkboxes for 4,000 users in your UI. Map Okta/Entra groups (<code>Acme-Finance-Admins</code>) directly to your internal <span class=\"term\">RBAC</span> roles.",
-          "SCIM group updates grant or strip workspace privileges automatically on the next request.",
-        ],
-        callout: {"kind":"tip","text":"Entra ID drops group lists past <b>150 groups</b> (SAML) or <b>200</b> (JWT) in tokens — always sync group memberships via SCIM."},
+        title: "Give rights from the company's groups",
+        body: ["The company has 4,000 users. Its IT team will not set rights for each person in your app.", "They already have groups, such as <code>Acme-Finance-Admins</code>. Connect each group to a <span class=\"term\">role</span> in your app. When SCIM changes a group, the person's rights change with the next request."],
+        callout: {"kind":"tip","text":"Entra ID leaves groups out of tokens above <b>150</b> (SAML) or <b>200</b> (JWT). Get groups through SCIM."},
         changes: ["+ Group → Role mapping","+ SCIM group sync"],
         metrics: {"offboard":"instant (< 5 s)","isolation":"strict","errors":0.05,"p95":165},
         scene: {
@@ -1048,12 +952,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Revocation",
         chapter: "technique",
-        title: "Kill active JWTs globally within seconds",
-        body: [
-          "Long-lived 24 h stateless JWTs survive SCIM deactivation because APIs skip DB lookups.",
-          "Use <b>5–15 min access tokens</b> plus a Redis <code>auth_version</code> / <code>revoked_before</code> check bumped on deactivation — rejecting older JWTs instantly.",
-        ],
-        callout: {"kind":"insight","text":"Revoke <b>API keys, OAuth grants, and open WebSockets</b> during SCIM offboarding too."},
+        title: "Make old access tokens stop working",
+        body: ["Your app gave Alice a token that stays valid for a full day. The servers check only its signature, so it still works after she is removed.", "Make tokens live 5 to 15 minutes. Also keep a fast list of the time when each user's access ended. Reject older tokens. This is <span class=\"term\">token revocation</span>."],
+        callout: {"kind":"insight","text":"Also remove API keys, app grants and open live connections."},
         changes: ["+ 10-min access JWTs","+ Redis auth_version kill"],
         metrics: {"offboard":"seconds after SCIM call","isolation":"strict","errors":0.05,"p95":145},
         scene: {
@@ -1077,11 +978,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Cert rotation",
         chapter: "technique",
-        title: "Zero-downtime X.509 cert rotation & break-glass admin",
-        body: [
-          "Hardcoding one X.509 signing cert locks out the whole company on rollover day.",
-          "Accept an <b>array of active certs</b> (auto-refreshed from HTTPS metadata), warn 30/7/1 days before expiry, and keep one MFA-guarded <b>break-glass admin</b> outside SSO.",
-        ],
+        title: "Change certificates without locking everyone out",
+        body: ["Your app checks sign-ins with one <span class=\"term\">certificate</span> from the company, which holds its public key. It expires, and the new one does not match. Now nobody can sign in.", "Accept a list of active certificates and refresh it automatically. Warn 30, 7 and 1 days before expiry. Keep one emergency admin account, protected by MFA, outside single sign-on."],
         metrics: {"offboard":"instant (< 2 s)","isolation":"strict","errors":0.05,"p95":145},
         scene: {
           entities: {
@@ -1104,11 +1002,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Audit logs",
         chapter: "insight",
-        title: "Immutable identity audit trails sell enterprise deals",
-        body: [
-          "CISOs expect every identity event streamed to their SIEM (Splunk, Datadog, CrowdStrike): logins, failed assertions, SCIM mutations, role changes, and break-glass access.",
-          "Store <code>actor_id, target_id, tenant_id, action, ip, diff</code> in an <b>append-only</b> table exported via webhook or S3.",
-        ],
+        title: "Keep a record of every identity event",
+        body: ["A security manager asks, \"Who gave this person admin rights, and when?\" You need an answer that nobody could have changed.", "Save each sign-in, failed check, account change and role change. Note who did it, to whom, when and from where. Only add rows, and never edit them. This is an <span class=\"term\">audit log</span>. Send it to the company's security tools."],
         metrics: {"offboard":"instant (< 2 s)","isolation":"strict","errors":0.05,"p95":140},
         scene: {
           entities: {
@@ -1132,11 +1027,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Enterprise identity architecture at a glance",
-        body: [
-          "Full stack: <b>DNS-verified HRD</b> → <b>SAML/OIDC + PKCE</b> (dual-cert rollover) → <b>SCIM 2.0</b> (immutable <code>externalId</code>) → <b>Group RBAC</b> → <b>Redis token revocation</b> → <b>append-only SIEM audit logs</b>.",
-          "<b>Interview takeaway:</b> SSO handles login; SCIM + short JWTs handle continuous lifecycle security.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Trust their sign-in.</b> Use SAML or OIDC, check every signed message, and verify the domain.</li><li><b>Remove access fast.</b> SCIM disables accounts, and short tokens end old sessions.</li><li><b>Manage by group.</b> Groups give roles, and an audit log records each change.</li></ul>", "Use this when you sell to large companies. For personal users, normal sign-in with MFA is enough."],
         metrics: {"offboard":"instant (< 2 s)","isolation":"strict","errors":0.05,"p95":140},
         scene: {
           entities: {
@@ -1167,29 +1059,26 @@ export const INTEGRATIONS_LESSONS = {
   "multi-tenancy": {
     id: "multi-tenancy",
     title: "Multi-Tenancy & Data Isolation",
-    summary: "Host 500 enterprises safely on one platform using Postgres RLS, SET LOCAL, per-tenant quotas, VIP silos, namespaced caches, and crypto-shredding.",
+    summary: "How to serve many customer companies on one system, so that none can see or slow down another's data.",
     minutes: 6,
     level: "intermediate",
     metrics: ["isolation","cost","errors","p95"],
     legend: [["mine","Tenant A"],["req","Tenant B"],["poison","noisy neighbor"],["res","scoped query"],["write","silo write"],["kill","429 shed"]],
     goals: [
-      {"text":"Why a single missing WHERE tenant_id = ? causes a breach","step":0},
-      {"text":"Enforce isolation inside Postgres with Row-Level Security (RLS)","step":1},
-      {"text":"Stop noisy neighbors with per-tenant quotas & fair queues","step":2},
-      {"text":"Dedicated silo DBs & BYOK KMS keys for regulated VIPs","step":3},
-      {"text":"Avoid the PgBouncer transaction-mode SET leak bug","step":5},
-      {"text":"Isolate caches, S3, vector DBs, jobs & GDPR crypto-shredding","step":6},
+      {"text":"Why one forgotten filter can show data to the wrong customer","step":0},
+      {"text":"How the database itself can separate customers","step":1},
+      {"text":"How to stop one customer from slowing down the others","step":2},
+      {"text":"When a customer gets its own database and keys","step":3},
+      {"text":"Why a shared database connection can keep the wrong customer","step":5},
+      {"text":"How to separate caches, files and jobs, and delete data fully","step":6},
     ],
     steps: [
       {
         short: "Missing WHERE",
         chapter: "problem",
-        title: "One forgotten WHERE tenant_id = ? leaks everything",
-        body: [
-          "In a <span class=\"term\">pooled</span> DB, Acme and Globex share tables separated only by <code>tenant_id</code>.",
-          "Counting on developers to remember <code>WHERE tenant_id = $1</code> in every join, export, and RAG query guarantees an eventual cross-tenant breach.",
-        ],
-        callout: {"kind":"warn","text":"Never trust <code>tenant_id</code> from a request body or URL — derive it strictly from the verified server session/JWT."},
+        title: "One forgotten filter shows another company's data",
+        body: ["Your invoice app serves Acme and Globex from the same tables. Only a <code>tenant_id</code> column says who owns each row. A <span class=\"term\">tenant</span> is one customer company.", "A developer forgets <code>WHERE tenant_id = $1</code> in an export. Now Acme's file holds Globex's invoices. Sooner or later, somebody forgets."],
+        callout: {"kind":"warn","text":"Never take the tenant ID from the request body or address. Take it from the verified session."},
         metrics: {"isolation":"leaked","cost":2200,"errors":5.4,"p95":90},
         scene: {
           entities: {
@@ -1212,12 +1101,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "RLS guard",
         chapter: "solution",
-        title: "Enforce isolation inside the database itself (RLS)",
-        body: [
-          "Postgres <span class=\"term\">Row-Level Security (RLS)</span> injects the tenant filter inside the DB engine automatically — even on raw <code>SELECT * FROM invoices</code>.",
-          "Set both <code>ENABLE</code> and <code>FORCE ROW LEVEL SECURITY</code> under a non-superuser role (superusers and <code>BYPASSRLS</code> skip policies).",
-        ],
-        callout: {"kind":"insight","text":"Defense in depth: keep explicit <code>WHERE tenant_id = ?</code> for query plans <b>and</b> RLS as the unbypassable net."},
+        title: "Let the database filter the rows",
+        body: ["Do not depend on each developer's memory. Give the database the rule once, and it adds the filter to every query.", "Then even <code>SELECT * FROM invoices</code> returns only one tenant's rows. This is <span class=\"term\">Row-Level Security</span> (RLS). Turn it on, force it, and connect with a normal user. A superuser skips the rules."],
+        callout: {"kind":"insight","text":"Keep the filter in your queries too. It helps speed, and RLS is the safety net."},
         changes: ["+ Non-superuser DB role","+ FORCE ROW LEVEL SECURITY"],
         metrics: {"isolation":"strict (RLS)","cost":2200,"errors":0,"p95":95},
         scene: {
@@ -1242,12 +1128,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Noisy neighbor",
         chapter: "problem",
-        title: "One huge customer slows down everyone else",
-        body: [
-          "Isolation is also <b>performance</b>. One tenant launching a 10M-row export or 5,000 LLM calls can starve shared DB pools and time out everyone else.",
-          "Enforce per-tenant token-bucket quotas, separate bulk queues, fair-share scheduling, and <code>statement_timeout = 5s</code>.",
-        ],
-        callout: {"kind":"tip","text":"Use shuffle sharding or weighted round-robin so one tenant’s spike sheds cleanly without hurting neighbors."},
+        title: "Set limits so one customer cannot block others",
+        body: ["Acme starts an export of 10M rows. It takes the database connections, and Globex's pages stop loading.", "Give each tenant a <span class=\"term\">quota</span>, a limit on how much work it may use. Put large jobs in a separate queue. Let tenants take turns, and stop queries that run longer than 5 seconds."],
+        callout: {"kind":"tip","text":"When one tenant sends too much, refuse its extra work and protect the others."},
         changes: ["+ Per-tenant quotas","+ Isolated bulk queue"],
         metrics: {"isolation":"strict (RLS)","cost":2800,"errors":0.2,"p95":112},
         scene: {
@@ -1274,12 +1157,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Silo VIPs",
         chapter: "technique",
-        title: "Mix Pool for SMBs, Silo for regulated banks",
-        body: [
-          "Run a <b>hybrid model</b>: 95% of tenants share a cheap RLS pool; regulated banks and hospitals pay extra for a <span class=\"term\">dedicated silo DB</span>, VPC/PrivateLink, and customer-managed KMS keys (<b>BYOK</b>).",
-          "One thin <b>Tenant Router</b> routes each verified <code>tenant_id</code> to pool or silo with zero codebase forks.",
-        ],
-        callout: {"kind":"insight","text":"Dedicated silos double as a pricing lever — monetize compliance without hurting core SaaS margins."},
+        title: "Give strict customers their own database",
+        body: ["Most tenants are small and share one database. A bank says that its data must not share tables with anyone.", "Sell it a separate database and its own encryption keys. This setup is a <span class=\"term\">silo</span>. A small router looks up each tenant and sends it to the right place. The code stays the same for all."],
+        callout: {"kind":"insight","text":"Strict customers pay extra for this, so it can pay for its cost."},
         changes: ["+ Tenant placement router","+ VIP silos + BYOK KMS"],
         metrics: {"isolation":"dedicated","cost":4100,"errors":0,"p95":80},
         scene: {
@@ -1304,11 +1184,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Pool vs Silo",
         chapter: "tradeoff",
-        title: "Comparing Pool, Bridge, and Silo models",
-        body: [
-          "Three models trade cost vs blast radius: <b>Pool</b> (shared tables + RLS), <b>Bridge</b> (schema per tenant), and <b>Silo</b> (dedicated DB per tenant).",
-          "Avoid Bridge at scale: 2,000 Postgres schemas bloat catalogs and turn <code>ALTER TABLE</code> into a 40-minute outage. Most teams pair <b>Pool + RLS</b> with <b>VIP Silos</b>.",
-        ],
+        title: "Choose between three ways to separate data",
+        body: ["<b>Pool</b> puts all tenants in shared tables with RLS. It costs the least. <b>Silo</b> gives each tenant a database. It separates best and costs the most.", "<b>Bridge</b> is in the middle: each tenant gets its own <span class=\"term\">schema</span>, a separate set of tables. With 2,000 schemas, one table change can stop the system for 40 minutes. Most teams use Pool, plus Silo for a few."],
         metrics: {"isolation":"dedicated","cost":3400,"errors":0,"p95":82},
         scene: {
           entities: {
@@ -1326,12 +1203,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "PgBouncer trap",
         chapter: "problem",
-        title: "The connection-pooler leak (SET vs SET LOCAL)",
-        body: [
-          "In <b>PgBouncer transaction mode</b>, running session-scoped <code>SET app.tenant_id = \"acme\"</code> leaks Acme’s identity onto the pooled socket for Globex’s next request.",
-          "Always wrap context in <code>BEGIN; SET LOCAL app.tenant_id = ...; COMMIT;</code> so Postgres clears it at transaction end.",
-        ],
-        callout: {"kind":"warn","text":"Make RLS <b>fail closed</b>: missing or empty <code>current_setting('app.tenant_id', true)</code> returns 0 rows."},
+        title: "Set the tenant again in every transaction",
+        body: ["To save connections, many requests share them through a <span class=\"term\">connection pooler</span>, such as PgBouncer. It can give your connection to another request after each transaction.", "If you use <code>SET</code>, Acme's ID stays on the connection, and Globex's request gets it. Use <code>SET LOCAL</code> inside <code>BEGIN</code> and <code>COMMIT</code>. Then the database clears the ID at the end."],
+        callout: {"kind":"warn","text":"When no tenant is set, the rules must return 0 rows."},
         metrics: {"isolation":"strict (RLS)","cost":3400,"errors":0,"p95":84},
         scene: {
           entities: {
@@ -1354,12 +1228,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Non-DB surfaces",
         chapter: "technique",
-        title: "Don’t leak across Redis, S3, Vector DBs, or AI caches",
-        body: [
-          "Cross-tenant leaks hide outside SQL: unprefixed Redis keys (<code>user:42</code>), S3 presigned URLs, missing vector metadata filters, or shared <b>semantic LLM caches</b>.",
-          "Enforce tenant prefixes inside SDK wrappers: Redis <code>t:{tid}:...</code>, S3 <code>/{tid}/...</code>, vector namespace <code>{tid}</code>.",
-        ],
-        callout: {"kind":"warn","text":"Partition AI prompt/semantic caches strictly by <code>(tenant_id, user_role)</code> — never globally."},
+        title: "Separate tenants in caches, files and AI too",
+        body: ["RLS protects only the database. Your app also keeps data in a cache, file storage and search indexes. A cache key like <code>user:42</code> does not say which company it belongs to.", "Put the tenant ID in front of every key and file path, such as <code>t:{tid}:...</code>. Do this inside one shared library, so developers cannot forget it. This is a <span class=\"term\">tenant prefix</span>."],
+        callout: {"kind":"warn","text":"Keep saved AI answers separate for each tenant and user role."},
         changes: ["+ Tenant-prefixed SDKs","+ Isolated vector & AI caches"],
         metrics: {"isolation":"strict (all)","cost":3500,"errors":0,"p95":84},
         scene: {
@@ -1384,11 +1255,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Async context",
         chapter: "technique",
-        title: "Carry tenant_id cleanly across queues & cron jobs",
-        body: [
-          "Background workers and cron jobs lack an HTTP JWT — teams often run them as a privileged DB role, silently bypassing RLS during bulk jobs.",
-          "Mandate a non-null <code>tenant_id</code> in every message envelope and enter that tenant’s RLS scope before running SQL.",
-        ],
+        title: "Send the tenant ID with every background job",
+        body: ["A nightly job sends invoices. No user is signed in, so there is no session to name the tenant.", "A team often runs such jobs as a powerful database user, which skips the security rules. Instead, put <code>tenant_id</code> in every queue message and never allow it to be empty. The worker sets that tenant before it runs any query."],
         metrics: {"isolation":"strict (all)","cost":3500,"errors":0,"p95":84},
         scene: {
           entities: {
@@ -1411,12 +1279,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Region pinning",
         chapter: "technique",
-        title: "Data residency: EU stays in Frankfurt, US stays in Virginia",
-        body: [
-          "GDPR limits transfers out of the EU. Some contracts and national or sector rules demand <b>data residency</b> (data stays in one region). A global control plane checks <code>region: \"eu-central-1\"</code> and routes traffic to the regional data plane.",
-          "Keep logs, backups, DLQs, and LLM inference inside the same region — forming blast-radius-isolated <b>Cells</b>.",
-        ],
-        callout: {"kind":"insight","text":"Regional Cells double as fault isolation: a US-East outage never touches EU tenants."},
+        title: "Keep each region's data in that region",
+        body: ["A German customer's contract says that its data stays in the EU. Some laws demand this too. It is called <span class=\"term\">data residency</span>.", "Run a full copy of the system in each region. A small global map sends each tenant to its own region. Logs, backups, failed messages and AI processing stay there too."],
+        callout: {"kind":"insight","text":"This also limits failures: an outage in the US does not reach EU tenants."},
         metrics: {"isolation":"dedicated","cost":4300,"errors":0,"p95":78},
         scene: {
           entities: {
@@ -1439,12 +1304,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Offboarding",
         chapter: "technique",
-        title: "Tenant deletion via crypto-shredding",
-        body: [
-          "Under GDPR Article 17, deleting live Postgres rows is easy — scrubbing 90 days of immutable snapshots is brutal.",
-          "Encrypt each tenant’s sensitive data with its own KMS-wrapped <span class=\"term\">DEK</span>. Keep wrapped keys in a separate store, outside long-lived backups. Erasure (<span class=\"term\">crypto-shredding</span>) is complete when every key copy is gone; delete plaintext copies too.",
-        ],
-        callout: {"kind":"tip","text":"Emit a signed deletion certificate when crypto-shredding — auditors love verifiable erasure."},
+        title: "Delete data by destroying its key",
+        body: ["A customer leaves and asks you to erase its data. You delete the live rows, but 90 days of unchangeable backups still hold them.", "So encrypt each tenant's sensitive data with its own key. Keep the keys apart from long-lived backups. Destroy every copy of the key, and the backups become unreadable. This is <span class=\"term\">crypto-shredding</span>."],
+        callout: {"kind":"tip","text":"Delete readable copies too. Then give the customer a signed deletion record."},
         metrics: {"isolation":"dedicated","cost":4300,"errors":0,"p95":78},
         scene: {
           entities: {
@@ -1467,11 +1329,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Tests & cost",
         chapter: "insight",
-        title: "Automated cross-tenant tests & unit economics",
-        body: [
-          "On every PR, run automated tests creating Tenant A and Tenant B, probing IDs, exports, S3, and RAG across boundaries — failing CI if 1 byte leaks.",
-          "Tag DB load, S3 bytes, and LLM tokens with <code>tenant_id</code> to expose unprofitable whale accounts.",
-        ],
+        title: "Test the separation and measure each tenant's cost",
+        body: ["How do you know that a new change did not open a gap? On every code change, create tenants A and B in a test. Let A try to read B's data through IDs, exports, files and AI search. Stop the release if anything leaks.", "Also tag database work, storage and AI use with the tenant ID. This <span class=\"term\">cost tagging</span> shows which customers cost more than they pay."],
         metrics: {"isolation":"dedicated","cost":3900,"errors":0,"p95":78},
         scene: {
           entities: {
@@ -1496,11 +1355,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "The complete multi-tenant isolation blueprint",
-        body: [
-          "Layer every boundary: <b>JWT tenant claims</b> → <b>quotas</b> → <b>Router</b> (Pool+RLS / VIP Silo+BYOK) → <b><code>SET LOCAL</code></b> → <b>prefixed Redis/S3/Vector SDKs</b> → <b>DEK crypto-shredding</b> → <b>CI leak tests</b>.",
-          "<b>Interview takeaway:</b> cover <b>Security</b>, <b>Performance</b>, and <b>Compliance</b> together.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Filter in one trusted place.</b> Take the tenant from the session, and let RLS enforce it.</li><li><b>Separate everything.</b> Caches, files, jobs and keys need the tenant too.</li><li><b>Limit and test.</b> Quotas protect speed, and automatic tests catch leaks before release.</li></ul>", "Use shared tables when many customers must share costs. Give a customer a silo when its rules demand it."],
         metrics: {"isolation":"dedicated","cost":3900,"errors":0,"p95":76},
         scene: {
           entities: {
@@ -1530,29 +1386,26 @@ export const INTEGRATIONS_LESSONS = {
   "customer-migrations": {
     id: "customer-migrations",
     title: "Zero-Downtime Data Migrations",
-    summary: "Migrate live production tables and databases with zero downtime using Expand-and-Contract, CDC/dual-writes, shadow reads, canary ramps, and reverse sync.",
+    summary: "How to move live data to a new database while the app stays online, with a safe way back at each step.",
     minutes: 6,
-    level: "intermediate",
+    level: "advanced",
     metrics: ["cutover","dataLoss","errors","p95"],
     legend: [["write","dual write"],["req","read"],["res","verified match"],["slow","stalled copy"],["poison","mismatch / fail"],["ping","canary probe"]],
     goals: [
-      {"text":"Why weekend \"big bang\" cutovers ruin Mondays","step":0},
-      {"text":"Phase 1: Expand schema with lock-safe additive DDL","step":1},
-      {"text":"Phase 2: Dual-write + CDC ordering guarantees","step":2},
-      {"text":"Shadow-read diffing while users stay on Old","step":3},
-      {"text":"Throttled backfill with version guards & delete tombstones","step":5},
-      {"text":"Canary ramp, reverse sync & final contract cleanup","step":8},
+      {"text":"Why one large overnight switch is dangerous","step":0},
+      {"text":"How to add new structures without blocking live traffic","step":1},
+      {"text":"How to send every new change to both databases","step":2},
+      {"text":"How to compare results while users still read the old one","step":3},
+      {"text":"How to copy old rows without overwriting newer data or deletions","step":5},
+      {"text":"How to move traffic in stages and remove the old parts","step":8},
     ],
     steps: [
       {
         short: "Big bang",
         chapter: "problem",
-        title: "Stop the world, pray it comes back by 6 AM",
-        body: [
-          "Taking the app offline 4 hours to migrate 500 GB breaks at 3:14 AM with half-transformed rows and an untested rollback.",
-          "Enterprise SLAs forbid maintenance windows — migrate live under full traffic with <span class=\"term\">Expand-and-Contract</span>.",
-        ],
-        callout: {"kind":"warn","text":"Never combine a schema change, DB engine upgrade, and logic rewrite into one irreversible cutover."},
+        title: "One big overnight switch can fail badly",
+        body: ["Your team must move 500 GB of customer data to a new database. The plan: turn the app off for 4 hours and copy everything.", "At 3:14 AM the job fails. Some rows are changed and some are not. Nobody has tested the way back. Large customers also do not accept planned downtime."],
+        callout: {"kind":"warn","text":"Do not change the schema, the database type and the program logic in one step."},
         metrics: {"cutover":"4 hours","dataLoss":"risk","errors":100,"p95":0},
         scene: {
           entities: {
@@ -1571,12 +1424,9 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Expand DDL",
         chapter: "solution",
-        title: "Phase 1: Expand schema with additive, lock-safe DDL",
-        body: [
-          "Add new columns, tables, or the target DB alongside the old — never rename or drop live columns.",
-          "Use <code>CREATE INDEX CONCURRENTLY</code> and <code>SET lock_timeout = '2s'</code> so DDL waiting on locks aborts instead of queuing every write behind it.",
-        ],
-        callout: {"kind":"warn","text":"One waiting <code>ALTER TABLE</code> can block 10k fast queries behind its lock queue. Always set <code>lock_timeout</code>."},
+        title: "Add new structures and leave the old ones",
+        body: ["Move in small steps. First add new things next to the old ones, and do not rename or remove anything. This is the <span class=\"term\">expand</span> step.", "A schema change can wait for a lock, and all new queries wait behind it. So set <code>SET lock_timeout = '2s'</code>. Build indexes with <code>CREATE INDEX CONCURRENTLY</code>, which lets writes continue."],
+        callout: {"kind":"warn","text":"One waiting <code>ALTER TABLE</code> can block 10k fast queries. Always set the time limit."},
         changes: ["+ Additive schema only","+ CONCURRENTLY + lock_timeout"],
         metrics: {"cutover":"zero","dataLoss":"0","errors":0,"p95":52},
         scene: {
@@ -1855,11 +1705,8 @@ export const INTEGRATIONS_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "The zero-downtime Expand-and-Contract playbook",
-        body: [
-          "Five phases: <b>1. Expand</b> (lock-safe DDL), <b>2. Dual-write / CDC</b>, <b>3. Backfill + Checksum</b> (guards + tombstones), <b>4. Shadow reads → read ramp → move writes</b> (with reverse sync), <b>5. Contract</b>.",
-          "<b>Interview takeaway:</b> zero downtime matters less than making every step <i>provably correct and instantly reversible</i>.",
-        ],
+        title: "Remember this",
+        body: ["<ul><li><b>Add, copy, switch, remove.</b> Keep the old system working until the new one has proved itself.</li><li><b>Check before you trust.</b> Backfill, compare checksums and shadow reads, then move reads in stages.</li><li><b>Keep a way back.</b> Copy new writes to the old database until the trial period ends.</li></ul>", "Use this for live data that cannot stop. If a short stop is acceptable for small data, a simple copy is easier."],
         metrics: {"cutover":"zero","dataLoss":"0","errors":0,"p95":42},
         scene: {
           entities: {

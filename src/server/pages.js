@@ -16,6 +16,7 @@ import { tellStories } from '../content/stories/index.js';
 import { LEGEND_NAMES } from '../content/legend-names.js';
 import { marker, glossary } from '../content/words.js';
 import { SOURCES } from '../content/sources.js';
+import { STARTS } from '../content/starts.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
 import { LESSON_INTERVIEW_LENS, MOCK_PROMPTS, ROLE_TRACKS } from '../content/interview.js';
 import { loadPackForModule } from '../content/step-tips/index.js';
@@ -116,9 +117,10 @@ function refsOf(data) {
   return out;
 }
 
+const startOf = (id) => STARTS[id] && { ...STARTS[id], after: STARTS[id].after.map((key) => [key, lessons[key].title]) };
 const withWords = (id) => (s) => {
   const texts = [...s.body, s.callout?.text || ''], mark = marker(id, texts);
-  return { ...s, body: s.body.map(mark), callout: s.callout && { ...s.callout, text: mark(s.callout.text) } };
+  return { ...s, short: s.title === 'Remember this' ? 'Recap' : s.short, body: s.body.map(mark), callout: s.callout && { ...s.callout, text: mark(s.callout.text) } };
 };
 
 async function lessonPage(id, step) {
@@ -126,7 +128,7 @@ async function lessonPage(id, step) {
   const tips = (await loadPackForModule(lessonMeta(id).module.id))?.[id] || null;
   const mock = MOCK_PROMPTS.find((m) => m.lesson === id);
   const coach = { lens: LESSON_INTERVIEW_LENS[id], tips, mock: mock && { id: mock.id, title: mock.title } };
-  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], coach, build: buildable.has(id) };
+  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], start: startOf(id), coach, build: buildable.has(id) };
   // The first step has the lesson name first: people search for that name.
   return { view: 'learn', id, step, lesson, title: step ? `${plain(at.title)} · ${plain(base.title)}` : `${plain(base.title)}: ${plain(at.title)}`, description: brief(step ? at.body.join(' ') : `${base.summary} ${at.body[0]}`) };
 }
@@ -142,7 +144,7 @@ const searchTitle = (id) => {
 // The full text of a lesson: the page that search engines keep.
 function readPage(id) {
   const base = lessons[id], meta = lessonMeta(id), scenes = base.steps.map((s) => s.scene);
-  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [] };
+  const lesson = { ...base, steps: base.steps.map(withWords(id)), check: CHECKS[id] || quizFor[id] || null, sources: SOURCES[id] || [], start: startOf(id) };
   return { view: 'read', id, title: searchTitle(id), description: brief(`${base.summary} ${base.steps[0].body[0]}`), html: readHtml(lesson, meta, sceneSvg(scenes, scenes.length - 1), (id) => plain(lessons[id].title)) };
 }
 

@@ -35,28 +35,25 @@ export const CAPSTONES_LESSONS = {
   "design-enterprise-copilot": {
     id: "design-enterprise-copilot",
     title: "Design an Enterprise AI Copilot",
-    summary: "Architect a SOC 2-ready workplace AI copilot: Okta SSO/SCIM, ACL-first hybrid RAG, access-checked semantic cache, PII redaction, microVM tool sandboxes, WORM audit logs, and continuous evals.",
+    summary: "How to build a company AI assistant that answers from internal files and never shows a file to the wrong person.",
     minutes: 7,
     level: "advanced",
     metrics: ["recall","piiRisk","costPer1k","p95"],
     legend: [["req","employee query"],["mine","ACL-filtered vec"],["res","cited answer"],["write","audit / sync"],["poison","leak / injection"]],
     goals: [
-      {"text":"SSO/SCIM identity & pre-retrieval ACL filtering","step":1},
-      {"text":"WORM citation audit trail & continuous evals","step":2},
-      {"text":"Hybrid RAG (BM25 + dense vectors + reranker)","step":5},
-      {"text":"Access-checked semantic cache & small/frontier model routing","step":6},
-      {"text":"MicroVM sandboxed tools, PII redaction & fail-closed recovery","step":7},
+      {"text":"How company sign-in and permission filtering come first","step":1},
+      {"text":"How to record sources and keep testing answer quality","step":2},
+      {"text":"How two kinds of search find the right text","step":5},
+      {"text":"How to reuse answers safely and pick a model","step":6},
+      {"text":"How to run tools safely and hide personal data","step":7},
     ],
     steps: [
       {
         short: "Scope & math",
         chapter: "setup",
-        title: "Scope a copilot for 50,000 employees",
-        body: [
-          "Staff ask questions and get cited answers from Slack, Drive, Confluence, Jira and HRIS (the HR system). Targets: first token p95 < 800 ms, 99.9% uptime, zero leaks.",
-          "Set users, corpus size, freshness and compliance limits before you choose a vector database.",
-        ],
-        callout: {"kind":"insight","text":"Hard invariant: if an employee cannot open a doc in Drive, it may never enter their LLM prompt."},
+        title: "A company assistant for 50,000 employees",
+        body: ["An employee asks, \"What is our travel policy?\" The assistant must answer from Slack, Drive, Jira and other company tools, and show its sources.", "The first words appear within 800 ms for most questions. The service is up 99.9% of the time, and leaks nothing. Ask how many users and files there are before you choose a database."],
+        callout: {"kind":"insight","text":"If an employee cannot open a file, its text must never reach the model."},
         metrics: {"recall":86,"piiRisk":"scoped","costPer1k":"$2.40","p95":760},
         scene: {
           entities: {
@@ -401,12 +398,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Production enterprise copilot blueprint",
-        body: [
-          "<b>Edge:</b> Okta SSO/SCIM + PII redaction. <b>Core:</b> ACL-first hybrid RAG, access-checked semantic cache, model router, microVM sandbox. <b>Trust:</b> WORM audit log, ZDR contracts, continuous evals.",
-          "<b>Interview punchline:</b> permissions enforced at retrieval, PII tokenized at the gateway, tools sandboxed, every citation audited.",
-        ],
-        callout: {"kind":"tip","text":"Interview punchline: <b>“Permissions are enforced at retrieval, PII is tokenized at the gateway, tools run with user OAuth, and every citation is audited.”</b>"},
+        title: "Remember this",
+        body: ["<ul><li><b>Permissions first.</b> Filter documents by the user's rights before the model sees them.</li><li><b>Protect the data.</b> Hide personal data, run tools in isolation and require zero retention from providers.</li><li><b>Prove and test.</b> Record every source and keep testing the answers.</li></ul>", "Use this for assistants over private company data. For public documents only, a simple search assistant is enough."],
         metrics: {"recall":95,"piiRisk":"none","costPer1k":"$0.36","p95":340},
         scene: {
           entities: {
@@ -849,27 +842,25 @@ export const CAPSTONES_LESSONS = {
   "design-ticket-booking": {
     id: "design-ticket-booking",
     title: "Design Flash-Sale Ticketing",
-    summary: "Handle 500k fans fighting 10k stadium seats at 10:00 AM — CDN waiting room, lottery HMAC passes, atomic Redis Lua holds, bot defense, and zero oversells.",
+    summary: "How to sell a few seats to a huge crowd without selling any seat twice.",
     minutes: 6,
     level: "intermediate",
     metrics: ["doubleBook","p95","dbLoad","errors"],
     legend: [["req","fan request"],["slow","waiting room"],["write","seat hold"],["res","QR ticket"],["poison","stampede / bot"]],
     goals: [
-      {"text":"Virtual waiting room smooths 500k → 2k/min","step":1},
-      {"text":"Postgres UNIQUE(event_id, seat_id) guarantees zero oversells","step":2},
-      {"text":"Atomic Redis Lua seat holds + 10-min TTL","step":5},
-      {"text":"Idempotent checkout & late-payment reconciliation","step":8},
-      {"text":"Bot defense & adaptive admission throttling","step":7},
+      {"text":"How a waiting room slows 500k fans to 2k each minute","step":1},
+      {"text":"How one database rule stops double sales","step":2},
+      {"text":"How to hold seats quickly with a time limit","step":5},
+      {"text":"How to handle repeated and late payments","step":8},
+      {"text":"How to block bots and control how many enter","step":7},
     ],
     steps: [
       {
         short: "Stampede",
         chapter: "problem",
-        title: "500k fans hit Seat #A12 at the exact same second",
-        body: [
-          "Stadium drops leap <b>0 → 500k fans</b> at 10:00:00 AM — a <b>50:1 contention spike</b>. Fans browse, hold up to 4 seats for 10 min, and pay. Targets: hold answer < 200 ms, <b>zero oversold seats</b>, bots blocked.",
-        ],
-        callout: {"kind":"insight","text":"Ratio of pain: <b>500k browsers fighting 10k seats = 50:1 contention</b>. Your system must shed 99% of pressure at the edge."},
+        title: "500k fans want 10k seats at 10:00",
+        body: ["Ticket sales open at 10:00:00, and <b>500k fans</b> arrive at once. That is 50 people for each seat. Many click the same seat in the same second.", "A buyer may hold up to 4 seats for 10 minutes and pay. A hold must answer within 200 ms. No seat may be sold twice, and bots must be blocked."],
+        callout: {"kind":"insight","text":"Most people will not get a seat. Turn that traffic away before it reaches your database."},
         metrics: {"doubleBook":"oversold!","p95":9800,"dbLoad":100,"errors":74},
         scene: {
           entities: {
@@ -1178,11 +1169,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Flash-sale ticketing blueprint: zero oversells",
-        body: [
-          "Absorb at the edge WAF + <b>CDN waiting room</b>, browse from 1 s CDN maps, hold via <b>atomic Redis Lua</b>, commit idempotently with <b>Postgres UNIQUE</b>, and <b>shard by <code>event_id</code></b> (no 2PC!).",
-        ],
-        callout: {"kind":"insight","text":"Interview punchline: <b>“Absorb at the edge, browse from CDN, hold in Redis Lua, seal with Postgres UNIQUE, and shard per event.”</b>"},
+        title: "Remember this",
+        body: ["<ul><li><b>Queue the crowd.</b> A waiting room lets in only as many buyers as you can serve.</li><li><b>Hold, then confirm.</b> Redis holds seats quickly, and a database rule prevents double sales.</li><li><b>Split by event.</b> Each event's data stays together, so no shared transaction is needed.</li></ul>", "Use this for short sales with far more buyers than seats. Normal booking needs only the database rule."],
         metrics: {"doubleBook":"0","p95":118,"dbLoad":38,"errors":0},
         scene: {
           entities: {
@@ -1214,27 +1202,25 @@ export const CAPSTONES_LESSONS = {
   "design-observability-platform": {
     id: "design-observability-platform",
     title: "Design a Metrics & Log Pipeline",
-    summary: "Ingest 40 TB/day of metrics, logs, and traces — tame cardinality with HyperLogLog & Count-Min Sketch, tail-sample errors, and tier hot SSD to cold S3 Parquet.",
+    summary: "How to collect very large amounts of measurements and logs without running out of memory or money.",
     minutes: 6,
     level: "advanced",
     metrics: ["cardinality","p95","cost","errors"],
     legend: [["telemetry","OTel signal"],["write","tiered batch"],["res","query / alert"],["poison","cardinality bomb"],["slow","backpressure"]],
     goals: [
-      {"text":"Cardinality bombs (user_id) OOM Prometheus","step":0},
-      {"text":"OTel Collectors, Kafka topics & tail-based sampling","step":4},
-      {"text":"HyperLogLog (cardinality) & Count-Min Sketch (heavy hitters)","step":5},
-      {"text":"TSDB vs ClickHouse + S3 Parquet tiering","step":7},
-      {"text":"PII scrubbing, dead-man switch & SLO burn alerts","step":9},
+      {"text":"Why a user ID as a metric tag crashes the metric database","step":0},
+      {"text":"How collectors, queues and late sampling move the data","step":4},
+      {"text":"How small structures count different values and frequent items","step":5},
+      {"text":"Which stores keep fresh data and old data","step":7},
+      {"text":"How to remove personal data and watch the monitoring itself","step":9},
     ],
     steps: [
       {
         short: "Label bomb",
         chapter: "problem",
-        title: "Putting user_id in a metric tag OOMs Prometheus",
-        body: [
-          "Every unique metric-label tuple allocates memory. Tagging <code>user_id</code> or <code>request_id</code> explodes 100 series into <b>100M series</b> — OOMing Prometheus right during an outage.",
-        ],
-        callout: {"kind":"warn","text":"Keep <b>bounded labels</b> (<code>route</code>, <code>status</code>, <code>region</code>) in metrics; IDs belong in logs and traces."},
+        title: "A user ID tag can crash your metrics",
+        body: ["A team tags each request count with <code>user_id</code>. Then they can see each user. The metric database's memory soon fills.", "Each different combination of tags makes a new series. 100 series become <b>100M</b>, and the database crashes during an outage. The number of combinations is called <span class=\"term\">cardinality</span>."],
+        callout: {"kind":"warn","text":"Use tags with few values, such as route, status and region. Put IDs in logs and traces."},
         metrics: {"cardinality":"100M (OOM!)","p95":4200,"cost":84000,"errors":32},
         scene: {
           entities: {
@@ -1548,12 +1534,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "Production observability pipeline recap",
-        body: [
-          "OTel Collectors scrub PII, bound cardinality with <b>HLL & Count-Min Sketch</b>, and isolate Kafka topics. <b>Tail-sample</b> errors, tier 7 d SSD to 1 yr <b>S3 Parquet</b>, and guard alerts with a dead-man switch.",
-          "OTel keeps storage swappable without touching 500 services.",
-        ],
-        callout: {"kind":"insight","text":"Interview punchline: <b>“Bound metric cardinality, buffer in Kafka, tail-sample errors, tier hot SSD to cold S3 Parquet, and monitor the monitor.”</b>"},
+        title: "Remember this",
+        body: ["<ul><li><b>Limit tags.</b> Few tag values in metrics keep memory under control.</li><li><b>Buffer and select.</b> Queues absorb bursts, and you keep the failed traces.</li><li><b>Age the data.</b> Keep fresh data on fast disks and old data in cheap storage.</li></ul>", "Use this design for very large systems. A small team does better with a hosted monitoring service."],
         metrics: {"cardinality":"bounded 100k","p95":120,"cost":9200,"errors":0},
         scene: {
           entities: {
@@ -1588,28 +1570,24 @@ export const CAPSTONES_LESSONS = {
   "design-customer-sync-hub": {
     id: "design-customer-sync-hub",
     title: "Design a B2B Integration Hub",
-    summary: "Connect 100 customer CRMs/ERPs via one 4-method Connector SDK, fair-share queues, raw S3 archive, schema-drift quarantine, KMS OAuth vault, and 1-click DLQ replay.",
+    summary: "How to copy data from many customers' business systems with shared code, fair queues and easy recovery.",
     minutes: 6,
     level: "advanced",
     metrics: ["forkCount","schemaDrift","syncLag","deliveryRate"],
     legend: [["req","external CRM"],["write","canonical row"],["res","synced / UI"],["poison","DLQ / 429"],["msg","webhook event"]],
     goals: [
-      {"text":"Unified 4-method Connector SDK replaces 100 scripts","step":1},
-      {"text":"Customer Sync Health UI & 1-click DLQ replay","step":2},
-      {"text":"Fair-share scheduler & webhook priority lanes","step":4},
-      {"text":"Immutable raw archive absorbs schema drift","step":5},
-      {"text":"KMS OAuth vault, HMAC webhooks & idempotent replay","step":8},
+      {"text":"How one shared interface replaces 100 separate scripts","step":1},
+      {"text":"How customers see sync health and retry failures","step":2},
+      {"text":"How fair queues keep live changes ahead of large loads","step":4},
+      {"text":"How stored originals protect you when formats change","step":5},
+      {"text":"How to protect access keys, check calls and replay safely","step":8},
     ],
     steps: [
       {
         short: "100 scripts",
         chapter: "problem",
-        title: "A hundred fragile point-to-point cron scripts",
-        body: [
-          "Sync each customer’s CRM and ERP records into your app: live changes in under 5 s, backfills, and self-serve retries.",
-          "One script per customer becomes 100 different copies that fail at 2 AM. The hard part is variety, not request rate.",
-        ],
-        callout: {"kind":"warn","text":"Hidden scaling killer isn’t raw QPS — it’s <b>tenant entropy</b>: 100 custom fields, 100 OAuth expiries, and 100 upstream rate limits."},
+        title: "A hundred separate scripts keep breaking",
+        body: ["Your app copies records from each customer's CRM and business system. Live changes must arrive within 5 seconds.", "You wrote one script per customer. Now 100 different scripts fail at 2 AM. The problem is not the amount of traffic. Each customer has other fields, login expiry dates and request limits."],
         metrics: {"forkCount":"100 scripts","schemaDrift":"breaks weekly","syncLag":"hours","deliveryRate":86},
         scene: {
           entities: {
@@ -1630,12 +1608,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Connector SDK",
         chapter: "solution",
-        title: "One SDK, canonical schema, fair-share queue",
-        body: [
-          "Collapse 100 scripts into <b>one Connector SDK</b> with 4 methods: <code>auth</code>, <code>fetch_page</code>, <code>map_to_canonical</code>, <code>handle_webhook</code>. Shared runtime owns cursors, retries, rate limits, and logs.",
-          "Persist unmodified payloads in a <b>Raw S3 Archive</b> first for refetch-free replays.",
-        ],
-        callout: {"kind":"tip","text":"Rule of thumb: <b>make the weird customer-specific logic a small pure mapping function, never a forked worker repo.</b>"},
+        title: "One shared toolkit and small mappings",
+        body: ["Why keep 100 copies of the same retry code? Write it once, and keep only the differences separate.", "Each connector gives 4 actions: <code>auth</code>, <code>fetch_page</code>, <code>map_to_canonical</code> and <code>handle_webhook</code>. This set is a <span class=\"term\">Connector SDK</span>. Shared code handles positions, retries, limits and logs. Save each original record first."],
         changes: ["+ 4-method Connector SDK","+ Fair-share scheduler","+ Raw S3 archive"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.7},
         scene: {
@@ -1660,12 +1634,9 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Self-serve UI",
         chapter: "solution",
-        title: "Sync Health Dashboard & 1-click DLQ replay",
-        body: [
-          "A Sync Health page shows the last sync, rows processed, schema warnings, and errors in the dead-letter queue (DLQ).",
-          "A <b>Retry Failed Rows</b> button lets the customer fix and resend without a support ticket.",
-        ],
-        callout: {"kind":"insight","text":"A dead-letter queue that nobody can see is just a slow trash can."},
+        title: "Let customers see and retry failures",
+        body: ["A customer says, \"Some contacts are missing.\" Without a page to check, an engineer must search logs.", "Show a <span class=\"term\">sync health page</span>: the last run, rows done, warnings and failed rows. A <b>Retry Failed Rows</b> button sends them again after the customer fixes the cause."],
+        callout: {"kind":"insight","text":"A failed-items list that nobody can see helps nobody."},
         changes: ["+ Sync Health UI","+ 1-click DLQ replay"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
@@ -1691,11 +1662,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Noisy tenant",
         chapter: "problem",
-        title: "One 500k-row backfill starves 99 other tenants",
-        body: [
-          "One enterprise’s 500k-row backfill inside a shared FIFO queue starves 99 tenants for 6 h — and blasts their Salesforce API into <b>429</b> lockouts.",
-        ],
-        callout: {"kind":"warn","text":"One shared FIFO queue treats a 2-row live update identically to a 500,000-row historical import — guaranteeing head-of-line blocking."},
+        title: "One large load blocks everyone else",
+        body: ["One customer starts a load of 500k old records. All jobs wait in one line.", "The other 99 customers wait 6 hours. The load also uses up the customer's Salesforce limit, and the calls get <code>429</code>. One huge item at the front delays all small ones. This is <span class=\"term\">head-of-line blocking</span>."],
         changes: ["~ Shared FIFO starvation"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"6 hours","deliveryRate":91},
         scene: {
@@ -1720,11 +1688,9 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Fair queue",
         chapter: "technique",
-        title: "Deep Dive #1: Fair-share scheduler & priority lanes",
-        body: [
-          "Split <b>live webhooks</b> vs <b>bulk backfills</b> across per-tenant Deficit Round Robin queues. Pair with adaptive <code>(tenant, provider)</code> token buckets honoring <code>Retry-After</code> headers.",
-        ],
-        callout: {"kind":"tip","text":"Webhooks jump ahead of backfills automatically: Tenant A’s 500k historical import finishes steadily while all 100 tenants keep <b>&lt; 5 s</b> live sync."},
+        title: "Give live changes priority and take turns",
+        body: ["A live change of 2 rows must not wait behind 500,000 old rows.", "Keep live changes and large loads in separate queues. Give each customer a queue, and serve them in turn. This is <span class=\"term\">fair-share scheduling</span>. Slow each customer's calls when the outside system asks with <code>Retry-After</code>."],
+        callout: {"kind":"tip","text":"All 100 customers keep live updates within 5 seconds while the large load continues."},
         changes: ["+ Priority lanes + DRR scheduler","+ Adaptive token bucket"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.6},
         scene: {
@@ -1751,11 +1717,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Canonical raw",
         chapter: "technique",
-        title: "Deep Dive #2: Raw archive + versioned canonical model",
-        body: [
-          "Stage raw payloads verbatim in S3 (<code>tenant/source/date</code>) with cursor checkpoints before mapping into a versioned <b>Canonical DB + <code>custom_fields JSONB</code></b> bag.",
-        ],
-        callout: {"kind":"insight","text":"Raw archive turns scary production bugs into calm 5-minute fixes: patch the mapper, replay from S3, and zero customer API quota is burned."},
+        title: "Store originals before you convert them",
+        body: ["A field mapping was wrong for a week. Fetching everything again would use the customer's request limit.", "So save each original reply in cheap storage before you convert it. Then convert into your standard, versioned format, with extra fields kept aside. To repair, correct the mapping and <span class=\"term\">replay</span> the saved originals."],
         changes: ["+ S3 raw landing zone","+ Canonical core + JSONB extras"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.8},
         scene: {
@@ -1780,11 +1743,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Schema drift",
         chapter: "technique",
-        title: "Quarantine breaking drift without halting sync",
-        body: [
-          "Validate rows via JSON Schema: optional new fields land safely in <code>custom_fields</code>; breaking rows quarantine individually to the DLQ so 9,998 valid rows keep syncing.",
-        ],
-        callout: {"kind":"tip","text":"Partial progress beats total outage: <b>9,998 valid accounts stay fresh</b> while the 2 malformed rows wait cleanly for review."},
+        title: "Set aside bad rows and keep syncing",
+        body: ["A customer adds a field. Another change breaks 2 rows in a large group. Should the whole sync stop?", "Check each row against the expected shape. This rule is a <span class=\"term\">schema</span>. Keep new optional fields. Put broken rows in the failed list. The other 9,998 rows stay up to date."],
         changes: ["+ JSON Schema drift check","+ Row-level DLQ quarantine"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.8},
         scene: {
@@ -1809,12 +1769,9 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Webhooks",
         chapter: "solution",
-        title: "Fast HMAC webhooks + reconciliation poll",
-        body: [
-          "Check the HMAC signature (proof of the sender), queue the event, and return 200 fast. Upsert by <code>(tenant_id, external_id)</code> only if the version is newer.",
-          "Each hour, sweep updates <b>and deletes</b>: a changed-since cursor misses hard deletes, so read the deleted-records API or compare all IDs.",
-        ],
-        callout: {"kind":"insight","text":"Webhooks give speed. Sweeps give completeness, including deletes."},
+        title: "Take live calls and also check each hour",
+        body: ["The customer's system calls your address when a record changes. First check the signature, which proves the sender. Queue the event and answer fast. Write it only if it is newer.", "Calls can be lost. So each hour, compare for changes <b>and deletions</b>. This check is a <span class=\"term\">reconciliation</span>."],
+        callout: {"kind":"insight","text":"A request for changed records does not show deleted ones."},
         changes: ["+ HMAC webhook ingress","+ Hourly update and delete sweep"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
@@ -1841,11 +1798,9 @@ export const CAPSTONES_LESSONS = {
       {
         short: "OAuth vault",
         chapter: "solution",
-        title: "KMS OAuth token vault & strict tenant isolation",
-        body: [
-          "Encrypt OAuth tokens with per-tenant <b>KMS envelope keys</b> behind a <b>refresh mutex</b> (preventing concurrent rolling-token invalidation!). Enforce mandatory RLS <code>tenant_id</code> scoping everywhere.",
-        ],
-        callout: {"kind":"warn","text":"Enforce <code>tenant_id</code> at the ORM/RLS layer on every read and write, plus ephemeral scoped tokens per worker invocation."},
+        title: "Protect each customer's access keys",
+        body: ["You hold keys, called <b>OAuth tokens</b>, to 100 customers' systems. A leak would be very serious.", "Encrypt them with a separate key per customer, held by a key service. Let only one worker refresh a token at a time. This lock is a <span class=\"term\">mutex</span>. Every read and write is limited to one customer."],
+        callout: {"kind":"warn","text":"Give each worker task a short-lived token with few rights."},
         changes: ["+ KMS OAuth vault + mutex","+ Mandatory RLS scoping"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
@@ -1869,11 +1824,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Retry & DLQ",
         chapter: "technique",
-        title: "Exponential backoff, poison isolation & replay",
-        body: [
-          "Backoff transient <code>429/503</code> errors with jitter; send permanent <code>400</code>s straight to DLQ. Save pagination cursors per batch so crashes resume cleanly with idempotent upserts.",
-        ],
-        callout: {"kind":"tip","text":"Never retry a <code>400 Bad Request</code> 5 times — retrying invalid payloads burns API quota and delays real recovery."},
+        title: "Retry temporary errors and set aside permanent ones",
+        body: ["A busy system answers <code>429</code> or <code>503</code>. Waiting helps. A <code>400</code> means your data is wrong, and it will not help.", "Retry the first kind with longer and random waits. Send the second to the failed list. Save your position after each group, a <span class=\"term\">checkpoint</span>, so a crash continues from there."],
         changes: ["+ Transient vs permanent classifier","+ Cursor checkpoints"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
@@ -1898,11 +1850,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Ops & scale",
         chapter: "technique",
-        title: "Queue-depth autoscaling & per-tenant SLOs",
-        body: [
-          "I/O-bound workers look idle at 15% CPU — autoscale on <b>queue depth & oldest message age</b>. Alert per tenant on sync lag, OAuth failures, DLQ growth, and 80% API quota burn.",
-        ],
-        callout: {"kind":"insight","text":"Watch <b>quota remaining %</b>: warning a customer at 80% Salesforce API usage beats surprising them with a dead integration at noon."},
+        title: "Add workers when the waiting line grows",
+        body: ["The workers mostly wait for other systems. Their processors show only 15% use, while jobs pile up.", "So add workers when the line grows or the oldest job gets old. This is <span class=\"term\">autoscaling</span> on queue depth. Alert for each customer on delays, failed logins and 80% use of their request limit."],
         changes: ["+ Queue-depth autoscaling","+ Per-tenant quota alerts"],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
@@ -1927,12 +1876,8 @@ export const CAPSTONES_LESSONS = {
       {
         short: "Recap",
         chapter: "recap",
-        title: "B2B integration hub blueprint",
-        body: [
-          "One <b>4-method SDK</b>, HMAC webhooks + hourly sweeps, fair DRR queues + KMS refresh mutex, <b>Raw S3 Archive</b> → Canonical DB (+ JSONB), schema quarantine, and self-serve <b>DLQ replay</b> (99.9% on time).",
-          "Buy thin managed OAuth proxies when helpful; own the archive, canonical model, and customer UI.",
-        ],
-        callout: {"kind":"insight","text":"Interview punchline: <b>“One SDK, fair per-tenant queues, raw-first storage, schema quarantine, and self-serve DLQ replay.”</b>"},
+        title: "Remember this",
+        body: ["<ul><li><b>Share the hard parts.</b> One toolkit handles retries and limits, and each customer needs only a mapping.</li><li><b>Keep it fair.</b> Live changes go first, and no customer can block the others.</li><li><b>Make failure fixable.</b> Save originals, set bad rows aside and let customers retry.</li></ul>", "Use this when you connect many customers' systems. For one or two, a single careful connector is enough."],
         metrics: {"forkCount":"1 core","schemaDrift":"absorbed","syncLag":"< 5 s","deliveryRate":99.9},
         scene: {
           entities: {
