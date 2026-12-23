@@ -38,7 +38,7 @@ Z 11111 00001 00010 00100 01000 10000 11111
 // Top, left side and right side of each colour.
 export const PAINT = [['#ff6a4d', '#c93d22', '#a32b13'], ['#a8d8ff', '#5ea6e0', '#3c82bd'], ['#ff9dc4', '#dd5f93', '#b53f71'], ['#5fe39a', '#2fae68', '#1d8a4e'], ['#ffffff', '#cfcfcf', '#9f9f9f'], ['#b5a4ff', '#7f69e0', '#5e48bd']];
 const FLOOR = ['#ffe27a', '#e0ae12', '#b98d00'], DEAD = ['#3a3a3a', '#1f1f1f', '#0c0c0c'], HOT = PAINT[0];
-export const WORDS = ['SYSTEM', 'CRAFT'];
+export const WORDS = ['1 MORE', 'NINE'];
 const TALL = 1.7, PAD = 26;
 
 export function createField(canvas, { still, words = WORDS, texts = [], paints = PAINT, demo = true, onHealth = () => {}, onHit = () => {}, onOutage = () => {} }) {

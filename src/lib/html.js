@@ -60,11 +60,11 @@ export const shellHtml = (view, parts) => `
   <div class="window"${view === `learn` ? `` : ` data-section="${view}"`}>
     <header class="topbar">
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open the course menu" aria-expanded="false" aria-controls="sidebar">${icon(`menu`, { size: 19, stroke: 2.4 })}<span>Lessons</span></button>
-      <a class="brand" href="/" aria-label="SystemCraft — home">
+      <a class="brand" href="/" aria-label="One More Nine — home">
         <svg class="logo" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
           <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.6 17.6L9.2 20.9L9.2 27.5L2.6 24.2Z" fill="#6db8f5"/><path d="M15.8 17.6L9.2 20.9L9.2 27.5L15.8 24.2Z" fill="#3f8fd6"/><path d="M9.2 14.3L15.8 17.6L9.2 20.9L2.6 17.6Z" fill="#a8d8ff"/><path d="M16 17.6L22.6 20.9L22.6 27.5L16 24.2Z" fill="#ff9dc4"/><path d="M29.2 17.6L22.6 20.9L22.6 27.5L29.2 24.2Z" fill="#e0689a"/><path d="M22.6 14.3L29.2 17.6L22.6 20.9L16 17.6Z" fill="#ffcfe3"/><g transform="rotate(24 17.6 8.6)"><path d="M12 6L17.6 8.8L17.6 14.4L12 11.6Z" fill="#ff6a4d"/><path d="M23.2 6L17.6 8.8L17.6 14.4L23.2 11.6Z" fill="#c93a1f"/><path d="M17.6 3.2L23.2 6L17.6 8.8L12 6Z" fill="#ff8f78"/></g></g>
         </svg>
-        <span class="brand__name">System<span>Craft</span></span>
+        <span class="brand__name">One More <span>Nine</span></span>
       </a>
       <nav class="nav">
         ${vm.map((e2) => `<a class="nav__item ${e2.id === view ? `btn-pop is-active` : ``}" data-nav="${e2.id}" href="/${e2.id === `learn` ? `${allLessons[0].id}/1` : e2.id}">${icon(e2.icon, { size: 17 })}<span>${e2.label}</span></a>`).join(``)}

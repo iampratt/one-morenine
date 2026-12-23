@@ -140,7 +140,7 @@ function showLesson(lesson, step, first) {
   showCheck();
   if (fresh || step !== before) setCoach(false);
   renderCoach(coachContext, lesson, step);
-  document.title = `${plain(lesson.steps[step].title)} · ${plain(lesson.title)} · SystemCraft`;
+  document.title = `${plain(lesson.steps[step].title)} · ${plain(lesson.title)} · One More Nine`;
   const next = nextLesson(lesson.id);
   if (next) whenIdle(() => load(`/${next.id}/1`).catch(() => {}));
 }
@@ -375,7 +375,7 @@ function showView(view, at, data, first) {
   seedRandom(null);
   if (!keep && !first) { page.scrollTop = 0; toTop(); }
   showSidebar();
-  document.title = `${data.title} · SystemCraft`;
+  document.title = `${data.title} · One More Nine`;
 }
 function showPracticeProgress(view) {
   const saved = store.get('practice', {}), cards = [...page.querySelectorAll('[data-ex]')];
@@ -571,7 +571,7 @@ function wire() {
   one('#save-progress').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([exportProgress()], { type: 'application/json' }));
-    a.download = 'systemcraft-progress.json';
+    a.download = 'one-more-nine-progress.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };

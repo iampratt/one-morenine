@@ -10,10 +10,10 @@ import { setup } from './setup.js';
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: 'SystemCraft — Interactive Engineering Course', template: '%s · SystemCraft' },
+  title: { default: 'One More Nine: learn system design with moving diagrams', template: '%s · One More Nine' },
   description: 'An interactive engineering course: each idea is an animated diagram that you step through.',
   icons: { icon: '/favicon.svg', apple: '/icon-192.png' },
-  openGraph: { type: 'website', siteName: 'SystemCraft', locale: 'en_US', images: ['/preview.jpg'] },
+  openGraph: { type: 'website', siteName: 'One More Nine', locale: 'en_US', images: ['/preview.jpg'] },
   twitter: { card: 'summary_large_image' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffd84a' };

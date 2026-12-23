@@ -1,4 +1,4 @@
-# SystemCraft
+# One More Nine
 
 An interactive engineering course: 129 lessons, each with animated diagrams. Next.js renders every page on the server.
 

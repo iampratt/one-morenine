@@ -19,7 +19,7 @@ export async function GET(_, { params }) {
   const chips = [...names].filter(([n]) => n.length < 22).slice(0, 5), text = plain(summary);
   return new ImageResponse(
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: '100%', height: '100%', padding: 64, background: '#ffd84a', color: '#000' }}>
-      <div style={{ ...row, justifyContent: 'space-between', fontSize: 30 }}><span>SystemCraft</span><span>{plain(meta.module.title)}</span></div>
+      <div style={{ ...row, justifyContent: 'space-between', fontSize: 30 }}><span>One More Nine</span><span>{plain(meta.module.title)}</span></div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', fontSize: plain(title).length > 34 ? 64 : 82, lineHeight: 1.1 }}>{plain(title)}</div>
         <div style={{ display: 'flex', marginTop: 24, fontSize: 32, lineHeight: 1.4, color: '#1d1b18' }}>{text.length > 150 ? `${text.slice(0, 149).trimEnd()}…` : text}</div>

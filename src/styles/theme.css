@@ -1,4 +1,4 @@
-/* The SystemCraft look: flat bright colours, black lines and hard shadows. This file loads last. */
+/* The One More Nine look: flat bright colours, black lines and hard shadows. This file loads last. */
 :root{--black:#000;--sun:#ffd84a;--sky:#a8d8ff;--hot:#ff6a4d;--rose:#ff9dc4;--new:#5fe39a;--alarm:#ff8d7e;--lift:5px 5px 0 var(--black);--lift-s:3px 3px 0 var(--black);--bw:2.5px;
 --paper:#fff4d9;--paper-2:#fff;--sheet:#fff4d9;--card:#fff;--card-2:#fff9ea;--line:#d8c9a0;--line-soft:#eadfc0;--line-strong:#000;--edge:#000;--ink:#000;--ink-2:#1d1b18;--muted:#5a5140;--muted-2:#5a5140;
 --green:var(--sun);--green-2:#5fe39a;--green-3:#2fbd70;--green-tile:#c9f7db;--green-tile-line:#000;--violet:#ffcfe3;--violet-tile:#ffe3ee;--violet-tile-line:#000;--orange:#ffb18f;--mint:var(--sky);--rust:#b83a1e;--rust-2:#b83a1e;

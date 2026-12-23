@@ -1,4 +1,4 @@
-// Automated integrity, pacing, and link audit for SystemCraft.
+// Automated integrity, pacing, and link audit for One More Nine.
 // Run: node scripts/audit-curriculum.mjs
 
 import fs from 'node:fs';
@@ -533,7 +533,7 @@ const avgSteps = nLessons ? totalSteps / nLessons : 0;
 const avgWords = nLessons ? totalWords / nLessons : 0;
 if (avgSteps < 11.5) warn(`Average steps/lesson is ${avgSteps.toFixed(2)} (target ~12.0)`);
 
-console.log('=== SYSTEMCRAFT CURRICULUM AUDIT ===');
+console.log('=== ONE MORE NINE CURRICULUM AUDIT ===');
 console.log(`Tracks:   ${Object.keys(TRACK_LABELS).length}`);
 console.log(`Modules:  ${SYLLABUS_MODULES.length}`);
 console.log(`Lessons:  ${nLessons}`);

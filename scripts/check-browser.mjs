@@ -95,7 +95,7 @@ const tests = {
     assert.deepEqual(await saved(page, 'done'), ['cap']);
     const file = page.waitForEvent('download');
     await page.click('#menu-btn'); await page.click('.progress__head'); await page.click('#save-progress');
-    assert.equal((await file).suggestedFilename(), 'systemcraft-progress.json');
+    assert.equal((await file).suggestedFilename(), 'one-more-nine-progress.json');
   },
   async 'hard words show their meaning'(page) {
     await page.goto(`${base}/latency-throughput/1`); await ready(page);

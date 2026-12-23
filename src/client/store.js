@@ -15,12 +15,13 @@ const backup = { done: strings, mockDone: strings, practice: isObject, seen: isO
   built: strings, mockScores: isObject, last: (v) => isObject(v) && /^[\w-]+$/.test(v.lessonId) && Number.isInteger(v.step),
   notes: (v) => isObject(v) && Object.entries(v).every(([key, n]) => /^[\w-]+\/\d+$/.test(key) && typeof n?.text === 'string' && Number.isFinite(n.at)) };
 
+// The id "systemcraft" is the old site name. It stays, so that old progress files still open.
 export const exportProgress = () => JSON.stringify({ app: 'systemcraft', version: 1, data: Object.fromEntries(Object.keys(backup).map((k) => [k, store.get(k, null)]).filter(([, v]) => v !== null)) }, null, 2);
 
 // Adds the file to the saved progress. It does not remove progress that is already here. Throws when the file is not valid.
 export function importProgress(text) {
   const file = JSON.parse(text);
-  if (file?.app !== 'systemcraft' || !isObject(file.data)) throw new Error('This is not a SystemCraft progress file.');
+  if (file?.app !== 'systemcraft' || !isObject(file.data)) throw new Error('This is not a One More Nine progress file.');
   const entries = Object.entries(file.data).filter(([key]) => Object.hasOwn(backup, key));
   // A note can have code in it. The page shows notes as plain text.
   if (/<[a-z!/]/i.test(JSON.stringify(entries.filter(([key]) => key !== 'notes')))) throw new Error('The file has HTML in it.');
