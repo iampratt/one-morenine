@@ -504,21 +504,12 @@ function toast(text, name = 'sparkles') {
 async function openSearch() {
   if (!search) {
     const get = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
-    let list = [];
-    search = Promise.all([import('../lib/search.js'), get('/data/search')]).then(([{ createSearch }, names]) => {
-      list = names;
-      return createSearch({
-        getState: () => ({ lessonId: state.lesson?.id, step: state.step, done: state.done, recent: state.recent }),
-        lessons: () => list.map((lesson) => ({ meta: lessonMeta(lesson.id), lesson })),
-        onPick: (path) => go(path),
-      });
-    });
+    search = Promise.all([import('../lib/search.js'), get('/data/lessons')]).then(([{ createSearch }, start]) => createSearch({
+      start, find: (q) => get(`/api/search?q=${encodeURIComponent(q.slice(0, 80))}`),
+      getState: () => ({ lessonId: state.lesson?.id, step: state.step, done: state.done, recent: state.recent }),
+      onPick: (path) => go(path),
+    }));
     search.catch(() => { search = null; });
-    // The long texts load after the names. Without them, the search still finds titles and names.
-    Promise.all([search, get('/data/search-rest')]).then(([box, rest]) => {
-      list = list.map((lesson, i) => ({ ...lesson, steps: lesson.steps.map((s, n) => ({ ...s, ...rest[i][n] })) }));
-      box.refresh();
-    }).catch(() => {});
   }
   try { (await search).open(); } catch { toast('Search did not load. Check your connection.', 'alert'); }
 }

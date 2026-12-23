@@ -17,7 +17,7 @@ export async function startOffline() {
 // Each file goes through the service worker, and the worker keeps a copy.
 export async function saveCourse(onPart) {
   if (!workers?.controller) throw new Error('This browser cannot save the course. Reload the page and try again.');
-  const paths = [...allLessons.map((l) => `/data/${l.id}/1`), '/data/search', '/data/search-rest', '/data/practice', '/data/build', '/data/start', '/data/blueprints', '/data/cheatsheets', '/data/interview'], { length } = paths;
+  const paths = [...allLessons.map((l) => `/data/${l.id}/1`), '/data/lessons', '/data/glossary', '/data/practice', '/data/build', '/data/start', '/data/blueprints', '/data/cheatsheets', '/data/interview'], { length } = paths;
   let done = 0;
   const work = async () => {
     for (let path = paths.shift(); path; path = paths.shift()) {

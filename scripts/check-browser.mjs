@@ -76,7 +76,11 @@ const tests = {
     await page.click('.nav [data-nav=cheatsheets]'); await page.waitForSelector('.window[data-section=cheatsheets]');
     await page.click('.nav [data-nav=interview]'); await page.waitForSelector('.window[data-section=interview]');
     await page.click('.nav [data-nav=learn]'); await page.waitForURL('**/caching/3'); await ready(page);
-    await page.keyboard.press('Control+k'); await page.fill('.sx__input', 'raft'); await page.waitForTimeout(250); await page.keyboard.press('Enter');
+    await page.keyboard.press('Control+k'); await page.waitForSelector('.sx__item'); assert.equal(await page.locator('.sx__item').count() >= 129, true, 'the lesson list shows before the first letter');
+    await page.fill('.sx__input', 'zzzzqq'); await page.waitForSelector('.sx__empty-title');
+    await page.click('.sx__chips button'); await page.waitForSelector('.sx__item mark');
+    for (const path of ['/data/search', '/data/search-rest']) assert.equal((await page.request.get(base + path)).status(), 404, `${path} does not give the full course`);
+    await page.fill('.sx__input', 'raft'); await page.keyboard.press('Enter'); // Enter before the answer waits for the answer.
     await page.waitForFunction(() => !location.pathname.startsWith('/caching')); await ready(page);
   },
   async 'a lesson is complete only after all steps and the right answer'(page) {
@@ -211,6 +215,7 @@ const tests = {
     assert.equal(new URL(page.url()).pathname, '/sharding/2');
     assert.match(await page.title(), /Sharding/i);
     await page.keyboard.press('ArrowRight'); await page.waitForURL('**/sharding/3');
+    await page.keyboard.press('Control+k'); await page.waitForSelector('.sx__item'); await page.fill('.sx__input', 'raft'); await page.waitForSelector('.sx__empty-title');
     await context.setOffline(false);
   },
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
