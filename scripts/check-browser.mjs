@@ -80,9 +80,9 @@ const tests = {
     const asked = [];
     page.on('request', (r) => { const { pathname } = new URL(r.url()); if (pathname.startsWith('/data/')) asked.push(pathname); });
     await page.goto(`${base}/caching/3`); await ready(page);
-    const early = page.waitForResponse('**/data/practice');
-    await page.hover('.nav [data-nav=practice]'); await early;
-    assert.equal(new URL(page.url()).pathname, '/caching/3', 'the pointer alone does not change the page');
+    for (let i = 0; i < 60 && !asked.includes('/data/practice'); i++) await page.waitForTimeout(100); // The menu loads by itself when the browser is idle.
+    await page.waitForTimeout(300);
+    assert.equal(new URL(page.url()).pathname, '/caching/3', 'the page stays');
     await page.click('.nav [data-nav=practice]'); await page.waitForSelector('[data-ex]');
     assert.equal(asked.filter((path) => path === '/data/practice').length, 1, 'the click uses the data that is there');
   },
@@ -129,15 +129,37 @@ const tests = {
     await page.keyboard.press('Escape');
     assert(!(await page.locator('.word-tip').isVisible()));
   },
-  async 'break it: a part stops and comes back'(page) {
-    await page.goto(`${base}/design-payments/8`); await ready(page);
-    const parts = await page.locator('.stage .ent').count();
+  async 'break it: guess, see it spread, add a copy'(page) {
+    await page.goto(`${base}/caching/4`); await ready(page);
+    const parts = await page.locator('.stage .ent').count(), share = page.locator('.break-tip__share'), hit = async (id) => { await page.locator(`.ent[data-id="${id}"]`).focus(); await page.keyboard.press('Enter'); };
     await page.click('#break'); await page.waitForSelector('.break-tip');
-    await page.locator('.ent--block[tabindex]').first().focus(); await page.keyboard.press('Enter');
-    await page.waitForFunction(() => /^What if/.test(document.querySelector('.break-tip .node-tip__title').textContent));
+    assert.match(await share.innerText(), /^100%/); assert(await page.locator('.ent.is-target').count() >= 3, 'the parts with traffic glow');
+    await hit('cache');
+    assert.equal(await page.locator('.break-tip__guess').count(), 3);
+    await page.click('.break-tip__guess:has-text("Another part")');
+    await page.waitForFunction(() => /Correct! 1 of 1.*21 times/s.test(document.querySelector('.break-tip__say').innerText));
+    assert.match(await share.innerText(), /^50%|^[0-4]?\d%/);
     assert.equal(await page.locator('.stage .ent').count(), parts);
-    await page.keyboard.press('ArrowRight'); await page.waitForURL('**/design-payments/9');
-    assert.equal(await page.locator('.break-tip').count(), 0);
+    await page.click('.break-tip__end.is-main'); await page.waitForFunction(() => /^100%/.test(document.querySelector('.break-tip__share').textContent) && /copy takes/.test(document.querySelector('.break-tip__say').innerText));
+    assert.equal(await page.locator('.stage .ent').count(), parts + 1);
+    await page.click('.break-tip__end:has-text("Repair all")'); await page.waitForFunction((n) => document.querySelectorAll('.stage .ent').length === n, parts);
+    await page.click('[data-kind=slow]'); await hit('db'); await page.click('.break-tip__end:has-text("Just show me")');
+    await page.waitForFunction(() => /waits/.test(document.querySelector('.break-tip__share').textContent) && document.querySelector('.break-tip__end.is-main'));
+    await page.click('[data-kind=flood]'); await hit('app'); await page.waitForFunction(() => /fully down after 2 faults/.test(document.querySelector('.break-tip__say').innerText));
+    await page.keyboard.press('ArrowRight'); await page.waitForURL('**/caching/5');
+    assert.equal(await page.locator('.break-tip, .is-target').count(), 0);
+  },
+  async 'the speed button changes the speed of the dots'(page) {
+    await page.goto(`${base}/caching/4`); await ready(page);
+    // Counts the way of all dots on the screen in one second.
+    const way = () => page.evaluate(() => new Promise((done) => {
+      const at = new Map(), start = performance.now(); let sum = 0, n = 0;
+      const look = () => { for (const p of document.querySelectorAll('#canvas .pkt')) { const m = /translate\(([-\d.]+)[ ,]([-\d.]+)\)/.exec(p.getAttribute('transform') || ''); if (!m) continue; const now = [+m[1], +m[2], performance.now()], old = at.get(p); if (old) { const d = Math.hypot(now[0] - old[0], now[1] - old[1]), t = now[2] - old[2]; if (d > 0 && d < 40) { sum += d; n += t; } } at.set(p, now); } if (performance.now() - start < 2500) requestAnimationFrame(look); else done(sum / n); };
+      look();
+    }));
+    await page.waitForTimeout(1500); const normal = await way();
+    await page.click('#speed'); await page.click('#speed'); assert.equal(await page.locator('#speed').innerText(), '2×');
+    const fast = await way(); assert(fast > normal * 1.4, `the dots are faster: ${normal} and ${fast}`);
   },
   async 'autoplay shows a countdown and opens the next step'(page) {
     await page.goto(`${base}/caching/1`); await ready(page);

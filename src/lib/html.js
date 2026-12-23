@@ -45,8 +45,8 @@ const stageHtml = (parts) => `<section class="card stage">
           <div class="stage__tools">
             <button class="tool tool--fit" id="fit" title="Back to the whole diagram (0)" hidden>${icon(`zoomOut`, { size: 15, stroke: 2 })}<span>Fit</span></button>
             <button class="tool tool--watch" id="watch" title="Autoplay: go to the next step by itself (P)">${icon(`play`, { size: 14, stroke: 2.2 })}<span>Autoplay</span></button>
-            <button class="tool tool--speed" id="speed" title="Playback speed ([ / ])"><span>1×</span></button>
-            <button class="tool tool--break" id="break" aria-pressed="false" title="Break it: stop a part and see what happens (B)">${icon(`zap`, { size: 14, stroke: 2.2 })}<span>Break it</span></button>
+            <button class="tool tool--speed" id="speed" title="Speed of the dots and of Autoplay ([ / ])"><span>1×</span></button>
+            <button class="tool tool--break" id="break" aria-pressed="false" title="Break it: stop, slow or flood a part and see how far the damage goes (B)">${icon(`zap`, { size: 14, stroke: 2.2 })}<span>Break it</span></button>
             <button class="tool" id="replay" title="Replay this step (R)">${icon(`replay`, { size: 15, stroke: 2 })}<span>Replay</span></button>
             <button class="tool" id="pause" title="Pause traffic (Space)">${icon(`pause`, { size: 15, stroke: 2 })}<span>Pause</span></button>
             <button class="tool tool--expand" id="expand" title="Full screen (F)" aria-label="Show the diagram full screen">${icon(`expand`, { size: 15, stroke: 2 })}</button>

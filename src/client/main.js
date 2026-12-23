@@ -91,6 +91,18 @@ function pathOf(el) {
   const last = store.get('last', null);
   return last && known(migrate(last.lessonId)) ? `/${migrate(last.lessonId)}/${(last.step | 0) + 1}` : `/${allLessons[0].id}/1`;
 }
+// Gets the pages of the links that the reader can see: first the menu, then the text. The next click is then immediate.
+let linksTimer;
+function warmLinks() {
+  clearTimeout(linksTimer);
+  if (navigator.connection?.saveData) return;
+  linksTimer = setTimeout(() => whenIdle(async () => {
+    const seen = (el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+    const isReady = (path) => { const at = parse(path); return path === location.pathname || (at.view === 'learn' ? lessonData.has(at.id) || pages.has(`/${at.id}/1`) : pages.has(path)); };
+    const paths = new Set([...document.querySelectorAll('.nav a[href], .window a[href]')].filter(seen).map(pathOf).filter((path) => path && !isReady(path)));
+    for (const path of [...paths].slice(0, 12)) await warm(path).catch(() => {});
+  }), 600);
+}
 let current = null, borrowed = null;
 async function route(first = null) {
   const turn = ++state.busy, at = parse(), byWatch = state.byWatch;
@@ -113,6 +125,7 @@ async function route(first = null) {
       addRefs(data.refs);
       showView(view, at, data, !!first);
     }
+    warmLinks();
   } catch (error) {
     if (turn !== state.busy) return;
     console.error(error);
@@ -464,6 +477,7 @@ function setDrawer(open) {
 function setFull(full) {
   stageBox.classList.toggle('is-full', full);
   root.classList.toggle('has-full', full);
+  breaker.place();
   const button = stageBox.querySelector('#expand');
   button.innerHTML = icon(full ? 'collapse' : 'expand', { size: 15, stroke: 2 });
   button.title = full ? 'Exit full screen (F)' : 'Full screen (F)';
@@ -582,6 +596,7 @@ function wire() {
     if (path) warmTimer = setTimeout(() => warm(path).catch(() => {}), e.pointerType === 'mouse' ? 80 : 0);
   }, { passive: true });
   addEventListener('popstate', () => route());
+  addEventListener('scroll', warmLinks, { passive: true, capture: true });
   const tool = (sel) => stageBox.querySelector(sel);
   tool('#watch').onclick = toggleWatch;
   tool('#speed').onclick = () => watch.cycleSpeed(1);
@@ -696,6 +711,7 @@ export function start() {
       if (playing && !button.dataset.on) toast('Autoplay is on. The next step opens by itself.', 'play');
       if (playing) button.dataset.on = 1; else delete button.dataset.on;
       stageBox.querySelector('#speed span').textContent = `${speed}×`;
+      stage.pace = speed; // The dots also move at this speed.
     },
   });
   coachContext = { stopWatch: () => watch.stop() };

@@ -8,6 +8,29 @@
 .window[data-section] .tool--break{display:none}
 #replay span,#pause span{display:none}
 .is-breaking .ent[data-id]:not(.ent--zone,.ent--panel,.ent--ring){cursor:crosshair}
+.is-breaking .ent.is-target{filter:drop-shadow(0 0 5px var(--hot))}
+.is-breaking .ent.is-target:hover{filter:drop-shadow(0 0 3px var(--hot)) drop-shadow(0 0 9px var(--hot))}
+.is-breaking .ent.is-faulty{filter:none}
+.ent.is-hit{animation:.55s linear ent-hit}
+@keyframes ent-hit{0%,100%{transform:none}15%{transform:translate(-6px,2px)}30%{transform:translate(6px,-2px)}45%{transform:translate(-4px,1px)}60%{transform:translate(4px,-1px)}80%{transform:translate(-2px,0)}}
+.break-tip{width:min(350px,calc(100% - 28px))}
+.break-tip__kinds,.break-tip__acts{display:flex;flex-wrap:wrap;gap:6px}
+.break-tip__acts{margin-top:10px}
+.break-tip__kind,.break-tip__end,.break-tip__guess{min-height:32px;padding:5px 11px;border:2.5px solid var(--stroke);border-radius:8px;font-weight:700;font-size:12.5px;background:var(--card);color:var(--ink)}
+.break-tip__kind{flex:1}
+.break-tip__kind[aria-pressed=true]{background:var(--alarm);color:#000}
+.break-tip__guess{width:100%;text-align:start}
+.break-tip__guess:hover,.break-tip__end:hover{background:var(--sun);color:#000}
+.break-tip__end.is-main{background:var(--new);color:#000}
+.break-tip__share{margin:10px 0 5px;font-weight:800;font-size:13.5px}
+.break-tip__bar{display:flex;height:14px;border:2.5px solid var(--stroke);border-radius:7px;overflow:hidden;background:var(--card)}
+.break-tip__bar i{flex:0 1 0;min-width:0;transition:flex-grow .6s cubic-bezier(.2,.7,.2,1)}
+.break-tip__bar .is-ok{background:var(--new)}.break-tip__bar .is-late{background:var(--sun)}.break-tip__bar .is-lost{background:var(--hot)}
+.break-tip.is-down .break-tip__share{color:var(--hot)}
+.break-tip__say{margin-top:9px}
 .break-tip .node-tip__body{margin-top:5px;font-size:12.5px}
 .break-tip__rule{padding-top:6px;border-top:1px solid var(--line-strong)}
-.break-tip__end{margin-top:9px;padding:5px 14px;border:1.3px solid var(--stroke-2);border-radius:8px;font-weight:700;font-size:12px}
+.rail:has(>.break-tip)>:not(.break-tip){display:none}
+.rail>.break-tip{position:static;width:auto;margin:0 5px 6px 0;padding:16px;overflow-y:auto;order:-1;scroll-margin:12px}
+.stage.is-full .break-tip{max-height:60%;overflow-y:auto}
+@media (prefers-reduced-motion:reduce){.break-tip__bar i{transition:none}}

@@ -854,7 +854,7 @@ export var Stage = class {
         this.anim = null, this.updateLinks(true), this.settle(e3);
       }
     }
-    this.blend && !this.anim && this.setCam(this.cam), this.paused || this.stepPackets(t2);
+    this.blend && !this.anim && this.setCam(this.cam), this.paused || this.stepPackets(t2 * (this.pace || 1));
   }
 };
 
