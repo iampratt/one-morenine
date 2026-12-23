@@ -15,6 +15,7 @@ import { QUEUE_NAMES } from '../content/queue-names.js';
 import { tellStories } from '../content/stories/index.js';
 import { LEGEND_NAMES } from '../content/legend-names.js';
 import { marker, glossary } from '../content/words.js';
+import { blockNotes } from '../content/block-notes/index.js';
 import { SOURCES } from '../content/sources.js';
 import { STARTS } from '../content/starts.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
@@ -84,6 +85,14 @@ for (const lesson of Object.values(lessons)) {
 }
 for (const { id, steps } of Object.values(lessons)) steps.forEach(({ scene }, i) => {
   for (const [key, q] of Object.entries(scene.entities)) if (q.tray) q.label ||= QUEUE_NAMES[`${id}/${i + 1}:${key}`] || QUEUE_NAMES[`${id}:${key}`];
+});
+
+// The text that shows when the reader clicks a part. { 1: text, 4: text } means that the part becomes a different thing at step 4.
+for (const { id, steps } of Object.values(lessons)) steps.forEach(({ scene }, i) => {
+  for (const [key, e] of Object.entries(scene.entities)) {
+    const note = blockNotes[id]?.[key];
+    if (note) e.inspect = typeof note === 'string' ? note : note[Object.keys(note).findLast((n) => n <= i + 1)];
+  }
 });
 
 // A scenario can name a lesson step ("caching/3") in place of a diagram.

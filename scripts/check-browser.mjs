@@ -73,7 +73,8 @@ const tests = {
     await page.reload(); await ready(page);
     assert.equal(await page.locator('.stage .ent').count(), same, 'fast steps leave the same parts as a new load');
     await page.locator('.ent[tabindex]').first().focus(); await page.keyboard.press('Enter');
-    await page.waitForSelector('.node-tip');
+    const card = await page.locator('.node-tip').innerText();
+    assert.match(card, /Gets from:|Sends to:/); assert(card.includes(await page.evaluate(() => { const { steps } = JSON.parse(document.querySelector('#page-data').textContent).lesson; return steps[7].scene.entities[document.querySelector('.ent[tabindex]').dataset.id].inspect; })), 'the card tells what the part is');
   },
   async 'a page loads before the click'(page) {
     const asked = [];

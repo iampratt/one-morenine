@@ -37,7 +37,6 @@
 .node-tip__head{display:flex;align-items:center;gap:9px}
 .node-tip__ico{width:26px;height:26px;border-radius:7px;border:1.2px solid var(--stroke-2);background:var(--paper-2);display:grid;place-items:center;flex:none}
 .node-tip__title{font-size:12.5px;font-weight:800;line-height:1.2}
-.node-tip__kind{font-size:11px;letter-spacing:.05em;color:var(--muted);font-weight:700}
 .node-tip__x{margin-inline-start:auto;width:22px;height:22px;border-radius:6px;font-size:16px;line-height:1;color:var(--muted)}
 .node-tip__x:hover{background:var(--paper-2);color:var(--ink)}
 .node-tip__body{margin-top:7px;font-size:11.5px;line-height:1.5;color:var(--ink-2)}

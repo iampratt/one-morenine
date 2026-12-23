@@ -1,4 +1,5 @@
 // Stage enhancements: Guided Auto-Play ("Watch"), playback speed, and click-to-inspect entity chip.
+import { linked, nameOf } from './breakage.js';
 
 const SPEEDS = [0.75, 1, 1.5, 2];
 
@@ -132,34 +133,16 @@ export function attachEntityInspector(stageHost, getScene, icons) {
     activeId = null;
   };
 
-  const describe = (id, ent) => {
-    const rawTitle = Array.isArray(ent.label) ? ent.label.join(' ') : ent.label || id;
-    const sub = ent.sub || '';
-    const inspect = ent.inspect || '';
-    const tagText = (ent.tags || []).map((t) => t.text).filter(Boolean).slice(0, 3);
-    const kindMap = {
-      block: 'Service / Component',
-      db: 'Data Store',
-      device: 'Client / Endpoint',
-      queue: 'Buffer / Queue',
-      crowd: 'Traffic / Users',
-      ghost: 'Planned / Replaced',
-    };
-    const fallbackNote =
-      ent.dead
-        ? 'Currently unreachable or stopped in this step.'
-        : ent.heat >= 0.7
-          ? 'Under heavy load or acting as the bottleneck here.'
-          : ent.cpu >= 0
-            ? `Running around ${Math.round(ent.cpu * 100)}% utilization in this step.`
-            : sub
-              ? `Role: ${sub}.`
-              : 'Active part of the system topology for this step.';
+  const describe = (id, ent, scene) => {
+    const { from, to } = linked(scene, id);
+    const state = ent.dead ? 'It is stopped or out of reach in this step.'
+      : ent.heat >= 0.7 ? 'It has too much load in this step.'
+        : ent.cpu >= 0 ? `It is about ${Math.round(ent.cpu * 100)}% busy in this step.` : '';
     return {
-      title: rawTitle,
-      kind: kindMap[ent.type] || 'Component',
-      note: inspect || fallbackNote,
-      tags: tagText,
+      title: [].concat(ent.label || ent.sub || nameOf(ent)).join(' '),
+      lines: [ent.inspect, state].filter(Boolean),
+      links: [['Gets from', from], ['Sends to', to]].filter(([, names]) => names),
+      tags: (ent.tags || []).map((t) => t.text).filter(Boolean).slice(0, 3),
       icon: icons(ent.glyph || (ent.type === 'db' ? 'database' : ent.type === 'device' ? 'smartphone' : ent.type === 'queue' ? 'inbox' : 'box')),
     };
   };
@@ -184,20 +167,18 @@ export function attachEntityInspector(stageHost, getScene, icons) {
     }
     close();
     activeId = id;
-    const info = describe(id, ent);
+    const info = describe(id, ent, sc);
     card = document.createElement('div');
     card.className = 'node-tip';
     card.setAttribute('role', 'status');
     card.innerHTML = `
       <div class="node-tip__head">
         <span class="node-tip__ico">${info.icon}</span>
-        <div>
-          <div class="node-tip__title">${esc(info.title)}</div>
-          <div class="node-tip__kind">${esc(info.kind)}</div>
-        </div>
+        <div class="node-tip__title">${esc(info.title)}</div>
         <button class="node-tip__x" type="button" aria-label="Dismiss">×</button>
       </div>
-      <p class="node-tip__body">${esc(info.note)}</p>
+      ${info.lines.map((t) => `<p class="node-tip__body">${esc(t)}</p>`).join('')}
+      ${info.links.map(([name, parts]) => `<p class="node-tip__body"><b>${name}:</b> ${esc(parts)}</p>`).join('')}
       ${info.tags.length ? `<div class="node-tip__tags">${info.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
     `;
     card.querySelector('.node-tip__x').onclick = () => { close(); target.focus?.({ preventScroll: true }); };

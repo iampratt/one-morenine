@@ -97,6 +97,11 @@ const BY_TYPE = { db: 'Reads and writes to it fail until it is back. With no cop
 export const ruleFor = (e) => (PEOPLE.includes(e.type) ? '' : RULES.find(([r]) => r.test(nameOf(e)))?.[1] || BY_TYPE[e.type] || '');
 
 const list = (scene, ids) => { const n = [...new Set(ids.map((id) => nameOf(scene.entities[id])))]; return n.length > 4 ? `${n.slice(0, 3).join(', ')} and ${n.length - 3} more` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]; };
+// The names of the parts that a part gets work from and sends work to.
+export function linked({ entities, links = {} }, id) {
+  const names = (mine, other) => list({ entities }, Object.values(links).filter((l) => l[mine] === id && canBreak(entities[l[other]]) && (entities[l[other]].label || NO_NAME[entities[l[other]].type])).map((l) => l[other]));
+  return { from: names('to', 'from'), to: names('from', 'to') };
+}
 export function explain(scene, id, r) {
   const say = [];
   if (r.quiet) say.push('No traffic goes through it in this step, so the other parts continue.');
