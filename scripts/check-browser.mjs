@@ -68,6 +68,7 @@ const tests = {
   },
   async 'views and search'(page) {
     await page.goto(`${base}/caching/3`); await ready(page);
+    await page.mouse.move(900, 600); await page.waitForFunction(() => document.querySelector('.logo').style.getPropertyValue('--look-y')); // The eye in the logo follows the pointer.
     await page.click('.nav [data-nav=practice]'); await page.click('[data-ex=s-caching]'); await page.waitForSelector('[data-opt]');
     assert.equal(await page.locator('[data-opt]').count(), 3);
     for (const o of await page.locator('[data-opt]').all()) { await o.click(); await page.waitForTimeout(150); }

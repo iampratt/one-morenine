@@ -567,6 +567,13 @@ function wire() {
   one('#theme-btn').onclick = changeTheme;
   one('#menu-btn').onclick = () => setDrawer(true);
   one('#drawer-close').onclick = one('#drawer-backdrop').onclick = () => setDrawer(false);
+  // The eye in the logo looks at the pointer.
+  const logo = one('.logo');
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = logo.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 3, far = Math.max(40, Math.hypot(x, y));
+    logo.style.setProperty('--look-x', `${((x / far) * 2.6 - 2).toFixed(1)}px`); logo.style.setProperty('--look-y', `${((y / far) * 2.6 + 2).toFixed(1)}px`);
+  }, { passive: true });
   one('#search-open').onclick = openSearch;
   one('#save-progress').onclick = () => {
     const a = document.createElement('a');
