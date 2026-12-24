@@ -1804,4 +1804,5 @@ export default {
     }
   ],
   'design-hotel-booking': DESIGN_TIPS['design-hotel-booking'],
+  'design-feed-ads': DESIGN_TIPS['design-feed-ads'],
 };

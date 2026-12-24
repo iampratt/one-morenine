@@ -11,7 +11,7 @@ for (const x of all) {
   assert(x.ask && x.hard, `a text is missing: ${x.lesson}`);
 }
 assert.equal(new Set(all.map((x) => x.ask)).size, all.length, 'a question occurs two times');
-assert.equal(all.length, 37);
+assert.equal(all.length, 54);
 assert(allPaths().includes('/interview/questions'));
 const { html } = await pageData(['interview', 'questions']);
 for (const x of all) assert(html.includes(`href="/${x.lesson}/1"`), `no link to ${x.lesson}`);

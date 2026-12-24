@@ -8,6 +8,10 @@ export const QUESTIONS = [
     q('files', 'Design a store for billions of photos.', 'The photo and its details live in different places, and an upload can stop halfway.'),
     q('design-key-value-store', 'Design a key-value store that accepts writes when servers fail.', 'Copies can disagree. You must find the old copy and repair it.'),
     q('design-team-wiki', 'Design a wiki with pages that a team writes together.', 'Two people save the same page, and secret pages must not appear in search.'),
+    q('design-file-swarm', 'Design BitTorrent.', 'The only computer with the last piece can leave.'),
+    q('design-url-shortener', 'Design Pastebin.', 'A private text needs a link that nobody can guess, and an end.', 'mock-pastebin'),
+    q('big-o-data-structures', 'Sort a file that is much larger than the memory.', 'The disk is the limit, so you must read and write it as few times as possible.', 'mock-large-sort'),
+    q('cdc-pipelines', 'Move a large database to the cloud.', 'People buy during the copy, and you need a way back.', 'mock-cloud-move'),
   ] },
   { topic: 'Feeds and media', items: [
     q('design-news-feed', 'Design a timeline of short posts from people you follow.', 'One star with millions of followers makes each post very expensive.', 'mock-news-feed'),
@@ -15,6 +19,9 @@ export const QUESTIONS = [
     q('design-instagram', 'Design an app to share photos with followers.', 'A small number of photos get most of the views.'),
     q('design-youtube', 'Design a video service for slow and fast networks.', 'One upload must become many sizes, and the player must change size without a stop.'),
     q('design-live-comments', 'Design live comments for a video with a million viewers.', 'One comment becomes a million messages. Nobody can read them all.'),
+    q('design-stream-limit', 'Allow a family to watch on two screens at the same time.', 'A TV without power never says goodbye.'),
+    q('design-feed-ads', 'Design ads between the posts of a feed.', 'A slow ad must not stop the feed, and a small budget must last all day.'),
+    q('caching', 'Design a weather app for ten million people.', 'In a storm, all people ask at the same time.', 'mock-weather'),
   ] },
   { topic: 'Messages and alerts', items: [
     q('design-chat', 'Design a chat app for two people and for groups.', 'A message must arrive once and in order, also when the phone was off.', 'mock-chat'),
@@ -30,12 +37,17 @@ export const QUESTIONS = [
     q('design-live-counters', 'Design a like button for a very popular post.', 'Thousands of likes want to change the same number in the same second.'),
     q('design-live-counters', 'Show how many people watch a live stream at this moment.', 'A phone that loses its signal never says goodbye.'),
     q('design-live-counters', 'Count the different visitors of a page with very little memory.', 'A list of all visitors is too large, so you accept a small error.'),
+    q('design-web-analytics', 'Design a service that counts the visitors of websites.', 'Visitors of two hours cannot be added, and robots look like people.'),
+    q('batch-stream', 'Count six million burgers a day in 40,000 restaurants.', 'A till without a network sends its sales hours later, maybe twice.', 'mock-burger-count'),
+    q('data-modeling', 'Show only the parts that fit a car.', 'The model name is not enough, and the data from suppliers has faults.', 'mock-parts-fit'),
   ] },
   { topic: 'Bookings and money', items: [
     q('design-hotel-booking', 'Design a hotel booking site.', 'A stay is many nights, and the last room must be sold one time only.', 'mock-ticketing'),
     q('design-calendar', 'Design a calendar with meetings that repeat.', 'The clock change moves a meeting that you saved in the wrong way.'),
     q('design-calendar', 'Find a time when ten people are all free.', 'You must join many busy blocks, and two people can book at the same moment.'),
     q('design-payments', 'Design a service that takes card payments.', 'A timeout does not tell you if the customer has paid.', 'mock-payments'),
+    q('design-payments', 'Design an API that sends money to other banks.', 'No answer from the other bank does not mean that it failed.', 'mock-wire-transfer'),
+    q('design-online-auction', 'Design a marketplace for used things.', 'Each item exists once, and the search still shows it after the sale.', 'mock-marketplace'),
   ] },
   { topic: 'Maps and rides', items: [
     q('design-uber', 'Design the part of a ride app that finds a driver.', 'Drivers move all the time, and one driver must not get two riders.', 'mock-uber'),
@@ -52,5 +64,12 @@ export const QUESTIONS = [
     q('authentication', 'Design the login of an app.', 'A stolen password list must not open your accounts.'),
     q('design-server-metrics', 'Collect metrics from thousands of servers.', 'The collector must know which servers exist.', 'mock-observability'),
     q('design-cluster-health', 'Find out which servers in a large group are dead.', 'A slow server and a dead server look the same.'),
+    q('design-on-call', 'Design the system that calls an engineer at night.', 'The alert system can die too, and then it is silent.'),
+    q('design-ab-tests', 'Design a platform for A/B tests.', 'People are missing from one group, and the wrong version wins.'),
+    q('design-database-control-plane', 'Design a service that creates and looks after databases.', 'A worker can die after it made the server and before it wrote that down.'),
+  ] },
+  { topic: 'Code design', items: [
+    q('lld-solid', 'Write a small dependency injection framework.', 'Two types can need each other, and you must find that at the start.', 'mock-di-container'),
+    q('files', 'Write a downloader that continues after a stop.', 'The server can send the full file when you asked for a part.', 'mock-file-downloader'),
   ] },
 ];

@@ -25,6 +25,13 @@ import gossip from './gossip-merkle.js';
 import eventSourcing from './cqrs-event-sourcing.js';
 import recovery from './disaster-recovery.js';
 import runPlaces from './vm-container-serverless.js';
+import abTests from './ab-tests.js';
+import webAnalytics from './web-analytics.js';
+import streamLimit from './stream-limit.js';
+import onCall from './on-call.js';
+import feedAds from './feed-ads.js';
+import fileSwarm from './file-swarm.js';
+import controlPlane from './database-control-plane.js';
 
 const all = {
   'design-hotel-booking': hotel,
@@ -41,6 +48,13 @@ const all = {
   'design-team-wiki': wiki,
   'design-surge-pricing': surge,
   'design-trip-tracking': trip,
+  'design-ab-tests': abTests,
+  'design-web-analytics': webAnalytics,
+  'design-stream-limit': streamLimit,
+  'design-on-call': onCall,
+  'design-feed-ads': feedAds,
+  'design-file-swarm': fileSwarm,
+  'design-database-control-plane': controlPlane,
   'net-layers': netLayers,
   'net-local-network': netLocal,
   'net-http-basics': httpBasics,

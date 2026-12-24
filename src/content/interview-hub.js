@@ -1,5 +1,7 @@
 // Curated Interview Prep hub data: role tracks, 20 phased mocks, level rubrics, red flags, and behavioral prompts.
 
+import { MORE_MOCKS } from './mocks-more.js';
+
 export const ROLE_TRACKS = [
   {
     id: 'short-path',
@@ -1877,6 +1879,7 @@ export const MOCK_PROMPTS = [
       },
     ],
   },
+  ...MORE_MOCKS,
 ];
 
 export const LEVEL_RUBRICS = [

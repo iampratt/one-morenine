@@ -227,10 +227,10 @@ const tests = {
   async 'interview questions: filters'(page) {
     await page.goto(`${base}/interview/questions`); await page.waitForSelector('html[data-ready]');
     const cards = page.locator('[data-level]:visible'), choose = (name) => page.getByRole('button', { name, exact: true }).click();
-    assert.equal(await cards.count(), 37);
-    await choose('Bookings and money'); assert.equal(await cards.count(), 4);
+    assert.equal(await cards.count(), 54);
+    await choose('Bookings and money'); assert.equal(await cards.count(), 6);
     await choose('Beginner'); assert.equal(await cards.count(), 0); assert(await page.locator('#iv-q-none').isVisible());
-    await choose('All topics'); await choose('All levels'); assert.equal(await cards.count(), 37);
+    await choose('All topics'); await choose('All levels'); assert.equal(await cards.count(), 54);
   },
   async 'timed interview: reload, score and save'(page) {
     const start = async () => { await page.waitForSelector('html[data-ready] #iv-start'); await page.click('#iv-start'); };

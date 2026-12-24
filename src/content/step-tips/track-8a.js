@@ -14,6 +14,12 @@ export default {
   'design-team-wiki': DESIGN_TIPS['design-team-wiki'],
   'design-surge-pricing': DESIGN_TIPS['design-surge-pricing'],
   'design-trip-tracking': DESIGN_TIPS['design-trip-tracking'],
+  'design-on-call': DESIGN_TIPS['design-on-call'],
+  'design-database-control-plane': DESIGN_TIPS['design-database-control-plane'],
+  'design-web-analytics': DESIGN_TIPS['design-web-analytics'],
+  'design-ab-tests': DESIGN_TIPS['design-ab-tests'],
+  'design-stream-limit': DESIGN_TIPS['design-stream-limit'],
+  'design-file-swarm': DESIGN_TIPS['design-file-swarm'],
   'design-url-shortener': [
     {
       s: 'The brief',
