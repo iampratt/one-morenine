@@ -1,6 +1,7 @@
 import a from './scenarios/a.js';
 import b from './scenarios/b.js';
 import c from './scenarios/c.js';
+import { DESIGN_SCENARIOS } from './designs/index.js';
 import { metrics } from '../lib/metrics.js';
 import { lessonMeta } from '../lib/course.js';
 
@@ -9,7 +10,7 @@ import { lessonMeta } from '../lib/course.js';
 // The steps name the diagrams of the lesson. The numbers come from the same steps.
 const titles = { best: 'That’s the fix', ok: 'It helps, but not enough', bad: 'This does not solve it' };
 
-export const scenarios = (lessons) => [a, b, c].flatMap((part) => part.trim().split('\n')).map((line) => {
+export const scenarios = (lessons) => [a, b, c, DESIGN_SCENARIOS].flatMap((part) => part.trim().split('\n')).map((line) => {
   const [id, title, brief, ask, start, best, bestStep, bestWhy, ok, okStep, okWhy, bad, badWhy, takeaway] = line.split(' | ');
   const lesson = lessons[id], at = (step) => lesson.steps[step - 1];
   const values = (step) => Object.fromEntries(lesson.metrics.map((key) => {

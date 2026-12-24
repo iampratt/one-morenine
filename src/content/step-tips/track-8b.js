@@ -1,3 +1,5 @@
+import { DESIGN_TIPS } from '../designs/index.js';
+
 export default {
   'design-payments': [
     {
@@ -1801,4 +1803,5 @@ export default {
       "why": "Communicates accuracy honestly."
     }
   ],
+  'design-hotel-booking': DESIGN_TIPS['design-hotel-booking'],
 };

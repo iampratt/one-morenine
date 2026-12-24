@@ -1,4 +1,6 @@
 // Two sources for each lesson: lesson | title | address | title | address. "npm run check:links" tests the addresses.
+import { DESIGN_SOURCES } from './designs/index.js';
+
 const rows = String.raw`
 request-lifecycle | MDN: How browsers work | https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work | High Performance Browser Networking | https://hpbn.co/
 latency-throughput | Google SRE: Monitoring distributed systems | https://sre.google/sre-book/monitoring-distributed-systems/ | The Tail at Scale | https://research.google/pubs/the-tail-at-scale/
@@ -140,4 +142,4 @@ design-job-scheduler | Google SRE: Distributed periodic scheduling | https://sre
 design-ad-clicks | Flink: Event time and watermarks | https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/ | Redis: Count-Min Sketch | https://redis.io/docs/latest/develop/data-types/probabilistic/count-min-sketch/
 `.trim().split('\n').map((row) => row.split(' | '));
 
-export const SOURCES = Object.fromEntries(rows.map(([id, t1, u1, t2, u2]) => [id, [[t1, u1], [t2, u2]]]));
+export const SOURCES = { ...Object.fromEntries(rows.map(([id, t1, u1, t2, u2]) => [id, [[t1, u1], [t2, u2]]])), ...DESIGN_SOURCES };

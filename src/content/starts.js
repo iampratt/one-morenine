@@ -1,4 +1,6 @@
 // What helps before a lesson: earlier lessons, and the words that the lesson needs with a plain meaning.
+import { DESIGN_STARTS } from './designs/index.js';
+
 export const STARTS = {
   'data-lakehouse': { after: ["batch-stream","cdc-pipelines"], words: [["Data lake","cheap file storage that holds raw data of every kind"],["Parquet","a file format that stores the values of each column together"],["Apache Iceberg","software that makes many files act like one database table"],["Snapshot","the exact state of a table at one moment"]] },
   'ai-agents': { after: ["context-engineering"], words: [["LLM","a large language model that reads and writes text"],["Tool","an action that your code runs when the model asks"],["Agent","a model that chooses its own next step in a loop"],["Workflow","model calls in an order that your code fixes"]] },
@@ -138,4 +140,5 @@ export const STARTS = {
   'slo-incidents': { after: ["observability"], words: [["Alert","an automatic message that something needs attention"],["On-call","the engineer who must answer alerts now"],["Outage","a time when the service does not work for users"],["Rollback","returning to the previous version"]] },
   'blameless-postmortems': { after: ["redundancy","slo-incidents"], words: [["Incident","an event that breaks or slows the service"],["Backup","a saved copy of data for later recovery"],["Postmortem","a written review after an incident"],["Production","the live system that real users use"]] },
   'cloud-finops': { after: ["caching","observability"], words: [["Unit cost","the cost of one unit of work, such as a request"],["Autoscaling","adding and removing machines as demand changes"],["Egress","data that leaves a zone or the cloud, often billed"],["Spot machine","cheap spare capacity that the cloud can take back"]] },
+  ...DESIGN_STARTS,
 };

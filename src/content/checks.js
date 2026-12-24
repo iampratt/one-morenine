@@ -1,4 +1,6 @@
 // Check questions for lessons that no quiz question points to: lesson | question | right answer | wrong | wrong | wrong | why
+import { DESIGN_CHECKS } from './designs/index.js';
+
 const rows = String.raw`
 request-lifecycle | A user opens a site for the first time. What must happen before the browser can send the HTTP request? | DNS lookup, then a TCP and TLS connection | The database must open a new session for this user | The server must send the CSS and image files first | The browser must check the page in its own cache only | The browser needs the address of the server and a secure connection before it can ask for the page.
 os-processes-threads | What do threads of one process share? | The heap and open files | The stack and the CPU registers | Nothing, each has its own address space | Only the program counter and the stack pointer | Threads share memory and files. Each has its own stack and registers.
@@ -46,4 +48,4 @@ design-job-scheduler | A worker sends an email and dies before it reports succes
 design-ad-clicks | 2 million ads; billing needs the right count per ad. How do you count? | Exact counters, then a batch recount from raw clicks | A Count-Min Sketch with a large grid | A heap of the top 100 ads only | The live stream totals, saved each minute, with no later recount | The counters fit in memory and money needs exact results. A sketch can overcount, and a heap drops most ads.
 `.trim().split('\n').map((row) => row.split(' | '));
 
-export const CHECKS = Object.fromEntries(rows.map(([id, q, right, a, b, c, why]) => [id, { q, options: [right, a, b, c], answer: 0, why }]));
+export const CHECKS = { ...Object.fromEntries(rows.map(([id, q, right, a, b, c, why]) => [id, { q, options: [right, a, b, c], answer: 0, why }])), ...DESIGN_CHECKS };

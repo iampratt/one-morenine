@@ -340,6 +340,7 @@ export const SYLLABUS_MODULES = [
     lessons: [
       { id: 'design-payments', title: 'Design a Payment System & Ledger' },
       { id: 'design-ticket-booking', title: 'Design Flash-Sale Ticketing' },
+      { id: 'design-hotel-booking', title: 'Design a Hotel Booking System' },
       { id: 'design-job-scheduler', title: 'Design a Job Scheduler' },
       { id: 'design-fraud-detection', title: 'Design Real-Time Fraud Detection' },
       { id: 'design-ad-clicks', title: 'Design an Ad Click Counter' },

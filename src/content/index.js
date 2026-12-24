@@ -18,6 +18,7 @@ import { CAPSTONES_LESSONS } from './module-capstones.js';
 import { AI_ERA_LESSONS } from './module-ai-era.js';
 import { ADDITIONS_A_LESSONS } from './module-additions-a.js';
 import { ADDITIONS_B_LESSONS } from './module-additions-b.js';
+import { DESIGN_LESSONS } from './designs/index.js';
 import { EXTRA_METRICS } from './metrics.js';
 
 import { SYLLABUS_MODULES, TRACK_LABELS, LESSON_ID_MIGRATIONS } from './syllabus.js';
@@ -47,6 +48,7 @@ export const EXTRA_LESSONS = {
   ...AI_ERA_LESSONS,
   ...ADDITIONS_A_LESSONS,
   ...ADDITIONS_B_LESSONS,
+  ...DESIGN_LESSONS,
 };
 
 export { EXTRA_METRICS };
