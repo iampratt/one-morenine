@@ -71,7 +71,8 @@ export function show(ctx) {
     <section class="ld-ways"><h2 data-fall>Reading is the easy part.</h2><div>${WAYS.map(([href, title, text, ground], i) => `<a href="${href}" style="--ground:${ground}" data-fall>${ART[i]}<b>${title}</b><span>${text}</span></a>`).join('')}</div></section>
     <section class="ld-wall"><h2 data-fall>All ${allLessons.length} lessons. Start on any block.</h2>
       ${courseModules.map((m, i) => `<div class="ld-wall__row" style="--key:${KEYS[i % KEYS.length]}" data-fall><h3>${m.title}</h3><div>${m.lessons.map((l) => `<a href="/${l.id}/1">${l.title}</a>`).join('')}</div></div>`).join('')}</section>
-    <section class="ld-end"><h2 data-fall aria-label="Go break something." id="ld-last">${letters('Go break something.')}</h2><a class="ld-btn" href="/${at.lesson.id}/${at.step + 1}" data-fall>${at.fresh ? 'Start lesson 1' : 'Continue the course'}${icon('arrowRight', { size: 20, stroke: 2.6 })}</a></section>
+    <section class="ld-end"><h2 data-fall aria-label="Go break something." id="ld-last">${letters('Go break something.')}</h2><a class="ld-btn" href="/${at.lesson.id}/${at.step + 1}" data-fall>${at.fresh ? 'Start lesson 1' : 'Continue the course'}${icon('arrowRight', { size: 20, stroke: 2.6 })}</a>
+      <p class="ld-by" role="img" aria-label="Created by Pratyush Srivastava" data-fall><span>Created by</span> ${letters('Pratyush Srivastava')}</p></section>
     <div class="ld-down" id="ld-down" role="status" hidden></div>
   </div>`;
   const stage = ctx.borrowStage(env.one('#bp-stage'), { replay() {} });
@@ -98,8 +99,8 @@ export function show(ctx) {
   };
   stops.push(() => { audio?.close(); audio = null; });
 
-  // Each letter of the last line falls when the pointer or a finger touches it, and then comes back.
-  const drop = (e) => { const i = e.target.closest('i'); if (i && !still()) { i.style.setProperty('--turn', `${Math.random() * 120 - 60}deg`); i.classList.add('is-hit'); } }, last = env.one('#ld-last');
+  // Each letter of the last line and of the name falls when the pointer or a finger touches it, and then comes back.
+  const drop = (e) => { const i = e.target.closest('.ld-word i'); if (i && !still()) { i.style.setProperty('--turn', `${Math.random() * 120 - 60}deg`); i.classList.add('is-hit'); } }, last = page.querySelector('.ld-end');
   last.addEventListener('pointerover', drop); last.addEventListener('pointerdown', drop);
   last.addEventListener('animationend', (e) => e.target.classList.remove('is-hit'));
   stops.push(field.stop, () => { delete stage.phoneView; delete stage.maxZoom; ctx.returnStage(); });

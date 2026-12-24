@@ -89,6 +89,7 @@ export const shellHtml = (view, parts) => `
         </div>
         <nav class="course" id="course" aria-label="Lessons">${courseHtml(parts.meta)}</nav>
         <section class="card progress" id="progress">${progressHtml()}</section>
+        <p class="made-by">Created by <b>Pratyush Srivastava</b></p>
       </aside>
       <div class="drawer-backdrop" id="drawer-backdrop"></div>
 

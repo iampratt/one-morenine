@@ -412,6 +412,10 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-theme=dark] .ld-wall a:hover{background:var(--key);color:#000;box-shadow:0 11px 0 color-mix(in oklab,var(--key) 45%,#000)}:root[data-theme=dark] .ld-wall a:active{box-shadow:0 0 0 #000}
 :root[data-theme=dark] .ld-end{border-top-color:#2b3563}
 :root[data-theme=dark] .ld-end .ld-word i{color:var(--lit);text-shadow:0 .025em 0 color-mix(in oklab,var(--lit) 45%,#000),0 .05em 0 color-mix(in oklab,var(--lit) 45%,#000)}
+.made-by{flex:none;margin:12px 0 0;padding-top:12px;border-top:var(--bw) solid var(--stroke);font-size:14px}
+.ld-by{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px 18px;font-size:clamp(15px,2vw,24px);font-weight:800}
+.ld-by i{width:1.7em;margin-right:.2em;border:2.5px solid #000;border-radius:.3em;line-height:1.6em;background:var(--lit);box-shadow:0 .3em 0 color-mix(in oklab,var(--lit) 55%,#000),0 .3em 0 2.5px #000}.ld-by i:last-child{margin-right:0}
+.ld-by i,:root[data-theme=dark] .ld-end .ld-by i{color:#000;text-shadow:none}
 .ld-word i{--lit:#ffd84a}.ld-word i:nth-child(5n+2){--lit:#a8d8ff}.ld-word i:nth-child(5n+3){--lit:#ff9dc4}.ld-word i:nth-child(5n+4){--lit:#5fe39a}.ld-word i:nth-child(5n){--lit:#ff8d7e}
 :root[data-theme=dark] .ld-link{color:inherit}
 :root[data-theme=dark] .ld :is(a,button,input):focus-visible{outline-color:#fffaf0}

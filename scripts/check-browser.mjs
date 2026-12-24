@@ -278,6 +278,9 @@ const tests = {
       i.classList.remove('is-hit'); return seen;
     });
     assert.deepEqual(flash, [], 'a falling letter does not flash');
+    assert.equal(await page.locator('.ld-by').innerText().then((t) => t.replace(/\s+/g, '')), 'CreatedbyPratyushSrivastava');
+    await page.locator('.ld-by i').nth(3).hover(); await page.waitForSelector('.ld-by .is-hit');
+    assert.equal(await page.locator('#sidebar .made-by').textContent(), 'Created by Pratyush Srivastava');
     await page.click('.nav [data-nav=practice]'); await page.waitForSelector('[data-ex]');
     await page.goBack(); await page.waitForSelector('.ld-hero');
     const ground = () => page.evaluate(() => getComputedStyle(document.querySelector('.ld-hero')).backgroundColor), day = await ground();
