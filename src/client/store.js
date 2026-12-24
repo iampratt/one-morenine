@@ -34,11 +34,11 @@ export function importProgress(text) {
 
 // A link that holds the progress after the "#". The browser does not send that part to a server.
 const squeeze = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
-export async function progressLink(origin) {
+export async function progressLink(origin, path = '/progress') {
   const bytes = await squeeze(exportProgress(), new CompressionStream('deflate-raw'));
   let text = '';
   for (const b of bytes) text += String.fromCharCode(b);
-  return `${origin}/progress#move=${btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+  return `${origin}${path}#move=${btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
 export const readLink = async (code) => new TextDecoder().decode(await squeeze(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
 

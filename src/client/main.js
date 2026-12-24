@@ -561,14 +561,29 @@ async function copyLink() {
     toast('Link copied. Open it on your other device.', 'check');
   } catch { toast('This browser cannot copy the link. Use "Save to file" in the menu.', 'alert'); }
 }
+// The site moves to a new address when NEXT_PUBLIC_MOVE has both: "https://old.example https://new.example". A visit to the old address then takes the progress along.
+const [oldHome, newHome] = (process.env.NEXT_PUBLIC_MOVE || '').split(' ');
+const canMove = () => !!newHome && location.origin === oldHome && navigator.onLine && !location.hash.startsWith('#move=');
+async function moveHome() {
+  const link = await progressLink(newHome, location.pathname);
+  // shortcut: browsers cut very long addresses. A reader with more progress stays here and can use "Save to file".
+  if (link.length > 500000) return false;
+  location.replace(link);
+  return true;
+}
 async function takeLink() {
   const code = /^#move=([\w-]+)$/.exec(location.hash)?.[1];
   if (!code) return;
   history.replaceState(null, '', location.pathname);
+  // Only our old address may add progress without a question. The same progress comes in one time.
+  const moved = !!newHome && location.origin === newHome && document.referrer.startsWith(`${oldHome}/`);
+  if (moved && store.get('movedIn', '') === code) return;
   try {
     const text = await readLink(code);
-    if (!confirm('Add the progress and notes from this link to this device?')) return;
-    importProgress(text); readProgress(); await route(); toast('Progress added.', 'check');
+    if (!moved && !confirm('Add the progress and notes from this link to this device?')) return;
+    importProgress(text); readProgress(); await route();
+    if (moved) store.set('movedIn', code);
+    toast(moved ? 'This is our new address. Your progress is here too.' : 'Progress added.', 'check');
   } catch { toast('This progress link is not complete. Copy it again.', 'alert'); }
 }
 
@@ -680,6 +695,11 @@ function onKey(e) {
 export function start() {
   if (state.started) return;
   state.started = true;
+  // The move comes first: a started page writes the last place, and the progress would look new at each visit.
+  if (canMove()) return void moveHome().then((gone) => gone || startPage(), startPage);
+  startPage();
+}
+function startPage() {
   root.classList.add('is-starting');
   readProgress();
   page = one('#page');

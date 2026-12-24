@@ -12,6 +12,14 @@ npm run build && npm start
 
 The sitemap and the link previews need the public address. Vercel gives it. On another host, set `SITE_URL` at build time.
 
+To move the site to a new address, do these steps:
+
+1. Add the new address to the project on the host. Keep the old address, and do not redirect it there: the page itself takes the progress along.
+2. Set `NEXT_PUBLIC_MOVE="https://old.example https://new.example"` at build time and release.
+3. Open the old address with some progress. The new address must open with it.
+
+`node scripts/check-move.mjs` tests this move on this computer. Without the setting, nothing changes.
+
 The names of the parts are below the blocks. `node scripts/check-labels.mjs` finds names and labels that lie on other parts. To repair one, move the part in `SPREAD` or `MOVES` in `src/server/pages.js`.
 
 `node scripts/check-overlap.mjs <address>` looks for text on top of other text in each diagram. It uses a lot of memory.
@@ -30,4 +38,4 @@ The names of the parts are below the blocks. `node scripts/check-labels.mjs` fin
 The server sends full HTML with a still diagram. Then `src/client/main.js` starts the animation and changes pages without a reload.
 Progress is only in the browser (`localStorage`, keys `sdt:*`). A lesson is complete when all steps are read and the check question is answered.
 
-Each new design lesson is one file in `src/content/designs/`. Add it to `index.js` there, to `syllabus.js` and to a `step-tips` file. The interview questions are in `src/content/questions.js`, and `node scripts/check-questions.mjs` checks them.
+Each new design lesson is one file in `src/content/designs/`. Add it to `index.js` there, to `syllabus.js` and to a `step-tips` file. Newer mock interviews are in `src/content/mocks-more.js`. The interview questions are in `src/content/questions.js`, and `node scripts/check-questions.mjs` checks them.
