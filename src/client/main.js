@@ -100,7 +100,8 @@ function warmLinks() {
     const seen = (el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
     const isReady = (path) => { const at = parse(path); return path === location.pathname || (at.view === 'learn' ? lessonData.has(at.id) || pages.has(`/${at.id}/1`) : pages.has(path)); };
     const paths = new Set([...document.querySelectorAll('.nav a[href], .window a[href]')].filter(seen).map(pathOf).filter((path) => path && !isReady(path)));
-    for (const path of [...paths].slice(0, 12)) await warm(path).catch(() => {});
+    // Offline, only saved pages exist, and a click still finds them.
+    for (const path of [...paths].slice(0, 12)) if (navigator.onLine) await warm(path).catch(() => {});
   }), 600);
 }
 let current = null, borrowed = null;
