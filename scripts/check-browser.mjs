@@ -317,6 +317,7 @@ const tests = {
       await page.goto(`${base}/caching/3`); await ready(page);
       const [strip, rail] = await Promise.all(['.made-strip', '.rail'].map((s) => page.locator(s).boundingBox()));
       assert(width < 900 ? strip.y >= rail.y + rail.height : strip.x >= rail.x + rail.width && strip.height > 600, `${width}: the credit is right of the text, or below it on a phone`);
+      assert(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.includes('Bungee') && f.status === 'loaded'))), 'the font of the name loads');
       for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching', '/glossary', '/caching/all']) {
         await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));

@@ -413,18 +413,20 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-theme=dark] .ld-end{border-top-color:#2b3563}
 :root[data-theme=dark] .ld-end .ld-word i{color:var(--lit);text-shadow:0 .025em 0 color-mix(in oklab,var(--lit) 45%,#000),0 .05em 0 color-mix(in oklab,var(--lit) 45%,#000)}
 .made-by{flex:none;margin:12px 0 0;padding-top:12px;border-top:var(--bw) solid var(--stroke);font-size:14px}
+/* This file has only the letters of the name: PRATYUSHIV. */
+@font-face{font-family:Bungee;font-display:swap;src:url(/fonts/bungee-name.woff2)format("woff2")}
 /* The credit on a lesson: a yellow bar at the right edge that continues the top bar. On a phone, a yellow plate below the text. */
 .window[data-section] .made-strip{display:none}
 .made-strip{order:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin:26px 4px 0 0;padding:16px 10px 18px;background:var(--sun);color:#000;border:3px solid #000;border-radius:14px;box-shadow:var(--lift);font-size:clamp(22px,7.4vw,40px);line-height:1;cursor:default}
 .made-strip small{flex-basis:100%;text-align:center;font:700 13px/1 var(--mono)}
-.made-strip b{font-weight:800;text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap}.made-strip i{display:inline-block;font-style:normal}
-.made-strip b+b{color:#fff;letter-spacing:.045em;-webkit-text-stroke:.15em #000;paint-order:stroke fill;text-shadow:.07em .07em 0 #000}
-:root:not([data-layout=stack]) .made-strip{position:absolute;top:0;right:0;bottom:0;width:48px;container-type:size;flex-wrap:nowrap;justify-content:flex-start;gap:0;margin:0;padding:0;border-width:0 0 0 3px;border-radius:0;box-shadow:none;writing-mode:vertical-rl}
-:root:not([data-layout=stack]) .made-strip small{flex:none;display:grid;place-items:center;width:100%;padding:16px 0;background:#000;color:var(--sun)}
-:root:not([data-layout=stack]) .made-strip b{font-size:min(42px,5.4cqh);margin-top:auto}:root:not([data-layout=stack]) .made-strip b+b{margin:.32em 0 .5em}
+.made-strip b{font-family:Bungee,var(--font);font-weight:400;text-transform:uppercase;white-space:nowrap}.made-strip i{display:inline-block;font-style:normal}
+.made-strip b+b{color:#fff;letter-spacing:.05em;-webkit-text-stroke:.15em #000;paint-order:stroke fill;text-shadow:.07em .07em 0 #000}
+:root:not([data-layout=stack]) .made-strip{position:absolute;top:0;right:0;bottom:0;width:44px;container-type:size;flex-wrap:nowrap;justify-content:flex-start;gap:0;margin:0;padding:0;border-width:0 0 0 3px;border-radius:0;box-shadow:none;writing-mode:vertical-rl}
+:root:not([data-layout=stack]) .made-strip small{flex:none;display:grid;place-items:center;width:100%;padding:14px 0;background:#000;color:var(--sun);font-size:12px}
+:root:not([data-layout=stack]) .made-strip b{font-size:min(33px,5.4cqh);margin-top:auto}:root:not([data-layout=stack]) .made-strip b+b{margin:.32em 0 .5em}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.made-strip:hover i{animation:made-hop .5s calc(var(--i)*32ms) cubic-bezier(.3,1.6,.5,1)}}
 @keyframes made-hop{40%{transform:translateX(-5px) rotate(-7deg);color:var(--hot)}}
-:root[data-layout=desktop] .window:not([data-section]) .body{padding-inline-end:70px}:root[data-layout=tablet] .window:not([data-section]) .body{padding-inline-end:60px}
+:root[data-layout=desktop] .window:not([data-section]) .body{padding-inline-end:66px}:root[data-layout=tablet] .window:not([data-section]) .body{padding-inline-end:56px}
 .ld-by{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px 18px;font-size:clamp(15px,2vw,24px);font-weight:800}
 .ld-by i{width:1.7em;margin-right:.2em;border:2.5px solid #000;border-radius:.3em;line-height:1.6em;background:var(--lit);box-shadow:0 .3em 0 color-mix(in oklab,var(--lit) 55%,#000),0 .3em 0 2.5px #000}.ld-by i:last-child{margin-right:0}
 .ld-by i,:root[data-theme=dark] .ld-end .ld-by i{color:#000;text-shadow:none}
