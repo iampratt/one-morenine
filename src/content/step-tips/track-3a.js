@@ -1,6 +1,9 @@
 // Interview Coach step tips for track-3a: db-internals & scaling (11 lessons, 125 steps).
 
+import { DESIGN_TIPS } from '../designs/index.js';
+
 export default {
+  'db-other-kinds': DESIGN_TIPS['db-other-kinds'],
   'sql-nosql': [
     {
       s: 'Tables',

@@ -1,7 +1,15 @@
 // Step-specific Interview Coach tips for track-1:
 // foundations, os-concurrency, networking (14 lessons, 164 steps).
 
+import { DESIGN_TIPS } from '../designs/index.js';
+
 export default {
+  'net-layers': DESIGN_TIPS['net-layers'],
+  'net-local-network': DESIGN_TIPS['net-local-network'],
+  'net-http-basics': DESIGN_TIPS['net-http-basics'],
+  'big-o-data-structures': DESIGN_TIPS['big-o-data-structures'],
+  'os-memory-gc': DESIGN_TIPS['os-memory-gc'],
+  'os-storage-raid': DESIGN_TIPS['os-storage-raid'],
   'request-lifecycle': [
     {
       s: 'Hit Enter',
@@ -686,6 +694,15 @@ export default {
       why: 'Links atomic cache-line bouncing to per-core sharding and states the skewed-read cost.',
       twist: 'What trade-off do per-core sharded counters introduce on the read path?',
       twistAns: 'Reads must iterate and sum all N shards (slightly slower) and may see a slightly skewed non-atomic snapshot unless you freeze/sync or only need approximate metrics.',
+    },
+    {
+      s: 'Semaphore',
+      tag: 'Trap',
+      tip: 'Say the number and who gives it back. A semaphore has places, not an owner.',
+      ask: 'When do you use a semaphore and not a mutex?',
+      say: '"I\'d use it to limit how many threads do one thing, such as three calls to a partner. A mutex is for one thread at a time. If an error skips the release, a place is lost for ever, so I\'d release in finally and test with calls that fail."',
+      avoid: '"They are the same, a semaphore is just a mutex with a number."',
+      why: 'Separates a limit from the protection of shared data.',
     },
     {
       s: 'Recap',

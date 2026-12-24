@@ -1,7 +1,11 @@
 // Track 3b Interview Coach step tips: Distributed Data & Coordination + APIs, Events & Async Systems
 // 11 lessons, 122 steps. Anchor s matches each step's exact short label.
 
+import { DESIGN_TIPS } from '../designs/index.js';
+
 export default {
+  'time-order': DESIGN_TIPS['time-order'],
+  'gossip-merkle': DESIGN_TIPS['gossip-merkle'],
   replication: [
     {
       s: 'One DB',

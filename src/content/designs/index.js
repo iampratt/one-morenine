@@ -1,4 +1,4 @@
-// The design lessons that have one file each. Add a lesson here and in syllabus.js.
+// The lessons that have one file each: designs and basics. Add a lesson here and in syllabus.js.
 import hotel from './hotel-booking.js';
 import kv from './key-value-store.js';
 import queue from './message-queue.js';
@@ -13,6 +13,18 @@ import health from './cluster-health.js';
 import wiki from './team-wiki.js';
 import surge from './surge-pricing.js';
 import trip from './trip-tracking.js';
+import netLayers from './net-layers.js';
+import netLocal from './net-local-network.js';
+import httpBasics from './net-http-basics.js';
+import bigO from './big-o-data-structures.js';
+import memoryGc from './os-memory-gc.js';
+import raid from './os-storage-raid.js';
+import dbKinds from './db-other-kinds.js';
+import timeOrder from './time-order.js';
+import gossip from './gossip-merkle.js';
+import eventSourcing from './cqrs-event-sourcing.js';
+import recovery from './disaster-recovery.js';
+import runPlaces from './vm-container-serverless.js';
 
 const all = {
   'design-hotel-booking': hotel,
@@ -29,6 +41,18 @@ const all = {
   'design-team-wiki': wiki,
   'design-surge-pricing': surge,
   'design-trip-tracking': trip,
+  'net-layers': netLayers,
+  'net-local-network': netLocal,
+  'net-http-basics': httpBasics,
+  'big-o-data-structures': bigO,
+  'os-memory-gc': memoryGc,
+  'os-storage-raid': raid,
+  'db-other-kinds': dbKinds,
+  'time-order': timeOrder,
+  'gossip-merkle': gossip,
+  'cqrs-event-sourcing': eventSourcing,
+  'disaster-recovery': recovery,
+  'vm-container-serverless': runPlaces,
 };
 const pick = (key) => Object.fromEntries(Object.entries(all).map(([id, d]) => [id, d[key]]));
 export const DESIGN_LESSONS = Object.fromEntries(Object.entries(all).map(([id, { lesson }]) => [id, { id, minutes: 7, ...lesson }]));

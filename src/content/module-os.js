@@ -573,6 +573,12 @@ const osLocksDeadlocks = makeLesson(
       },
     },
     {
+      short: 'Semaphore', chapter: 'technique', title: "Let only three in at the same time",
+      body: ["The bank asks a card company about each payment. That company allows three calls at the same time. A lock would let in only one thread. Without a lock, all 64 would call.", "A <b>semaphore</b> counts free places, here 3. A thread takes a place before the call and gives it back after it. At zero, the next thread sleeps. Give the place back after an error too, or the places run out."],
+      metrics: { lockWait: 5, errors: 0, throughput: 60, p95: 60 },
+      scene: { entities: { side: panel({}, 'Three places', ['3 free: thread 1 goes in', '2 free: thread 2 goes in', '1 free: thread 3 goes in', '! 0 free: thread 4 sleeps', '= one comes out, thread 4 goes in'], { icon: 'ticket' }) }, links: {}, flows: [] },
+    },
+    {
       short: 'Recap', chapter: 'recap', title: "Remember this",
       body: ["<ul><li><b>Protect shared data.</b> An update such as <code>x++</code> is not one step.</li><li><b>Fixed lock order.</b> Lock the lower number first, and do no network or disk work while you hold it.</li><li><b>Fit the tool to the load.</b> Use several locks, one CAS or one counter for each core.</li></ul>", "Use this whenever threads change the same data. When each thread has its own data, you need no lock."],
       metrics: { lockWait: 0, errors: 0, throughput: 52000, p95: 2 },

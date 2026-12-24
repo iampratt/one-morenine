@@ -1,7 +1,12 @@
 // Per-step Interview Coach entries for track-4a (architecture & cloud-delivery).
 // 11 lessons, 129 steps. Keys and `s` anchors match the outline verbatim.
 
+import { DESIGN_TIPS } from '../designs/index.js';
+
 export default {
+  'cqrs-event-sourcing': DESIGN_TIPS['cqrs-event-sourcing'],
+  'disaster-recovery': DESIGN_TIPS['disaster-recovery'],
+  'vm-container-serverless': DESIGN_TIPS['vm-container-serverless'],
   'microservices': [
     {
       s: 'Monolith',

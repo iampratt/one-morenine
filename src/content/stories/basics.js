@@ -430,7 +430,20 @@ a>c slow 1.4
 b>c slow 1.4
 d<>o res 1
 d<>o2 res 1
-12 +k +k2
+12 -o -o2
+cut d>o d>o2
+a = Threads 1 to 3|have a place
+b = Thread 4|sleeps
+c = Semaphore|3 places
+d = card company
+c #a 0 places free
+b #a waits for a place
+d #g never more than 3
+a>c write 1.4
+b>c slow 0.4
+c<>d write 1.4
+13 +k +k2 +o +o2
+link d<>o d<>o2
 link b>k2 k2>d
 k #g 1. lock order
 k2 = Stripe 2|own lock

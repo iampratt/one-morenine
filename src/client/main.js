@@ -725,5 +725,5 @@ export function start() {
   const same = sent.view === at.view && sent.id === at.id && (at.view === 'learn' ? sent.step === at.step : sent.sub === at.sub);
   whenIdle(() => startOffline().catch(() => {}));
   if (!same) { one('.sheet').insertBefore(stageBox, one('#timeline')); page.innerHTML = ''; setSection('learn'); }
-  route(same ? sent : null).then(takeLink).then(() => { if (location.hash === '#search') { history.replaceState(null, '', location.pathname); openSearch(); } }).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-starting'))));
+  route(same ? sent : null).then(takeLink).then(() => { if (location.hash === '#search') { history.replaceState(null, '', location.pathname); openSearch(); } }).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.remove('is-starting'); root.dataset.ready = ''; })));
 }

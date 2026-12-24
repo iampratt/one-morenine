@@ -71,7 +71,7 @@ export default {
     k2: { 2: 'The lock for account 2. A transfer needs both locks, so two threads that take them in opposite order can wait for ever.', 6: 'A second lock that guards another part of the data. Threads that pick different locks do not wait for each other.' },
     q: { 5: 'The place in the kernel where threads sleep while a lock is busy. Waking them costs much more than taking a free lock.', 7: 'Writers that wait for the lock. If new readers never stop, a writer can wait for ever.', 8: 'A shared list of jobs. One thread adds to it and another takes from it.' },
     v: 'A condition variable lets a thread sleep until another thread signals it. After waking, the thread checks again in a loop, because it can wake for no reason.',
-    c: 'CAS (compare-and-swap) is one processor instruction. It writes a new value only if the old value did not change, so no thread needs to sleep.',
+    c: { 1: 'CAS (compare-and-swap) is one processor instruction. It writes a new value only if the old value did not change, so no thread needs to sleep.', 12: 'A semaphore counts free places. A thread takes one before the call and gives it back after it. At zero, the next thread sleeps.', 13: 'CAS (compare-and-swap) is one processor instruction. It writes a new value only if the old value did not change, so no thread needs to sleep.' },
     o: 'Core 1 with its own counter. It adds without moving the counter between cores, and a reader adds all the counters together.',
     o2: 'Core 2 with a counter of its own. Because no other core writes it, the two cores do not slow each other.',
   },

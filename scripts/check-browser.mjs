@@ -7,7 +7,7 @@ const port = 4950, own = !process.argv[2], base = process.argv[2] || `http://loc
 const server = own && spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', port], { stdio: 'ignore' });
 for (let i = 0; i < 100; i++) { if (await fetch(base).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 100)); }
 const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
-const ready = (page) => page.waitForSelector('html:not(.is-starting) .ent[tabindex]');
+const ready = (page) => page.waitForSelector('html[data-ready] .ent[tabindex]');
 const heading = (page) => page.locator('#guide .guide__content:not(.guide__ghost) h2').innerText();
 const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`sdt:${k}`)), key);
 
@@ -184,7 +184,7 @@ const tests = {
     assert.match(await (await fetch(`${base}/robots.txt`)).text(), /User-Agent: GPTBot/i);
   },
   async 'glossary: search, empty result and lesson link'(page) {
-    await page.goto(`${base}/glossary`); await page.waitForSelector('html:not(.is-starting) #gl-find');
+    await page.goto(`${base}/glossary`); await page.waitForSelector('html[data-ready] #gl-find');
     for (const width of [320, 340, 390, 1200, 1250, 1301, 1440, 1560, 1920]) { await page.setViewportSize({ width, height: 800 }); assert.ok(await page.evaluate(() => document.querySelector('#theme-btn').getBoundingClientRect().right <= innerWidth - 8 && Math.max(...['.nav', '.brand'].map((s) => document.querySelector(s).getBoundingClientRect().right)) <= document.querySelector('.search').getBoundingClientRect().left), `header fits at ${width}`); }
     await page.fill('#gl-find', 'quorum'); assert.equal(await page.locator('.gl__word:visible').count(), 1);
     await page.fill('#gl-find', 'zzzz'); assert.ok(await page.locator('.gl__none').isVisible());
@@ -193,7 +193,7 @@ const tests = {
   async 'notes, progress page and progress link'(page, context) {
     await page.goto(`${base}/caching/2`); await ready(page);
     await page.click('[data-rail=notes]'); await page.fill('#note-text', 'Remember <b>this</b>');
-    await page.goto(`${base}/progress`); await page.waitForSelector('html:not(.is-starting) .my__note');
+    await page.goto(`${base}/progress`); await page.waitForSelector('html[data-ready] .my__note');
     assert.equal(await page.locator('.my__note p').innerText(), 'Remember <b>this</b>');
     assert.equal(await page.locator('.my__card--go').getAttribute('href'), '/caching/2');
     const link = await page.evaluate(() => new Promise((done) => {
@@ -207,7 +207,7 @@ const tests = {
     await other.close();
   },
   async 'build it yourself: wrong, then right'(page) {
-    await page.goto(`${base}/build/load-balancing`); await page.waitForSelector('html:not(.is-starting) .bld__part');
+    await page.goto(`${base}/build/load-balancing`); await page.waitForSelector('html[data-ready] .bld__part');
     assert.ok(await page.locator('.nav [data-nav=build].is-active').isVisible(), 'the menu shows Build');
     const hint = () => page.evaluate(() => getComputedStyle(document.querySelector('#canvas'), '::after').content);
     assert.match(await hint(), /Choose a part/);
@@ -225,7 +225,7 @@ const tests = {
     assert.deepEqual(await saved(page, 'built'), ['load-balancing']);
   },
   async 'interview questions: filters'(page) {
-    await page.goto(`${base}/interview/questions`); await page.waitForSelector('html:not(.is-starting)');
+    await page.goto(`${base}/interview/questions`); await page.waitForSelector('html[data-ready]');
     const cards = page.locator('[data-level]:visible'), choose = (name) => page.getByRole('button', { name, exact: true }).click();
     assert.equal(await cards.count(), 37);
     await choose('Bookings and money'); assert.equal(await cards.count(), 4);
@@ -233,7 +233,7 @@ const tests = {
     await choose('All topics'); await choose('All levels'); assert.equal(await cards.count(), 37);
   },
   async 'timed interview: reload, score and save'(page) {
-    const start = async () => { await page.waitForSelector('html:not(.is-starting) #iv-start'); await page.click('#iv-start'); };
+    const start = async () => { await page.waitForSelector('html[data-ready] #iv-start'); await page.click('#iv-start'); };
     await page.goto(`${base}/interview/mock/mock-url-shortener`); await start();
     await page.fill('#iv-answer', 'Ask about the link lifetime'); assert.match(await page.locator('#iv-clock').innerText(), /^3[45]:/);
     await page.click('#iv-next'); await page.reload(); await start();
@@ -266,11 +266,11 @@ const tests = {
   },
   async 'old links and saved place'(page) {
     await page.goto(`${base}/#/caching/4`); await page.waitForURL('**/caching/4'); await ready(page);
-    await page.goto(base); await page.waitForSelector('html:not(.is-starting) .ld-btn');
+    await page.goto(base); await page.waitForSelector('html[data-ready] .ld-btn');
     await page.click('.ld-hero .ld-btn'); await page.waitForURL('**/caching/4'); await ready(page);
   },
   async 'first page: blocks, scroll story and the button'(page) {
-    await page.goto(base); await page.waitForSelector('html:not(.is-starting) .ld-btn'); await page.waitForTimeout(1500);
+    await page.goto(base); await page.waitForSelector('html[data-ready] .ld-btn'); await page.waitForTimeout(1500);
     await page.mouse.click(700, 460); await page.waitForFunction(() => /blocks broken/.test(document.querySelector('#ld-tip').textContent));
     await page.fill('#ld-word', 'Zoë 42'); await page.waitForTimeout(2600);
     await page.click('#ld-sound'); assert.equal(await page.locator('#ld-sound').innerText(), 'Sound on'); await page.click('#ld-sound');
@@ -327,7 +327,7 @@ const tests = {
       assert(width < 900 ? strip.y >= rail.y + rail.height : strip.x >= rail.x + rail.width && strip.height > 600, `${width}: the credit is right of the text, or below it on a phone`);
       assert(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.includes('Bungee') && f.status === 'loaded'))), 'the font of the name loads');
       for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching', '/glossary', '/caching/all']) {
-        await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
+        await page.goto(base + path); await page.waitForSelector('html[data-ready] .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));
         assert(r.cls <= 0.05, `${width} ${path}: layout shift ${r.cls}`);
         assert(r.wide <= 0, `${width} ${path}: ${r.wide} px too wide`);

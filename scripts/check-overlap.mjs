@@ -55,7 +55,7 @@ await Promise.all(Array.from({ length: 1 }, async () => {
     const [[width, height], id] = job;
     await page.setViewportSize({ width, height });
     await page.goto(`${base}/${id}/1`);
-    await page.waitForSelector('html:not(.is-starting) .stage-svg:not(.stage-svg--server)');
+    await page.waitForSelector('html[data-ready] .stage-svg:not(.stage-svg--server)');
     for (let s = 1; s <= lessons[id].steps.length; s++) {
       if (s > 1) await page.keyboard.press('ArrowRight');
       for (const wait of moving ? [180, 260] : [30]) {

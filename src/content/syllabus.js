@@ -29,6 +29,7 @@ export const SYLLABUS_MODULES = [
       { id: 'latency-throughput', title: 'Latency, Throughput & Tails' },
       { id: 'napkin-math', title: 'Back-of-the-Envelope Math' },
       { id: 'hardware-numbers', title: 'Hardware Physics & Latency Numbers' },
+      { id: 'big-o-data-structures', title: 'Big O & Four Data Structures' },
     ],
   },
   {
@@ -42,7 +43,9 @@ export const SYLLABUS_MODULES = [
       { id: 'os-locks-deadlocks', title: 'Mutexes, Deadlocks & Atomics' },
       { id: 'os-event-loop-async', title: 'Event Loops, epoll & Async I/O' },
       { id: 'os-virtual-memory', title: 'Virtual Memory, Paging & Caches' },
+      { id: 'os-memory-gc', title: 'Stack, Heap & Garbage Collection' },
       { id: 'os-filesystems-io', title: 'Page Cache, fsync & Zero-Copy I/O' },
+      { id: 'os-storage-raid', title: 'Disks, RAID & Object Stores' },
     ],
   },
   {
@@ -51,9 +54,12 @@ export const SYLLABUS_MODULES = [
     title: 'Networking & Protocols',
     color: 'navy',
     lessons: [
+      { id: 'net-layers', title: 'Network Layers: One Order, Four Jobs' },
       { id: 'net-ip-nat', title: 'IP Addresses, Subnets & NAT' },
+      { id: 'net-local-network', title: 'The Local Network: Address & Way Out' },
       { id: 'net-tcp-udp', title: 'TCP, UDP & Congestion Control' },
       { id: 'net-dns-tls', title: 'DNS Chains & TLS 1.3' },
+      { id: 'net-http-basics', title: 'HTTP: Methods, Codes, Cookies' },
       { id: 'net-http-evolution', title: 'HTTP/1.1, HTTP/2 & HTTP/3 QUIC' },
       { id: 'net-ws-grpc-sse', title: 'gRPC, WebSockets, SSE & WebRTC' },
       { id: 'net-l4-l7-bgp', title: 'L4/L7 Proxies, NAT & Anycast BGP' },
@@ -103,6 +109,7 @@ export const SYLLABUS_MODULES = [
       { id: 'db-btree-lsm', title: 'Storage Engines: WAL, B-Tree & LSM' },
       { id: 'db-mvcc-isolation', title: 'Transactions, MVCC & Isolation' },
       { id: 'db-locks-vacuum', title: 'Deadlocks, Bloat & VACUUM' },
+      { id: 'db-other-kinds', title: 'Time, Graph, Search & Vector Databases' },
     ],
   },
   {
@@ -130,6 +137,8 @@ export const SYLLABUS_MODULES = [
       { id: 'unique-ids', title: 'Unique IDs at Scale' },
       { id: 'cap', title: 'CAP, PACELC & Consistency' },
       { id: 'consensus', title: 'Consensus, Raft & Fencing Tokens' },
+      { id: 'time-order', title: 'Clocks, Time & Order' },
+      { id: 'gossip-merkle', title: 'Gossip & Merkle Trees' },
     ],
   },
   {
@@ -156,7 +165,9 @@ export const SYLLABUS_MODULES = [
       { id: 'microservices', title: 'Modular Monolith vs Microservices' },
       { id: 'service-discovery', title: 'Service Discovery, Gateways & Mesh' },
       { id: 'sagas', title: 'Sagas & Durable Execution' },
+      { id: 'cqrs-event-sourcing', title: 'Event Sourcing & CQRS' },
       { id: 'redundancy', title: 'Redundancy, Cells & Shuffle Sharding' },
+      { id: 'disaster-recovery', title: 'Disaster Recovery: RTO, RPO & Failover' },
       { id: 'timeouts-retries', title: 'Timeouts, Backoff & Bulkheads' },
       { id: 'rate-limiting', title: 'Rate Limiting & Backpressure' },
     ],
@@ -169,6 +180,7 @@ export const SYLLABUS_MODULES = [
     lessons: [
       { id: 'testing', title: 'Testing, Contracts & Properties' },
       { id: 'cicd', title: 'CI/CD, Canaries & Feature Flags' },
+      { id: 'vm-container-serverless', title: 'VM, Container or Serverless?' },
       { id: 'containers-k8s', title: 'Docker, K8s & Control Plane' },
       { id: 'cloud-networking', title: 'VPCs, Subnets & PrivateLink' },
       { id: 'iac-environments', title: 'Terraform, GitOps & Platforms' },
