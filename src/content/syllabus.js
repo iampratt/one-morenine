@@ -298,7 +298,7 @@ export const SYLLABUS_MODULES = [
     ],
   },
 
-  // ---- Track 8 · Case Studies & AI-Era Mastery (26) ----
+  // ---- Track 8 · Case Studies & AI-Era Mastery ----
   {
     id: 'cases-core',
     num: '21',
@@ -322,7 +322,7 @@ export const SYLLABUS_MODULES = [
   {
     id: 'cases-media',
     num: '22',
-    title: 'Case Studies II: Real-Time & Geo',
+    title: 'Case Studies II: Media & Real-Time',
     color: 'lime',
     lessons: [
       { id: 'design-instagram', title: 'Design Instagram Media & Stories' },
@@ -330,10 +330,8 @@ export const SYLLABUS_MODULES = [
       { id: 'design-live-comments', title: 'Design Live Comments' },
       { id: 'design-dropbox', title: 'Design Dropbox / Google Drive' },
       { id: 'design-youtube', title: 'Design Video Streaming (YouTube)' },
-      { id: 'design-nearby-places', title: 'Design Nearby Places' },
-      { id: 'design-uber', title: 'Design Ride-Sharing (Uber)' },
-      { id: 'design-google-maps', title: 'Design Google Maps & Routing' },
       { id: 'design-collab-docs', title: 'Design Collaborative Docs' },
+      { id: 'design-team-wiki', title: 'Design a Team Wiki' },
       { id: 'design-online-auction', title: 'Design an Online Auction' },
       { id: 'design-calendar', title: 'Design a Calendar' },
       { id: 'design-price-alerts', title: 'Design Price Alerts' },
@@ -357,8 +355,24 @@ export const SYLLABUS_MODULES = [
     ],
   },
   {
-    id: 'ai-era',
+    id: 'cases-operate',
     num: '24',
+    title: 'Case Studies IV: Maps, Rides & Operations',
+    color: 'coral',
+    lessons: [
+      { id: 'design-nearby-places', title: 'Design Nearby Places' },
+      { id: 'design-nearby-friends', title: 'Design Nearby Friends' },
+      { id: 'design-uber', title: 'Design Ride-Sharing (Uber)' },
+      { id: 'design-surge-pricing', title: 'Design Surge Pricing' },
+      { id: 'design-trip-tracking', title: 'Design Live Trip Tracking' },
+      { id: 'design-google-maps', title: 'Design Google Maps & Routing' },
+      { id: 'design-server-metrics', title: 'Design Server Metrics Collection' },
+      { id: 'design-cluster-health', title: 'Design a Cluster Health Monitor' },
+    ],
+  },
+  {
+    id: 'ai-era',
+    num: '25',
     title: 'Standing Out in the AI Era',
     color: 'steel',
     lessons: [

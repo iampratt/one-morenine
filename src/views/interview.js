@@ -309,7 +309,6 @@ function renderQuestions() {
         <div class="iv-card__top"><span class="iv-pill">${lesson.level}</span><span class="muted-copy">${lesson.minutes} min</span></div>
         <h3 class="iv-card__title">${esc(x.ask)}</h3>
         <p class="iv-card__desc"><b>The hard part:</b> ${esc(x.hard)}</p>
-        ${x.missing ? `<p class="iv-q__part"><b>Answered in part.</b> Not in the lesson: ${esc(x.missing)}.</p>` : ''}
         <div class="iv-phase__links"><a class="iv-link-chip" href="/${x.lesson}/1">${icon('book', { size: 12, stroke: 2.2 })} ${esc(lessonTitle(x.lesson))}</a>${exercise ? `<a class="iv-link-chip" href="/practice/s-${x.lesson}">${icon('settings', { size: 12, stroke: 2.2 })} Exercise</a>` : ''}${x.mock ? `<a class="iv-link-chip" href="/interview/mock/${x.mock}">${icon('timer', { size: 12, stroke: 2.2 })} Mock</a>` : ''}</div>
       </article>`;
   };

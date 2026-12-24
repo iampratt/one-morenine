@@ -46,8 +46,9 @@ export const EXTRA_CHEATSHEET_INDEX = [
   { id: 'integrations', module: 'integrations', about: 'ACL adapters, HMAC webhooks, SSO/SAML/SCIM, RLS multi-tenancy and migrations.' },
   { id: 'fde', module: 'fde', about: 'Discovery, Day-3 slice, hardening, SOC 2 trust packs, air-gap and platformizing.' },
   { id: 'cases-core', module: 'cases-core', about: 'URL shortener, rate limiter, autocomplete, web crawler, notifications and feed.' },
-  { id: 'cases-media', module: 'cases-media', about: 'Instagram, chat, Dropbox CDC, YouTube ABR, Uber H3, Maps CH and collab docs.' },
+  { id: 'cases-media', module: 'cases-media', about: 'Instagram, chat, Dropbox CDC, YouTube ABR, collab docs and a team wiki.' },
   { id: 'cases-enterprise', module: 'cases-enterprise', about: 'Payments ledger, flash-sale ticketing, fraud, observability, sync hub and AI copilot.' },
+  { id: 'cases-operate', module: 'cases-operate', about: 'Friends and cars on a map, surge prices, trip tracking, metrics and machine health.' },
   { id: 'ai-era', module: 'ai-era', about: '5-step debugging, spec-driven AI, AI-PR red flags, RFCs/ADRs and judgment.' },
 
   // 9 Cross-Course Cheatsheets
@@ -57,7 +58,7 @@ export const EXTRA_CHEATSHEET_INDEX = [
   { id: 'interview', title: 'Design interview', icon: 'clipboard', about: '45-minute System Design rubric, pacing, brief clues and trade-offs worth naming.' },
   { id: 'sde-roadmap', title: 'SDE 1–3, Staff & FDE Guide', icon: 'rocket', about: 'Level bars across OOP/LLD, HLD, AI/GenAI, evals, FDE execution and debugging.' },
   { id: 'ai-eng-playbook', title: 'AI & GenAI Playbook', icon: 'sparkles', about: 'Serving physics, context engineering, hybrid RAG, MCP agents, evals, tuning and voice.' },
-  { id: 'data-structures-in-systems', title: 'Data Structures in Systems', icon: 'layers', about: 'System problem → data structure → exact lesson & step across all 24 modules.' },
+  { id: 'data-structures-in-systems', title: 'Data Structures in Systems', icon: 'layers', about: 'System problem → data structure → exact lesson & step across all modules.' },
   { id: 'security-owasp-checklist', title: 'Security & OWASP Matrix', icon: 'shield', about: 'Web, API, LLM, agentic and supply-chain threats with concrete controls.' },
   { id: 'ai-era-engineer-checklist', title: 'AI-Era Engineer Checklist', icon: 'target', about: 'First-principles debugging, spec-driven AI, PR red flags, RFC/ADR template and doors.' },
 ];
@@ -524,19 +525,18 @@ export const EXTRA_CHEATSHEETS = {
   ),
 
   'cases-media': moduleSheet(
-    'cases-media', 'Case Studies II: Real-Time & Geo',
-    'Architectures for heavy media, stateful sockets, delta file sync, geo dispatch, road routing and conflict-free editing.',
+    'cases-media', 'Case Studies II: Media & Real-Time',
+    'Architectures for heavy media, stateful sockets, delta file sync, shared pages and conflict-free editing.',
     [
       {
-        title: 'Media, real-time & geo blueprints', lesson: 'design-uber', icon: 'car', tone: 'green',
+        title: 'Media & real-time blueprints', lesson: 'design-chat', icon: 'message', tone: 'green',
         cards: [
           card('Instagram & Stories', [{ list: ['Hybrid fan-out + async WebP resize + global CDN (97% hit).', '24-hour Stories in TTL partitions; hot-key cache mitigation.'] }], ['design-instagram/1', 'design-instagram/6', 'design-instagram/7']),
           card('Chat (20M Sockets)', [{ list: ['Dumb WebSocket gateways (~200k/box) + user→gw registry.', '<b>Store first</b> w/ monotonic seq ID + client dedupe ID.', 'Offline push + cursor catch-up; jittered reconnect storm guard.'] }], ['design-chat/5', 'design-chat/6', 'design-chat/11']),
           card('Dropbox / Drive', [{ list: ['<b>Content-Defined Chunking</b> (rolling Rabin/Gear hash, ~4 MB avg).', '2-phase commit: <code>/chunks/check</code> dedupes before upload.', 'Sharded metadata DB + namespace isolation + conflict copies.'] }], ['design-dropbox/6', 'design-dropbox/7', 'design-dropbox/8']),
           card('YouTube Streaming', [{ list: ['Direct presigned multipart → parallel GOP transcode.', '<b>HLS/DASH ABR</b> 4 s chunks on CDN + origin shield + cold storage tier.', 'Batch viral view counters via Kafka; spam dedupe + DRM.'] }], ['design-youtube/2', 'design-youtube/4', 'design-youtube/6', 'design-youtube/9']),
-          card('Uber Dispatch', [{ list: ['Ephemeral GPS pings (15 s TTL) in <b>H3 hex cells</b>.', 'Atomic <code>SET NX PX</code> driver claim (no double-assign).', 'Shard by city; rank by road-graph ETA + surge cells.'] }], ['design-uber/2', 'design-uber/4', 'design-uber/6', 'design-uber/7']),
-          card('Google Maps', [{ list: ['<b>4^z tiles</b> + Quadtree spatial index on CDN + vector offline.', '<b>Contraction Hierarchies</b> cut NYC→LA search from 100M → ~1,000 nodes.', 'Overlay live traffic speed segments for real-time ETA.'] }], ['design-google-maps/2', 'design-google-maps/6', 'design-google-maps/7']),
           card('Collaborative Docs', [{ list: ['<b>OT</b> (central server order) vs <b>CRDT</b> (offline peer merge).', 'Sticky room servers, periodic snapshots + tombstone compaction.', 'Enforce permissions at sync layer + recover from pod crash.'] }], ['design-collab-docs/2', 'design-collab-docs/3', 'design-collab-docs/6', 'design-collab-docs/8'], 2),
+          card('Team Wiki', [{ list: ['A page has an <b>id</b> and a parent id: a move changes one row.', 'A save names the version that it changes. An old one is refused.', 'One permission rule for the page, the cache and the search.'] }], ['design-team-wiki/2', 'design-team-wiki/6', 'design-team-wiki/11'], 2),
         ],
       },
     ],
@@ -555,6 +555,25 @@ export const EXTRA_CHEATSHEETS = {
           card('Observability Platform', [{ list: ['Kafka ingest buffer + <b>label quotas</b> (HLL & Count-Min guards!).', '<b>Tail-sample</b> 100% errors, low % OK traces.', 'Hot SSD (7 d) → cold S3 Parquet (1 yr) + meta-alerts on pipeline itself.'] }], ['design-observability-platform/6', 'design-observability-platform/7', 'design-observability-platform/8']),
           card('B2B Integration Hub', [{ list: ['Thin Connector SDK + canonical + raw payload store.', '<b>Fair-share tenant queues</b> stop noisy syncs starving everyone.', 'OAuth vault, schema-drift guards, DLQ + self-serve replay UI.'] }], ['design-customer-sync-hub/2', 'design-customer-sync-hub/5', 'design-customer-sync-hub/6', 'design-customer-sync-hub/9']),
           card('Enterprise AI Copilot', [{ list: ['Okta SSO + SCIM sync → <b>pre-retrieval ACL filter</b> in hybrid RAG.', 'Semantic cache with a rights check on each hit + model routing + sandboxed tool runner.', 'PII/DLP redaction, fail-closed policy, audit log & weekly evals.'] }], ['design-enterprise-copilot/2', 'design-enterprise-copilot/6', 'design-enterprise-copilot/8', 'design-enterprise-copilot/10']),
+        ],
+      },
+    ],
+  ),
+
+  'cases-operate': moduleSheet(
+    'cases-operate', 'Case Studies IV: Maps, Rides & Operations',
+    'Things that move on a map, prices that follow demand, and machines that must be watched.',
+    [
+      {
+        title: 'Maps, rides & operations blueprints', lesson: 'design-uber', icon: 'car', tone: 'green',
+        cards: [
+          card('Uber Dispatch', [{ list: ['Ephemeral GPS pings (15 s TTL) in <b>H3 hex cells</b>.', 'Atomic <code>SET NX PX</code> driver claim (no double-assign).', 'Shard by city; rank by road-graph ETA + surge cells.'] }], ['design-uber/2', 'design-uber/4', 'design-uber/6', 'design-uber/7']),
+          card('Google Maps', [{ list: ['<b>4^z tiles</b> + Quadtree spatial index on CDN + vector offline.', '<b>Contraction Hierarchies</b> cut NYC→LA search from 100M → ~1,000 nodes.', 'Overlay live traffic speed segments for real-time ETA.'] }], ['design-google-maps/2', 'design-google-maps/6', 'design-google-maps/7']),
+          card('Nearby Friends', [{ list: ['One <b>channel</b> for each person. Only open maps listen.', 'Send after 100 m or 5 minutes. Show the age of a place.', 'Check consent on the server before each push.'] }], ['design-nearby-friends/3', 'design-nearby-friends/5', 'design-nearby-friends/10']),
+          card('Surge Pricing', [{ list: ['Count requests and free cars for each cell, last 2 minutes.', 'Calm the factor: neighbours, small steps, a highest value.', 'Save a <b>quote</b> and charge that price.'] }], ['design-surge-pricing/4', 'design-surge-pricing/7', 'design-surge-pricing/9']),
+          card('Trip Tracking', [{ list: ['One point each 4 s; draw the car smoothly between two points.', '<b>Map matching</b> judges several points, not one.', 'After a gap: the screen takes the newest, the record takes all.'] }], ['design-trip-tracking/5', 'design-trip-tracking/7', 'design-trip-tracking/10']),
+          card('Server Metrics', [{ list: ['An agent shows the numbers, a collector visits each 15 s.', 'Labels multiply: never use a user ID as a label.', 'Save if each server answered, and alert on silence.'] }], ['design-server-metrics/4', 'design-server-metrics/8', 'design-server-metrics/10']),
+          card('Cluster Health', [{ list: ['Silent is not dead: ask others, then wait in two stages.', 'A higher number for each new owner; the store checks it.', 'An outside watch hears when the monitor stops.'] }], ['design-cluster-health/6', 'design-cluster-health/9', 'design-cluster-health/11']),
         ],
       },
     ],
@@ -726,7 +745,7 @@ export const EXTRA_CHEATSHEETS = {
             ['<b>SDE-1</b>', 'Clean classes, SOLID, Parking Lot / LRU, tests & edge cases', 'Request flow, HTTP/SQL indexes, basic caching & debugging', '01–06, 11, 24'],
             ['<b>SDE-2</b>', 'Extensible patterns, thread-safety, concurrency & safe refactors', 'Classic HLD, queues/outbox, sharding, rate limits, API security', '01–14, 21–22, 24'],
             ['<b>SDE-3 / Senior</b>', 'Deep modules, DDD boundaries, diagnosing AI-PR bugs & perf profiles', 'Resilience, MVCC/consensus, OTel/SLOs, FinOps, RAG & evals', '01–18, 21–24'],
-            ['<b>Staff / Lead</b>', 'Pragmatic deletion, RFC/ADR clarity, migrating legacy safely', 'Multi-region cells, AI serving economics, supply chain, P&L trade-offs', 'All 24 modules'],
+            ['<b>Staff / Lead</b>', 'Pragmatic deletion, RFC/ADR clarity, migrating legacy safely', 'Multi-region cells, AI serving economics, supply chain, P&L trade-offs', 'All modules'],
             ['<b>FDE</b>', 'Fast vertical slices, messy ERP adapters, practical glue code', 'SSO/SAML/SCIM, RLS, ACL RAG, evals, SOC 2 trust packs, air-gap', '01–03, 06, 10–13, 15–20, 23–24'],
           ],
         },

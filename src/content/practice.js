@@ -2218,8 +2218,8 @@ export const EXTRA_PRACTICE = [
   // 22 cases-media
   quiz(
     'check-cases-media',
-    'Quick check: Real-Time & Geo Cases',
-    'Chat store-first sequencing, Dropbox chunking, Uber geo cells, and collaborative CRDTs.',
+    'Quick check: Media & Real-Time Cases',
+    'Chat order, Dropbox chunks, wiki versions and live editing.',
     'cases-media',
     'advanced',
     3,
@@ -2249,16 +2249,16 @@ export const EXTRA_PRACTICE = [
         see: 'design-dropbox/6',
       },
       {
-        q: 'How does Uber avoid querying 1M moving driver GPS rows on SQL disk every few seconds?',
+        q: 'Two people open the same wiki page. Both save. How does the wiki stop the second save from erasing the first?',
         options: [
-          'Encode lat/lng into spatial H3/geohash cells stored in RAM with short TTLs',
-          'Run nightly ETL jobs to index coordinates',
-          'Use SQL LIKE scans across string addresses',
-          'Keep coordinates exclusively inside client cookies',
+          'Each save names the version that it changes',
+          'The last save always wins, because it is newer',
+          'The page is locked until the first person logs out',
+          'The wiki saves the page automatically each minute',
         ],
         answer: 0,
-        why: 'Spatial cells turn 2D proximity lookups into reading a handful of tiny in-memory cell buckets that auto-expire offline drivers.',
-        see: 'design-uber/2',
+        why: 'The first save makes a new version. The second save still names the old one, so the wiki refuses it and asks for a merge.',
+        see: 'design-team-wiki/6',
       },
       {
         q: 'Why do Google Docs / Figma-style editors keep sticky WebSocket rooms alongside OT or CRDT merge logic?',
@@ -2335,7 +2335,67 @@ export const EXTRA_PRACTICE = [
     ],
   ),
 
-  // 24 ai-era
+  // 24 cases-operate
+  quiz(
+    'check-cases-operate',
+    'Quick check: Maps, Rides & Operations',
+    'Cells for moving cars, a price that holds, silent servers and machines that wake up.',
+    'cases-operate',
+    'advanced',
+    3,
+    [
+      {
+        q: 'How does Uber avoid querying 1M moving driver GPS rows on SQL disk every few seconds?',
+        options: [
+          'Encode lat/lng into spatial H3/geohash cells stored in RAM with short TTLs',
+          'Run nightly ETL jobs to index coordinates',
+          'Use SQL LIKE scans across string addresses',
+          'Keep coordinates exclusively inside client cookies',
+        ],
+        answer: 0,
+        why: 'Spatial cells turn 2D proximity lookups into reading a handful of tiny in-memory cell buckets that auto-expire offline drivers.',
+        see: 'design-uber/2',
+      },
+      {
+        q: 'A rider sees a price of 250. The price factor rises before the booking. What should the bill use?',
+        options: [
+          'The newest factor, because it is correct now',
+          'The saved quote, until its end time',
+          'The average of the two factors',
+          'The price that the phone sends with the booking',
+        ],
+        answer: 1,
+        why: 'The server saves each price that it shows. The booking names that quote, so the rider pays what the screen said.',
+        see: 'design-surge-pricing/9',
+      },
+      {
+        q: 'An alarm says “processor over 90%”. A server loses its power. What does the alarm do?',
+        options: [
+          'It rings, because the server is down',
+          'It shows 0% and then rings',
+          'Nothing, because no number arrives',
+          'It rings on the next restart',
+        ],
+        answer: 2,
+        why: 'A rule on values cannot see missing values. The collector must save if each server answered, and a second rule must watch that.',
+        see: 'design-server-metrics/9',
+      },
+      {
+        q: 'A frozen machine wakes up after its job moved to another one. What stops it from damaging the file?',
+        options: [
+          'It notices that it was replaced',
+          'The file store refuses its lower number',
+          'The health center turns it off in time',
+          'A longer time limit for heartbeats',
+        ],
+        answer: 1,
+        why: 'Each new owner gets a higher number. Only the store sees both writers, so the check must be there.',
+        see: 'design-cluster-health/9',
+      },
+    ],
+  ),
+
+  // 25 ai-era
   quiz(
     'check-ai-era',
     'Quick check: Standing Out in the AI Era',

@@ -39,6 +39,7 @@ export const MODULE_TO_PACK = {
   'cases-core': 'track-8a',
   'cases-media': 'track-8a',
   'cases-enterprise': 'track-8b',
+  'cases-operate': 'track-8a',
   'ai-era': 'track-8b',
 };
 

@@ -1,7 +1,5 @@
 // The page /interview/questions. "hard" is the part that decides the interview.
-// "missing" marks a question that the lesson answers only in part.
 const q = (lesson, ask, hard, mock) => ({ lesson, ask, hard, mock });
-const part = (lesson, ask, hard, missing, mock) => ({ lesson, ask, hard, missing, mock });
 
 export const QUESTIONS = [
   { topic: 'Storage and files', items: [
@@ -9,7 +7,7 @@ export const QUESTIONS = [
     q('design-dropbox', 'Design a folder that is the same on all your devices.', 'One changed word must not send the whole file again.'),
     q('files', 'Design a store for billions of photos.', 'The photo and its details live in different places, and an upload can stop halfway.'),
     q('design-key-value-store', 'Design a key-value store that accepts writes when servers fail.', 'Copies can disagree. You must find the old copy and repair it.'),
-    part('design-collab-docs', 'Design a wiki with pages that a team writes together.', 'Two people change the same line at the same time.', 'the tree of pages, search and the page history', 'mock-local-first-docs'),
+    q('design-team-wiki', 'Design a wiki with pages that a team writes together.', 'Two people save the same page, and secret pages must not appear in search.'),
   ] },
   { topic: 'Feeds and media', items: [
     q('design-news-feed', 'Design a timeline of short posts from people you follow.', 'One star with millions of followers makes each post very expensive.', 'mock-news-feed'),
@@ -41,10 +39,10 @@ export const QUESTIONS = [
   ] },
   { topic: 'Maps and rides', items: [
     q('design-uber', 'Design the part of a ride app that finds a driver.', 'Drivers move all the time, and one driver must not get two riders.', 'mock-uber'),
-    part('design-uber', 'Raise the price of a ride when many people want one.', 'The price must follow the demand in each small area.', 'how to count the demand, and how long a rider can keep a price', 'mock-uber'),
-    part('design-uber', 'Show the rider where the driver is and when they arrive.', 'The position is new every few seconds, but networks are bad.', 'how the new position goes to the rider during the trip', 'mock-uber'),
+    q('design-surge-pricing', 'Raise the price of a ride when many people want one.', 'The price must follow the demand in each small area.', 'mock-uber'),
+    q('design-trip-tracking', 'Show the rider where the driver is and when they arrive.', 'The position is new every few seconds, but networks are bad.', 'mock-uber'),
     q('design-nearby-places', 'Find good restaurants near a person.', 'A normal index sorts one number, but a place on a map has two.'),
-    part('design-nearby-places', 'Show which of your friends are near you now.', 'Both people move, so a stored answer is old at once.', 'people who move. The lesson finds places that stay where they are'),
+    q('design-nearby-friends', 'Show which of your friends are near you now.', 'Both people move, so a stored answer is old at once.'),
   ] },
   { topic: 'Keep systems healthy', items: [
     q('design-rate-limiter', 'Limit how many requests each client can send.', 'Many servers must agree on one count without a slow check.', 'mock-rate-limiter'),
@@ -52,7 +50,7 @@ export const QUESTIONS = [
     q('design-observability-platform', 'Design a store for logs and metrics.', 'One customer with too many labels can fill the store.', 'mock-observability'),
     q('observability', 'Follow one slow request through 20 services.', 'You cannot keep the trace of each request, so you must choose.', 'mock-observability'),
     q('authentication', 'Design the login of an app.', 'A stolen password list must not open your accounts.'),
-    part('design-observability-platform', 'Collect metrics from thousands of servers.', 'The collector must know which servers exist.', 'the program on each server, and how old data becomes smaller', 'mock-observability'),
-    part('service-discovery', 'Find out which servers in a large group are dead.', 'A slow server and a dead server look the same.', 'one full design for thousands of servers, and who watches the watcher'),
+    q('design-server-metrics', 'Collect metrics from thousands of servers.', 'The collector must know which servers exist.', 'mock-observability'),
+    q('design-cluster-health', 'Find out which servers in a large group are dead.', 'A slow server and a dead server look the same.'),
   ] },
 ];

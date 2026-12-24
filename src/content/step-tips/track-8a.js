@@ -8,6 +8,12 @@ export default {
   'design-live-comments': DESIGN_TIPS['design-live-comments'],
   'design-calendar': DESIGN_TIPS['design-calendar'],
   'design-price-alerts': DESIGN_TIPS['design-price-alerts'],
+  'design-nearby-friends': DESIGN_TIPS['design-nearby-friends'],
+  'design-server-metrics': DESIGN_TIPS['design-server-metrics'],
+  'design-cluster-health': DESIGN_TIPS['design-cluster-health'],
+  'design-team-wiki': DESIGN_TIPS['design-team-wiki'],
+  'design-surge-pricing': DESIGN_TIPS['design-surge-pricing'],
+  'design-trip-tracking': DESIGN_TIPS['design-trip-tracking'],
   'design-url-shortener': [
     {
       s: 'The brief',

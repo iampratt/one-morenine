@@ -7,6 +7,12 @@ import counters from './live-counters.js';
 import comments from './live-comments.js';
 import calendar from './calendar.js';
 import alerts from './price-alerts.js';
+import friends from './nearby-friends.js';
+import serverMetrics from './server-metrics.js';
+import health from './cluster-health.js';
+import wiki from './team-wiki.js';
+import surge from './surge-pricing.js';
+import trip from './trip-tracking.js';
 
 const all = {
   'design-hotel-booking': hotel,
@@ -17,6 +23,12 @@ const all = {
   'design-live-comments': comments,
   'design-calendar': calendar,
   'design-price-alerts': alerts,
+  'design-nearby-friends': friends,
+  'design-server-metrics': serverMetrics,
+  'design-cluster-health': health,
+  'design-team-wiki': wiki,
+  'design-surge-pricing': surge,
+  'design-trip-tracking': trip,
 };
 const pick = (key) => Object.fromEntries(Object.entries(all).map(([id, d]) => [id, d[key]]));
 export const DESIGN_LESSONS = Object.fromEntries(Object.entries(all).map(([id, { lesson }]) => [id, { id, minutes: 7, ...lesson }]));
