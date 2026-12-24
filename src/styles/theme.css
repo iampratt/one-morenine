@@ -413,6 +413,11 @@ a.pr-card:active,a.bp-tile:active,a.cs-tile:active,a.iv-card:active{transform:tr
 :root[data-theme=dark] .ld-end{border-top-color:#2b3563}
 :root[data-theme=dark] .ld-end .ld-word i{color:var(--lit);text-shadow:0 .025em 0 color-mix(in oklab,var(--lit) 45%,#000),0 .05em 0 color-mix(in oklab,var(--lit) 45%,#000)}
 .made-by{flex:none;margin:12px 0 0;padding-top:12px;border-top:var(--bw) solid var(--stroke);font-size:14px}
+/* The credit on a lesson: a thin strip at the right edge. On a phone, a line below the text. */
+.window[data-section] .made-strip{display:none}
+.made-strip{order:5;margin:22px 4px 0 0;padding-top:12px;border-top:var(--bw) solid var(--stroke);font-size:13px;text-align:center}
+:root:not([data-layout=stack]) .made-strip{position:absolute;top:0;right:0;bottom:0;width:28px;margin:0;padding:0;border-top:0;border-left:var(--bw) solid var(--stroke);writing-mode:vertical-rl;line-height:25px;letter-spacing:.02em}
+:root[data-layout=desktop] .window:not([data-section]) .body{padding-inline-end:52px}:root[data-layout=tablet] .window:not([data-section]) .body{padding-inline-end:44px}
 .ld-by{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px 18px;font-size:clamp(15px,2vw,24px);font-weight:800}
 .ld-by i{width:1.7em;margin-right:.2em;border:2.5px solid #000;border-radius:.3em;line-height:1.6em;background:var(--lit);box-shadow:0 .3em 0 color-mix(in oklab,var(--lit) 55%,#000),0 .3em 0 2.5px #000}.ld-by i:last-child{margin-right:0}
 .ld-by i,:root[data-theme=dark] .ld-end .ld-by i{color:#000;text-shadow:none}

@@ -314,6 +314,9 @@ const tests = {
   async 'phone, tablet and desktop: no jump and no side scroll'(page) {
     for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width, height });
+      await page.goto(`${base}/caching/3`); await ready(page);
+      const [strip, rail] = await Promise.all(['.made-strip', '.rail'].map((s) => page.locator(s).boundingBox()));
+      assert(width < 900 ? strip.y >= rail.y + rail.height : strip.x >= rail.x + rail.width && strip.height > 600, `${width}: the credit is right of the text, or below it on a phone`);
       for (const path of ['/', '/caching/3', '/practice/s-cdn', '/practice', '/blueprints/saas/2', '/interview/mocks', '/progress', '/build', '/build/caching', '/glossary', '/caching/all']) {
         await page.goto(base + path); await page.waitForSelector('html:not(.is-starting) .toast', { state: 'attached' }); await page.waitForTimeout(150);
         const r = await page.evaluate(() => ({ cls: window.shift, wide: document.documentElement.scrollWidth - innerWidth }));

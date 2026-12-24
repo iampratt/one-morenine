@@ -106,6 +106,7 @@ export const shellHtml = (view, parts) => `
         <section class="card lens" id="lens"></section>
         <section class="card notes" id="notes"><label for="note-text">My note for this step</label><textarea id="note-text" placeholder="Write what you want to remember."></textarea><p>This browser saves your note. <a href="/progress">See all notes</a></p></section>
       </aside>
+      <p class="made-strip">Created by <b>Pratyush Srivastava</b></p>
 
       <main class="page" id="page"${view === `learn` ? ` hidden` : ``}>${pageBody(parts)}</main>
     </div>
