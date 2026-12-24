@@ -29,3 +29,5 @@ The names of the parts are below the blocks. `node scripts/check-labels.mjs` fin
 
 The server sends full HTML with a still diagram. Then `src/client/main.js` starts the animation and changes pages without a reload.
 Progress is only in the browser (`localStorage`, keys `sdt:*`). A lesson is complete when all steps are read and the check question is answered.
+
+Each new design lesson is one file in `src/content/designs/`. Add it to `index.js` there, to `syllabus.js` and to a `step-tips` file. The interview questions are in `src/content/questions.js`, and `node scripts/check-questions.mjs` checks them.
