@@ -57,6 +57,8 @@ const stageHtml = (parts) => `<section class="card stage">
 const pageBody = ({ page = ``, borrowed }) => (borrowed ? page.replace(`id="${borrowed.into}"></div>`, () => `id="${borrowed.into}">${stageHtml(borrowed)}</div>`) : page);
 // The full text of a lesson belongs to Learn.
 export const navOf = (view) => (view === `read` ? `learn` : view);
+// The name in the strip. Each letter has its number, so that the letters jump one after the other.
+const madeBy = [`Pratyush`, `Srivastava`].map((w, n) => `<b>${[...w].map((c, i) => `<i style="--i:${n * 8 + i}">${c}</i>`).join(``)}</b>`).join(` `);
 export const shellHtml = (view, parts) => `
   <div class="window"${view === `learn` ? `` : ` data-section="${view}"`}>
     <header class="topbar">
@@ -106,7 +108,7 @@ export const shellHtml = (view, parts) => `
         <section class="card lens" id="lens"></section>
         <section class="card notes" id="notes"><label for="note-text">My note for this step</label><textarea id="note-text" placeholder="Write what you want to remember."></textarea><p>This browser saves your note. <a href="/progress">See all notes</a></p></section>
       </aside>
-      <p class="made-strip">Created by <b>Pratyush Srivastava</b></p>
+      <p class="made-strip" role="img" aria-label="Created by Pratyush Srivastava"><small>created by</small> ${madeBy}</p>
 
       <main class="page" id="page"${view === `learn` ? ` hidden` : ``}>${pageBody(parts)}</main>
     </div>
