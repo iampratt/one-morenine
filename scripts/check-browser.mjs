@@ -224,6 +224,14 @@ const tests = {
     assert.match(await page.locator('.bld__say').innerText(), /Correct/);
     assert.deepEqual(await saved(page, 'built'), ['load-balancing']);
   },
+  async 'interview questions: filters'(page) {
+    await page.goto(`${base}/interview/questions`); await page.waitForSelector('html:not(.is-starting)');
+    const cards = page.locator('[data-level]:visible'), choose = (name) => page.getByRole('button', { name, exact: true }).click();
+    assert.equal(await cards.count(), 37);
+    await choose('Bookings and money'); assert.equal(await cards.count(), 4);
+    await choose('Beginner'); assert.equal(await cards.count(), 0); assert(await page.locator('#iv-q-none').isVisible());
+    await choose('All topics'); await choose('All levels'); assert.equal(await cards.count(), 37);
+  },
   async 'timed interview: reload, score and save'(page) {
     const start = async () => { await page.waitForSelector('html:not(.is-starting) #iv-start'); await page.click('#iv-start'); };
     await page.goto(`${base}/interview/mock/mock-url-shortener`); await start();

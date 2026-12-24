@@ -89,6 +89,7 @@ export const shellHtml = (view, parts) => `
           <span class="tree-root__meta">${allLessons.length} lessons</span>
           <button class="drawer-close" id="drawer-close" type="button" aria-label="Close the course menu">${icon(`close`, { size: 18, stroke: 2.2 })}</button>
         </div>
+        <a class="btn-ghost menu-questions" href="/interview/questions">${icon(`target`, { size: 15, stroke: 2.2 })}Interview questions</a>
         <nav class="course" id="course" aria-label="Lessons">${courseHtml(parts.meta)}</nav>
         <section class="card progress" id="progress">${progressHtml()}</section>
         <p class="made-by">Created by <b>Pratyush Srivastava</b></p>

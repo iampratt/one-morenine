@@ -376,6 +376,12 @@ a.iv-card:hover {
   border-color: var(--stroke-on);
 }
 
+/* Questions */
+.iv-card[hidden], .iv-section[hidden] { display: none; }
+.iv-card h3, .iv-card p { margin: 0; }
+.iv-card .iv-phase__links { margin-top: 2px; }
+.iv-q__part { padding: 7px 10px; border-radius: 8px; background: var(--paper-2); border: 1px dashed var(--line-strong); font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+
 /* Filters */
 .iv-filters {
   display: flex;

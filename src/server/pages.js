@@ -20,6 +20,7 @@ import { SOURCES } from '../content/sources.js';
 import { STARTS } from '../content/starts.js';
 import { blueprints, blueprintIndex } from '../content/blueprints-core.js';
 import { LESSON_INTERVIEW_LENS, MOCK_PROMPTS, ROLE_TRACKS } from '../content/interview.js';
+import { QUESTIONS } from '../content/questions.js';
 import { loadPackForModule } from '../content/step-tips/index.js';
 import { allLessons, lessonMeta } from '../lib/course.js';
 import { goalsHtml, guideHtml, headHtml, hudHtml, legendHtml, shellHtml, timelineHtml } from '../lib/html.js';
@@ -171,6 +172,7 @@ const brief = (text) => {
   return t.length > 155 ? `${t.slice(0, 154).replace(/\s+\S*$/, '')}…` : t;
 };
 const interviewText = {
+  questions: `${QUESTIONS.flatMap((g) => g.items).length} system design interview questions by topic. Each one names the hard part and links to a free lesson with moving diagrams.`,
   mocks: `${MOCK_PROMPTS.length} mock interview questions for system design, low-level design and AI. Each one goes phase by phase, with a timer and model answers.`,
   rubrics: 'What makes an answer weak, strong or excellent at each level, from new graduate to staff engineer. Includes the faults that interviewers look for.',
   behavioral: 'Behavioral interview questions about outages, disagreements, unclear work and old code. Each one has hints for your story and the traps to avoid.',
@@ -212,8 +214,8 @@ const views = {
     return sheet ? { title: `${plain(sheet.title)} · Cheatsheet`, description: brief(sheet.summary), html: cheatsheets.detailHtml(sheet) } : null;
   },
   interview(id, sub) {
-    const known = !id || (!sub && ['mocks', 'rubrics', 'behavioral'].includes(id)) || (id === 'role' && ROLE_TRACKS.some((r) => r.id === sub)) || (id === 'mock' && MOCK_PROMPTS.some((m) => m.id === sub));
-    return known ? { description: brief(interviewAbout(id, sub)), refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes }])), ...practiceRefs } } : null;
+    const known = !id || (!sub && ['questions', 'mocks', 'rubrics', 'behavioral'].includes(id)) || (id === 'role' && ROLE_TRACKS.some((r) => r.id === sub)) || (id === 'mock' && MOCK_PROMPTS.some((m) => m.id === sub));
+    return known ? { description: brief(interviewAbout(id, sub)), refs: { ...Object.fromEntries(allLessons.map((l) => [l.id, { title: l.title, minutes: lessons[l.id].minutes, level: lessons[l.id].level }])), ...practiceRefs } } : null;
   },
 };
 const words = glossary(allLessons.map((l) => lessons[l.id]));
@@ -274,6 +276,6 @@ export const allPaths = () => [
   '/cheatsheets', ...Object.keys(cheatsheets.sheets).map((id) => `/cheatsheets/${id}`),
   '/glossary',
   '/build', ...[...buildable].map((id) => `/build/${id}`),
-  '/interview', '/interview/mocks', '/interview/rubrics', '/interview/behavioral',
+  '/interview', '/interview/questions', '/interview/mocks', '/interview/rubrics', '/interview/behavioral',
   ...ROLE_TRACKS.map((r) => `/interview/role/${r.id}`), ...MOCK_PROMPTS.map((m) => `/interview/mock/${m.id}`),
 ];

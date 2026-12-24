@@ -309,10 +309,14 @@ export const SYLLABUS_MODULES = [
       { id: 'design-url-shortener', title: 'Design a URL Shortener' },
       { id: 'design-rate-limiter', title: 'Design Distributed Rate Limiter' },
       { id: 'design-distributed-cache', title: 'Design a Distributed Cache' },
+      { id: 'design-key-value-store', title: 'Design a Key-Value Store' },
+      { id: 'design-message-queue', title: 'Design a Message Queue' },
       { id: 'design-autocomplete', title: 'Design Search Autocomplete' },
       { id: 'design-web-crawler', title: 'Design a Web Crawler' },
       { id: 'design-notifications', title: 'Design a Notification System' },
       { id: 'design-news-feed', title: 'Design a News Feed' },
+      { id: 'design-top-k', title: 'Design a Top Songs List (Top K)' },
+      { id: 'design-live-counters', title: 'Design Live Like and Viewer Counts' },
     ],
   },
   {
@@ -323,6 +327,7 @@ export const SYLLABUS_MODULES = [
     lessons: [
       { id: 'design-instagram', title: 'Design Instagram Media & Stories' },
       { id: 'design-chat', title: 'Design a Chat System' },
+      { id: 'design-live-comments', title: 'Design Live Comments' },
       { id: 'design-dropbox', title: 'Design Dropbox / Google Drive' },
       { id: 'design-youtube', title: 'Design Video Streaming (YouTube)' },
       { id: 'design-nearby-places', title: 'Design Nearby Places' },
@@ -330,6 +335,8 @@ export const SYLLABUS_MODULES = [
       { id: 'design-google-maps', title: 'Design Google Maps & Routing' },
       { id: 'design-collab-docs', title: 'Design Collaborative Docs' },
       { id: 'design-online-auction', title: 'Design an Online Auction' },
+      { id: 'design-calendar', title: 'Design a Calendar' },
+      { id: 'design-price-alerts', title: 'Design Price Alerts' },
     ],
   },
   {

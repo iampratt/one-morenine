@@ -1,4 +1,13 @@
+import { DESIGN_TIPS } from '../designs/index.js';
+
 export default {
+  'design-key-value-store': DESIGN_TIPS['design-key-value-store'],
+  'design-message-queue': DESIGN_TIPS['design-message-queue'],
+  'design-top-k': DESIGN_TIPS['design-top-k'],
+  'design-live-counters': DESIGN_TIPS['design-live-counters'],
+  'design-live-comments': DESIGN_TIPS['design-live-comments'],
+  'design-calendar': DESIGN_TIPS['design-calendar'],
+  'design-price-alerts': DESIGN_TIPS['design-price-alerts'],
   'design-url-shortener': [
     {
       s: 'The brief',

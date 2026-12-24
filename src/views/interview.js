@@ -5,6 +5,7 @@ import {
   RED_FLAGS,
   BEHAVIORAL_PROMPTS,
 } from '../content/interview.js';
+import { QUESTIONS } from '../content/questions.js';
 import { courseModules as modules } from '../lib/course.js';
 import { icon } from '../lib/icons.js';
 import { env, refs as lessonsMap } from './env.js';
@@ -146,6 +147,12 @@ function renderOverview(ctx) {
         <span class="iv-section__sub">Open any room when you feel ready</span>
       </div>
       <div class="iv-grid iv-grid--3">
+        <a class="card iv-card" href="/interview/questions">
+          <div class="iv-card__top"><span class="iv-pill iv-pill--green">${icon('target', { size: 12, stroke: 2.2 })} ${QUESTION_COUNT} questions</span></div>
+          <div class="iv-card__title">Interview Questions</div>
+          <div class="iv-card__desc">Real design questions by topic. Each one tells you the hard part and links to the lesson that answers it.</div>
+          <div class="iv-card__foot"><span>See the questions</span>${icon('arrowRight', { size: 14, stroke: 2.2 })}</div>
+        </a>
         <a class="card iv-card" href="/interview/mocks">
           <div class="iv-card__top"><span class="iv-pill iv-pill--violet">${icon('timer', { size: 12, stroke: 2.2 })} ${MOCK_PROMPTS.length} prompts</span><span class="muted-copy">${prog.doneMocks.size} done</span></div>
           <div class="iv-card__title">Phased Mock Prompts</div>
@@ -289,6 +296,61 @@ function renderRole(ctx, roleId) {
       </div>
     </div>
   </div>`;
+}
+
+const QUESTION_COUNT = QUESTIONS.flatMap((g) => g.items).length;
+const LEVELS = ['beginner', 'intermediate', 'advanced'];
+
+function renderQuestions() {
+  const choices = (kind, names) => `<div class="iv-filters" role="group" aria-label="${kind}">${['All', ...names].map((n, i) => `<button type="button" class="iv-chip-btn${i ? '' : ' is-active'}" data-q-${kind}="${i ? esc(n) : ''}" aria-pressed="${!i}">${i ? esc(n[0].toUpperCase() + n.slice(1)) : `All ${kind}s`}</button>`).join('')}</div>`;
+  const card = (x) => {
+    const lesson = lessonsMap[x.lesson], exercise = lessonsMap[`practice/s-${x.lesson}`];
+    return `<article class="card iv-card" data-level="${lesson.level}">
+        <div class="iv-card__top"><span class="iv-pill">${lesson.level}</span><span class="muted-copy">${lesson.minutes} min</span></div>
+        <h3 class="iv-card__title">${esc(x.ask)}</h3>
+        <p class="iv-card__desc"><b>The hard part:</b> ${esc(x.hard)}</p>
+        ${x.missing ? `<p class="iv-q__part"><b>Answered in part.</b> Not in the lesson: ${esc(x.missing)}.</p>` : ''}
+        <div class="iv-phase__links"><a class="iv-link-chip" href="/${x.lesson}/1">${icon('book', { size: 12, stroke: 2.2 })} ${esc(lessonTitle(x.lesson))}</a>${exercise ? `<a class="iv-link-chip" href="/practice/s-${x.lesson}">${icon('settings', { size: 12, stroke: 2.2 })} Exercise</a>` : ''}${x.mock ? `<a class="iv-link-chip" href="/interview/mock/${x.mock}">${icon('timer', { size: 12, stroke: 2.2 })} Mock</a>` : ''}</div>
+      </article>`;
+  };
+  return `<div class="pg iv">
+    <a class="pg__back" href="/interview">${icon('arrowLeft', { size: 14, stroke: 2.2 })}Interview Prep</a>
+    <header class="pg__head">
+      <div>
+        <div class="pg__crumb">Interview Questions</div>
+        <h1 class="pg__title">System design interview questions</h1>
+        <p class="pg__sub">Read a question. Think for five minutes and draw your answer. Then open the lesson and compare.</p>
+      </div>
+      <div class="pg__tags"><span class="tag tag--mint">${icon('target', { size: 13, stroke: 2 })}<span id="iv-q-count" role="status">${QUESTION_COUNT} questions</span></span></div>
+    </header>
+    ${choices('topic', QUESTIONS.map((g) => g.topic))}
+    ${choices('level', LEVELS)}
+    <p class="my__empty" id="iv-q-none" hidden>No question has this topic and this level. Choose another level.</p>
+    ${QUESTIONS.map((g) => `<section class="iv-section" data-topic="${esc(g.topic)}"><div class="iv-section__head"><h2 class="eyebrow">${esc(g.topic)}</h2></div><div class="iv-grid">${g.items.map(card).join('')}</div></section>`).join('')}
+  </div>`;
+}
+
+function filterQuestions(root) {
+  const chosen = { topic: '', level: '' };
+  for (const kind of ['topic', 'level']) {
+    const buttons = [...root.querySelectorAll(`[data-q-${kind}]`)];
+    for (const btn of buttons) btn.onclick = () => {
+      chosen[kind] = btn.getAttribute(`data-q-${kind}`);
+      for (const b of buttons) { b.classList.toggle('is-active', b === btn); b.setAttribute('aria-pressed', b === btn); }
+      let count = 0;
+      for (const group of root.querySelectorAll('[data-topic]')) {
+        let shown = 0;
+        for (const card of group.querySelectorAll('[data-level]')) {
+          card.hidden = !!((chosen.topic && group.dataset.topic !== chosen.topic) || (chosen.level && card.dataset.level !== chosen.level));
+          if (!card.hidden) shown++;
+        }
+        group.hidden = !shown;
+        count += shown;
+      }
+      root.querySelector('#iv-q-count').textContent = `${count} question${count === 1 ? '' : 's'}`;
+      root.querySelector('#iv-q-none').hidden = count > 0;
+    };
+  }
 }
 
 function renderMocksList(ctx, filter = 'All') {
@@ -600,6 +662,7 @@ function wireEvents(ctx, id, sub) {
     });
   }
 
+  if (id === 'questions') filterQuestions(root);
   if (id === 'mock' && sub) root.querySelector('#iv-start').addEventListener('click', () => startRun(ctx, sub));
 }
 
@@ -612,6 +675,9 @@ export function show(ctx, id, sub) {
     ctx.page.innerHTML = renderRole(ctx, sub);
     const r = ROLE_TRACKS.find((x) => x.id === sub);
     if (r) title = `${r.title} · Interview`;
+  } else if (id === 'questions') {
+    ctx.page.innerHTML = renderQuestions();
+    title = 'System design interview questions';
   } else if (id === 'mocks') {
     ctx.page.innerHTML = renderMocksList(ctx);
     title = 'Mock Prompts · Interview';
